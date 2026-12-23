@@ -1,0 +1,347 @@
+/* Infinite Breaker — logic test suite (headless). Run: node tests/suite.js
+   Covers: speed system rules, damage pipeline, every upgrade family, evolution, ability, curse, pickup and boss,
+   run flow, payouts, saves/resume, extreme levels and ranks. Exit code 1 on any failure. */
+const H = require('./harness'); const IB = H.load();
+const C = IB.CFG, S = IB.Sim;
+const results = [];
+function t(name, fn) { const t0 = Date.now(); try { const d = fn(); results.push([true, name, d || '', Date.now() - t0]); } catch (e) { results.push([false, name, (e && e.stack || String(e)).split('\n').slice(0, 3).join(' | '), Date.now() - t0]); } }
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const inp0 = () => ({ ability: [false, false, false] });
+const finiteRun = R => { for (const b of R.balls) ok([b.x, b.y, b.vx, b.vy, b.power].every(Number.isFinite), 'ball NaN'); for (const t of R.bricks) ok(Number.isFinite(t.hp), 'brick hp NaN'); ok(Number.isFinite(R.points) && Number.isFinite(R.energy) && Number.isFinite(R.scrap), 'resource NaN'); };
+function run(save, level, kind, opts = {}) { const R = S.newRun(save, Object.assign({ seed: opts.seed || 7 }, opts)); R.phase = 'level'; S.startLevel(R, level, kind || 'battle'); return R; }
+/** step with autopilot for `secs` real seconds. */
+function play(R, secs, skill = .9) { const p = H.makePilot(IB, skill, IB.U.mulberry32(3)), inp = inp0(); const n = Math.round(secs / C.step);
+  for (let i = 0; i < n && !R.runOver && R.state !== 'clear'; i++) { p(R, inp); S.step(R, C.step, inp); if (i % 120 === 0) finiteRun(R); } return R; }
+const freshSave = (ranks = {}) => { const s = IB.Save.fresh(); s.ranks = Object.assign({}, ranks); return s; };
+
+/* ---------------- speed system ---------------- */
+t('speed curve hits the design targets and keeps accelerating', () => {
+  const m = x => IB.Speed.multAt(x);
+  const tgt = [[0, 1], [15, 1.12], [30, 1.254], [60, 1.574], [120, 2.476], [180, 3.896]];
+  for (const [x, y] of tgt) ok(Math.abs(m(x) - y) < .02, `t=${x}: ${m(x)}`);
+  for (let x = 0; x < 600; x += 10) ok(m(x + 20) - m(x + 10) > m(x + 10) - m(x), 'not convex');
+  return tgt.map(([x]) => `${x}s ×${m(x).toFixed(2)}`).join(', ');
+});
+t('timer is frozen while serving and runs only in play', () => {
+  const R = run(freshSave(), 3); const inp = inp0();
+  for (let i = 0; i < 600; i++) S.step(R, C.step, inp); ok(R.time.t === 0 && R.state === 'serve', 'timer moved in serve');
+  inp.launch = true; for (let i = 0; i < 120; i++) S.step(R, C.step, inp); ok(Math.abs(R.time.t - 1) < .02, 'timer ' + R.time.t);
+});
+t('timer resets on new level and on life loss, not on rebounds or catches', () => {
+  const R = run(freshSave(), 3); S.launch(R); R.time.t = 50;
+  const b = R.balls[0]; b.x = R.paddle.x; b.y = C.paddle.y - 30; b.vx = 0; b.vy = 300; const inp = inp0();
+  for (let i = 0; i < 30; i++) S.step(R, C.step, inp); ok(R.time.t > 50, 'reset on rebound');
+  S.addUpgrade(R, 'magnet', 1); R.mag.charges = 1; b.x = R.paddle.x; b.y = C.paddle.y - 30; b.vy = 300; for (let i = 0; i < 30; i++) S.step(R, C.step, inp); ok(R.time.t > 50 && b.held, 'reset on capture');
+  S.loseLife(R); ok(R.time.t === 0 && R.time.mult === 1, 'no reset on life loss');
+  R.time.t = 40; S.startLevel(R, 4); ok(R.time.t === 0, 'no reset on new level');
+});
+t('band changes are announced and speed caps the simulation at ×8', () => {
+  const R = run(freshSave(), 3); S.launch(R); const bands = []; const off = IB.Bus.on('band', e => bands.push(e.band));
+  const inp = inp0(); R.time.t = 0; for (let i = 0; i < 3; i++) { R.time.t += 40; S.step(R, C.step, inp); } off();
+  ok(bands.length >= 2, 'no band events'); R.time.t = 400; S.step(R, C.step, inp); S.step(R, C.step, inp); ok(R.time.mult > 8 && R.simDt <= C.step * 8 + 1e-9, 'sim not capped');
+  ok(R.paddle.w < R.paddle.baseW, 'critical pressure did not narrow the paddle');
+});
+t('relief (time bank, pressure release) never takes the timer below zero', () => { const R = run(freshSave(), 3); R.time.t = 5; S.relieve(R, 100); ok(R.time.t === 0, 'negative'); });
+
+/* ---------------- damage pipeline ---------------- */
+t('global multipliers are applied exactly once (no double scaling in chains)', () => {
+  const save = freshSave({ imp_dmg: 30 }); const R = run(save, 1); const k = Math.exp(R.M.dmgLog);
+  const tg = R.bricks[0]; tg.hp = tg.maxHp = 1e9; const e = S.damage(R, tg, 2, { type: 'impact', direct: true, noProc: true }); ok(Math.abs(e.amt / (2 * k) - 1) < 1e-9 || e.crit, 'direct ' + e.amt);
+  const e2 = S.damage(R, tg, 2, { type: 'shock', depth: 1, noProc: true }); ok(Math.abs(e2.amt / (2 * k * R.M.blastDmg) - 1) < 1e-9, 'secondary ' + e2.amt);
+  return `meta ×${k.toFixed(1)} applied once`;
+});
+t('level-relative units: same fight at level 1 and level 400 with matched power', () => {
+  const lv = 400, save = freshSave(); const R = run(save, lv); R.M.dmgLog = IB.Levels.unitLog(lv);
+  const tg = R.bricks.find(b => b.type === 'stone') || R.bricks[0]; const hp0 = tg.hp; const e = S.damage(R, tg, 1, { type: 'impact', direct: true, noProc: true });
+  ok(Number.isFinite(e.amt) && e.amt > 0 && e.amt < hp0 * 10, 'amt ' + e.amt); ok(IB.U.fmtS(tg.hp, R.scaleLog).length < 12, 'display');
+  return `L${lv} brick shows ${IB.U.fmtS(hp0, R.scaleLog)}`;
+});
+t('chain reactions terminate and overflow is aggregated, not lost', () => {
+  const R = run(freshSave(), 12); S.launch(R); for (const id of ['chain', 'shockwave', 'charges', 'recursion', 'resonance', 'debris', 'fragmentation', 'collapse']) S.addUpgrade(R, id, 25);
+  const inp = inp0(); for (let i = 0; i < 600; i++) { R.balls[0].x = 640; S.step(R, C.step, inp); } finiteRun(R);
+  ok(R.fx.length < 2000, 'fx queue unbounded'); return `fx ${R.fx.length}, proj ${R.proj.length}`;
+});
+t('losing a secondary ball never costs a life while another ball remains', () => {
+  const R = run(freshSave(), 3); S.launch(R); const b2 = S.spawnBall(R, 640, 400); const inp = inp0();
+  b2.y = C.H + 50; b2.vy = 500; S.step(R, C.step, inp); ok(R.lives === 3 && R.balls.length === 1, `lives ${R.lives} balls ${R.balls.length}`);
+  R.balls[0].y = C.H + 50; R.balls[0].vy = 500; S.step(R, C.step, inp); ok(R.lives === 2, 'last ball did not cost a life');
+});
+t('safety net catches before a life is lost', () => {
+  const R = run(freshSave({ def_net: 2 }), 3); S.launch(R); ok(R.net.charges === 2, 'net ' + R.net.charges);
+  const inp = inp0(); R.balls[0].y = C.H + 30; R.balls[0].vy = 600; S.step(R, C.step, inp); ok(R.lives === 3 && R.net.charges === 1 && R.balls[0].vy < 0, 'net failed');
+});
+t('ball cannot tunnel through bricks at ×8 game speed', () => {
+  const R = run(freshSave(), 5); S.launch(R); R.time.t = 1000; const inp = inp0(); let passed = 0;
+  for (let k = 0; k < 40; k++) { const b = R.balls[0]; const tg = R.bricks.filter(x => x.alive)[k % 10]; if (!tg) break; tg.hp = 1e12;
+    b.x = tg.x + tg.w / 2; b.y = tg.y + tg.h + 30; b.vx = 0; b.vy = -2000; S.step(R, C.step, inp); S.step(R, C.step, inp); if (b.y < tg.y) passed++; }
+  ok(passed === 0, passed + ' tunnelled');
+});
+
+/* ---------------- every upgrade family ---------------- */
+const SIG = { replication: R => R.balls.length > 1 || (R.counters.overflowBalls || 0) > 0, net: R => R.net.max > 0, absorption: R => R.shield.max > 0, battery: R => R.kinetic > 0, engine: R => R.energy > 0,
+  bounty: R => R.bricks.some(b => b.bounty), weakpoint: R => R.bricks.some(b => b.weak) || (R.stats.dmgL.ball > -Infinity), steering: R => R.steer >= 0, mines: R => R.mines.length > 0 || R.stats.dmgL.mines > -Infinity,
+  overdrive: R => R.mod.dmg >= 1, swarm: R => true, monolith: R => true };
+for (const u of IB.Upgrades.list) t(`family ${u.id}: rank 1, 10 and 40 play without errors`, () => {
+  const out = [];
+  for (const rank of [1, 10, 40]) {
+    const R = run(freshSave({ imp_dmg: 10 }), u.id === 'conversion' ? 12 : 8, 'battle', { seed: 11 }); if (u.id === 'tether' || u.id === 'fusion' || u.id === 'compensation') S.addUpgrade(R, 'replication', 5);
+    if (u.id === 'catalyst' || u.id === 'tempest') { S.addUpgrade(R, 'combustion', 3); S.addUpgrade(R, 'frost', 3); }
+    if (u.id === 'reflect') S.addUpgrade(R, 'absorption', 2);
+    R.M.dmgLog = R.scaleLog + Math.log(2);   // power matched to the level, so the test checks mechanics, not tuning
+    S.addUpgrade(R, u.id, rank); S.launch(R); const inp = inp0(); const pilot = H.makePilot(IB, .95, IB.U.mulberry32(5));
+    for (let i = 0; i < 120 * 25 && R.state === 'play'; i++) { inp.hold = i % 200 < 120; inp.steer = i % 300 < 100; if (i % 400 === 0) inp.launch = true; if (i % 500 === 0) inp.dash = 1; pilot(R, inp); S.step(R, C.step, inp); if (i % 240 === 0) finiteRun(R); }
+    const sig = SIG[u.id] ? SIG[u.id](R) : true;
+    const dealt = R.stats.dmgL[u.id];
+    out.push(`r${rank}:${dealt > -Infinity ? IB.U.fmtL(dealt) : '-'}`);
+    ok(sig, `rank ${rank}: signature behaviour missing`);
+    ok(u.desc(rank).length > 10 && !/undefined|NaN/.test(u.desc(rank)), 'bad description: ' + u.desc(rank));
+  }
+  return out.join(' ');
+});
+t('every damage-dealing family actually deals damage under its own name', () => {
+  const dealers = ['rowbreak', 'sentry', 'keen', 'comet', 'magma', 'orbitals', 'fragmentation', 'memory', 'chain', 'collapse', 'overkill', 'charges', 'shockwave', 'debris', 'cleave', 'resonance', 'combustion', 'frost', 'poison', 'timing', 'battery', 'excess', 'combo', 'turret', 'drone', 'artillery', 'forge', 'delayed', 'recursion', 'tether', 'parry', 'reflect', 'mines'];
+  const miss = dealers.slice();
+  for (const id of dealers) for (const seed of [21, 22, 23]) {   // a few layouts: some formations simply don't suit a family
+    const R = run(freshSave({ imp_dmg: 5, def_shield: 3 }), id === 'combo' ? 4 : 9, 'battle', { seed }); if (id === 'tether') S.addUpgrade(R, 'replication', 8); if (id === 'recursion') S.addUpgrade(R, 'chain', 6); if (id === 'magma') S.addUpgrade(R, 'combustion', 8); if (id === 'keen') R.M.critChance = .5; if (id === 'reflect') S.addUpgrade(R, 'absorption', 3);
+    if (id === 'timing') R.M.perfectZone = 1;
+    R.M.dmgLog = R.scaleLog + Math.log(['frost', 'poison', 'combustion', 'magma'].includes(id) ? .35 : 2);   // statuses need several hits to show
+    S.addUpgrade(R, id, 12); S.launch(R); if (id === 'excess') { R.energy = R.M.energyCap; }
+    if (id === 'parry' || id === 'reflect') { for (let i = 0; i < 12; i++) S.hostile(R, { x: R.paddle.x, y: 500 - i * 30, vx: 0, vy: 300, warn: 0 }); R.paddle.dashT = 5; }
+    play(R, 40, .95);
+    const name = id === 'combustion' ? 'combustion' : id === 'poison' ? 'poison' : id === 'frost' ? 'frost' : id === 'forge' ? 'forge' : id;
+    if (R.stats.dmgL[name] > -Infinity) { miss.splice(miss.indexOf(id), 1); break; }
+  }
+  ok(miss.length === 0, 'no damage from: ' + miss.join(', '));
+  return dealers.length + ' families';
+});
+t('drafts never offer unusable cards, and respect banish and exclusivity', () => {
+  const R = run(freshSave(), 3);
+  for (let k = 0; k < 200; k++) { const cards = IB.Upgrades.draft(R, 5); for (const c of cards) { if (c.kind === 'evo') continue; const u = IB.Upgrades.byId[c.id]; ok(!u.needs || u.needs(R), 'unusable ' + c.id); ok(!R.banished[c.id], 'banished offered'); }
+    IB.Upgrades.take(R, cards[0]); if (k === 20) R.banished.chain = true; }
+  ok(!(R.upg.monolith && R.upg.swarm), 'monolith & swarm together');
+  return Object.keys(R.upg).length + ' families drafted';
+});
+t('every evolution activates and plays', () => {
+  const out = [];
+  for (const e of IB.Upgrades.evos) { const R = run(freshSave({ imp_dmg: 8 }), 9, 'battle', { seed: 31 }); for (const k of e.needs) S.addUpgrade(R, k, 3);
+    ok(IB.Upgrades.eligibleEvos(R).some(x => x.id === e.id), e.id + ' not eligible'); IB.Upgrades.take(R, { kind: 'evo', id: e.id }); ok(R.evo[e.id], 'not applied'); S.launch(R); play(R, 20, .95); out.push(e.id); }
+  return out.length + ' evolutions';
+});
+/* ---------------- abilities, curses, pickups ---------------- */
+t('every active ability fires, costs energy, respects cooldown', () => {
+  const out = [];
+  for (const a of IB.Abilities.list) { const save = freshSave({ ['ab_' + a.id]: 1, ['abm_' + a.id]: 10, en_cap: 20 }); save.loadout = [a.id];
+    const R = run(save, 9, 'battle', { seed: 41, loadout: [a.id] }); S.launch(R); if (a.id === 'detonator') S.addUpgrade(R, 'charges', 3);
+    if (a.id === 'counter') S.hostile(R, { x: 600, y: 300, vx: 0, vy: 200 }); if (a.id === 'transmute') { S.addUpgrade(R, 'combustion', 5); }
+    play(R, 2, .95); if (R.state === 'serve') S.launch(R); R.energy = 300; R.abilities[0].cd = 0; if (a.id === 'fusionproto') { S.spawnBall(R, 600, 400); S.spawnBall(R, 700, 400); } const e0 = R.energy; const used = IB.Abilities.use(R, 0);
+    ok(used, a.id + ' did not fire'); ok(R.energy < e0, 'no energy cost'); ok(!IB.Abilities.use(R, 0), 'cooldown ignored'); play(R, 6, .95); out.push(a.id);
+    ok(a.masteryText(10).length > 5, 'mastery text'); }
+  return out.length + ' abilities';
+});
+t('every curse applies, plays and can be removed', () => {
+  for (const c of IB.Curses.list) { const R = run(freshSave(), 7, 'battle', { seed: 51 }); IB.Curses.add(R, c.id); S.startLevel(R, 8); S.launch(R); play(R, 15, .95); ok(R.curses.includes(c.id), 'missing'); IB.Curses.remove(R, c.id); ok(!R.curses.includes(c.id), 'not removed'); }
+  return IB.Curses.list.length + ' curses';
+});
+t('every pickup applies; timed ones expire cleanly', () => {
+  const R = run(freshSave({ ab_rail: 1 }), 6, 'battle', { seed: 61, loadout: ['rail'] }); S.launch(R);
+  for (const p of IB.Pickups.list) { IB.Pickups.collect(R, p.id); play(R, .5, .95); }
+  play(R, 14, .95); ok(R.temp.length === 0, 'temp effects did not expire: ' + R.temp.map(e => e.id)); ok(R.tempMod.paddleW === 1 && R.tempMod.points === 1, 'temp mods stuck');
+  return IB.Pickups.list.length + ' pickups';
+});
+/* ---------------- levels, enemies, bosses ---------------- */
+t('level generator: levels 1–3000 valid, compatible, within the arena', () => {
+  const R = S.newRun(freshSave(), { seed: 9 }); let prev = 0;
+  for (let n = 1; n <= 3000; n += n < 60 ? 1 : 37) { const L = IB.Levels.build(R, n, 'battle'); ok(L.bricks.length > 0, 'empty L' + n);
+    for (const b of L.bricks) { ok(b.x >= 0 && b.x + b.w <= C.W && b.y >= 0 && b.y + b.h < C.serve.y - 20, `L${n} brick out of arena`); ok(Number.isFinite(b.hp) && b.hp > 0, 'hp'); }
+    for (const a of L.arch || []) for (const b2 of L.arch) ok(!(IB.Levels.ARCH[a] && (IB.Levels.ARCH[a].bad || []).includes(b2)), `L${n} incompatible ${a}+${b2}`);
+    ok(Number.isFinite(L.scaleLog), 'scale'); if (L.kind !== 'boss') { ok(L.bricks.length >= prev * .9 || n > 60, 'bricks shrank'); prev = Math.max(prev, L.bricks.length); } }
+});
+t('every boss family is beatable by two different builds', () => {
+  // power matched to the level (as a progressed player would be), plus a realistic number of drafted ranks for the build
+  const out = [], fails = [];
+  for (let i = 0; i < IB.Bosses.ORDER.length; i++) {
+    const lv = (i + 1) * 10, key = IB.Bosses.ORDER[i], k = Math.max(2, lv / 6 | 0);
+    for (const [bn, build] of [['impact', { pierce: k, cleave: k, mass: k, elastic: k, adaptive: k }], ['blast', { charges: k, shockwave: k, turret: k, artillery: k, debris: k }]]) {
+      const R = run(freshSave({ def_net: 4 }), lv, 'boss', { seed: 71 + i }); ok(R.boss && R.boss.key === key, 'wrong boss ' + (R.boss && R.boss.key));
+      R.M.dmgLog = R.scaleLog - Math.log(4);
+      for (const [f, r] of Object.entries(build)) S.addUpgrade(R, f, r); R.lives = 9; S.launch(R);
+      const p = H.makePilot(IB, .95, IB.U.mulberry32(i)), inp = inp0(); let s = 0;
+      while (R.state !== 'clear' && !R.runOver && s++ < 120 * 300) { p(R, inp); S.step(R, C.step, inp); if (s % 600 === 0) finiteRun(R); }
+      if (R.state !== 'clear') fails.push(`${key}/${bn} (core ${R.boss.core.hp.toFixed(1)}/${R.boss.core.maxHp.toFixed(1)})`);
+      out.push(`${key}/${bn} ${(s / 120).toFixed(0)}s`);
+    }
+  }
+  ok(!fails.length, 'not beaten in 300s: ' + fails.join(', '));
+  return out.join(', ');
+});
+t('boss mutations apply at deeper cycles', () => { const R = run(freshSave({ ex_mut: 1 }), 150, 'boss'); ok(R.boss.muts.length >= 2, 'muts ' + R.boss.muts); return R.boss.name + ': ' + R.boss.muts.join(','); });
+t('enemies spawn, act and die cleanly', () => {
+  const R = run(freshSave({ imp_dmg: 20 }), 21, 'elite', { seed: 81 }); ok(R.enemies.length > 0, 'no enemies'); S.launch(R); play(R, 60, .95);
+  for (const e of R.enemies) if (e.alive) S.damage(R, e, 1e9, { type: 'impact', direct: true }); ok(R.enemies.every(e => !e.alive), 'enemy survived');
+});
+/* ---------------- flow, payouts, saves ---------------- */
+t('a full run pays out exactly once and clears the saved run', () => {
+  const save = freshSave(); const r = H.playRun(IB, save, { seed: 5, maxReal: 900 }); const pts = save.points; ok(pts > 0, 'no points');
+  const again = IB.Flow.finish(save, r.R); ok(again === 0 && save.points === pts, 'double payout'); ok(save.run === null, 'run not cleared');
+  return `level ${r.level}, ${IB.U.fmt(pts)} points`;
+});
+t('permanent purchases: costs, caps, overflow and buy-max', () => {
+  const save = freshSave(); save.points = 1e9; ok(IB.Meta.buy(save, 'imp_crit', 1) === 0, 'requirement ignored'); IB.Meta.buy(save, 'imp_dmg', 2);
+  const n = IB.Meta.buy(save, 'imp_crit', 25); ok(n === 25 && save.ranks.imp_crit === 25, 'buy'); const M = IB.Meta.compute(save.ranks); ok(Math.abs(M.critChance - .5) < 1e-9 && M.critMult > 2, 'cap/overflow');
+  const b = IB.Meta.bulk(save, 'imp_dmg'); const got = IB.Meta.buy(save, 'imp_dmg', Infinity); ok(got === b.count, 'bulk preview mismatch');
+  IB.Meta.buy(save, 'en_gain', 2); ok(IB.Meta.buy(save, 'en_slots', 5) === 2, 'finite unlock exceeded'); const before = save.points; ok(IB.Meta.buy(save, 'x_netshock', 1) === 0 || save.ranks.def_net >= 2, 'cross requirement ignored');
+  for (const node of IB.Meta.nodes) for (const r of [0, 1, 5, 25, 200]) { if (r > node.max) continue; const d = node.desc(r); ok(typeof d === 'string' && !/undefined|NaN/.test(d), node.id + ' desc ' + d); }
+  return IB.Meta.nodes.length + ' nodes';
+});
+t('save export → import round-trips; bad codes are rejected without harm', () => {
+  const s = freshSave({ imp_dmg: 12, ab_rail: 1 }); s.points = 12345; s.stats.bestLevel = 40;
+  const code = IB.Save.exportStr(s); const back = IB.Save.importStr(code); ok(back.points === 12345 && back.ranks.imp_dmg === 12 && back.stats.bestLevel === 40, 'round trip');
+  for (const bad of ['', 'hello', 'IB1:!!!', 'IB1:' + btoa('{"x":1}')]) { let threw = false; try { IB.Save.importStr(bad); } catch (e) { threw = true; } ok(threw, 'accepted ' + bad); }
+  const n = IB.Save.normalize({ points: 'NaN', ranks: { imp_dmg: 3, nonsense: 9, en_slots: 99 } }); ok(n.points === 0 && !n.ranks.nonsense && n.ranks.en_slots === 2 && n.ranks.imp_dmg === 3, 'normalize');
+});
+t('mid-level snapshot resumes the same bricks and the same level timer', () => {
+  const save = freshSave({ imp_dmg: 4 }); const R = IB.Flow.start(save, { seed: 99 }); S.launch(R); play(R, 12, .95); S.addUpgrade(R, 'chain', 2);
+  const snap = IB.Save.snapshot(R); const json = JSON.parse(JSON.stringify(snap)); const R2 = IB.Save.restore(save, json);
+  ok(R2.level === R.level && Math.abs(R2.time.t - R.time.t) < 1e-9, `timer ${R2.time.t} vs ${R.time.t}`);
+  ok(R2.bricks.length === R.bricks.length && R2.bricks.every((b, i) => b.alive === R.bricks[i].alive && Math.abs(b.hp - R.bricks[i].hp) < 1e-9), 'bricks differ');
+  ok(R2.upg.chain === 2 && R2.points === R.points && R2.lives === R.lives, 'run state differs'); play(R2, 3, .95);
+});
+t('draft / route / stop phases resume correctly', () => {
+  const save = freshSave({ ex_merchant: 1, ex_recovery: 1, ex_vault: 1 }); const R = IB.Flow.start(save, { seed: 3 });
+  R.state = 'clear'; IB.Flow.onClear(R); ok(R.phase === 'draft' && R.cards.length >= 3, 'no draft');
+  let R2 = IB.Save.restore(save, JSON.parse(JSON.stringify(IB.Save.snapshot(R)))); ok(R2.phase === 'draft' && R2.cards.length === R.cards.length, 'draft resume');
+  IB.Flow.pickCard(R2, 0); ok(R2.phase === 'route' && R2.routes.length >= 2, 'route'); const R3 = IB.Save.restore(save, JSON.parse(JSON.stringify(IB.Save.snapshot(R2)))); ok(R3.phase === 'route', 'route resume');
+  for (const kind of ['merchant', 'event', 'recovery', 'vault']) { const R4 = IB.Save.restore(save, JSON.parse(JSON.stringify(IB.Save.snapshot(R2)))); R4.routes = [{ kind }]; IB.Flow.chooseRoute(R4, 0); ok(R4.phase === 'stop', kind);
+    const R5 = IB.Save.restore(save, JSON.parse(JSON.stringify(IB.Save.snapshot(R4)))); ok(R5.phase === 'stop' && R5.stop.kind === kind, kind + ' resume'); IB.Flow.leaveStop(R5); ok(R5.phase === 'level' && R5.state === 'serve', kind + ' leave'); }
+});
+t('every event choice and merchant item works', () => {
+  const save = freshSave(); let n = 0;
+  for (const ev of IB.Route.EVENTS) { const R = IB.Flow.start(save, { seed: 13 }); for (const id of ['chain', 'shockwave', 'combustion']) S.addUpgrade(R, id, 2); R.lives = 3; R.scrap = 100; R.energy = 80;
+    if (!ev.ok(R)) continue; const ch = ev.choices(R); for (let i = 0; i < ch.length; i++) { const R2 = IB.Save.restore(save, JSON.parse(JSON.stringify(IB.Save.snapshot(R)))); R2.scrap = 100; const c2 = ev.choices(R2)[i]; if (c2 && (!c2.can || c2.can(R2))) { c2.apply(R2); n++; } } }
+  const R = IB.Flow.start(save, { seed: 14 }); for (const id of ['chain', 'turret']) S.addUpgrade(R, id, 2); IB.Curses.add(R, 'hunger'); R.scrap = 500; R.lives = 2;
+  const items = IB.Route.merchant(R); for (const it of items) ok(IB.Route.buyItem(R, it) || it.kind === 'sell', 'item failed ' + it.kind);
+  return `${n} event choices, ${items.length} merchant items`;
+});
+t('forward camps: skipped levels pay nothing and grant free drafts', () => {
+  const save = freshSave({ ex_start: 3 }); save.stats.bestLevel = 50; const R = IB.Flow.start(save, { seed: 2, startLevel: 16 });
+  ok(R.startLevel === 16 && R.phase === 'draft' && R.draftsLeft === 5 && R.points === 0, `phase ${R.phase} drafts ${R.draftsLeft}`);
+  while (R.phase === 'draft') IB.Flow.pickCard(R, 0); ok(R.level === 16 && R.phase === 'level', 'level ' + R.level);
+});
+/* ---------------- extreme cases ---------------- */
+t('extreme ranks (500 in every infinite node) at level 2500 stay finite', () => {
+  const ranks = {}; for (const n of IB.Meta.nodes) ranks[n.id] = Math.min(n.max, n.max === Infinity ? 500 : n.max);
+  const save = freshSave(ranks); const R = run(save, 2500, 'battle', { seed: 3 }); for (const u of IB.Upgrades.list) if (!u.needs || u.needs(R)) S.addUpgrade(R, u.id, 60);
+  S.launch(R); play(R, 15, .95); finiteRun(R); ok(IB.U.fmtS(R.bricks[0].hp || 1, R.scaleLog).length < 14, 'format');
+  return `${Object.keys(R.upg).length} families at rank 60, kills ${R.stats.kills}`;
+});
+t('thousands of completed levels: fast-forward clears to level 1500', () => {
+  const save = freshSave(); const R = IB.Flow.start(save, { seed: 4 });
+  for (let n = 0; n < 1500; n++) { for (const b of R.bricks) if (b.alive) S.damage(R, b, 1e300, { type: 'impact', src: 'test', absolute: true, noProc: true }); if (R.boss) for (const b of R.bricks) b.alive = false; R.fx = [];
+    R.state = 'play'; R.phase = 'level'; S.step(R, C.step, inp0()); ok(R.state === 'clear', 'L' + R.level + ' not cleared'); IB.Flow.onClear(R);
+    while (R.phase === 'draft') IB.Flow.pickCard(R, 0); if (R.phase === 'route') IB.Flow.chooseRoute(R, 0); if (R.phase === 'stop') IB.Flow.leaveStop(R); }
+  ok(R.level >= 1500 && Number.isFinite(R.points), 'level ' + R.level); return `level ${R.level}, points ${IB.U.fmt(R.points)}, ${Object.keys(R.upg).length} families`;
+});
+
+/* ---------------- clarity layer: every item has an icon, a short line and stat lines ---------------- */
+t('every upgrade, pickup, ability and Workshop node has an icon and short text', () => {
+  const Cd = IB.Cards, miss = [];
+  for (const u of IB.Upgrades.list) { if (!Cd.I[u.id]) miss.push('icon ' + u.id); if (!Cd.SHORT[u.id] || Cd.SHORT[u.id].length > 45) miss.push('short ' + u.id); if (!Cd.S[u.id]) miss.push('stats ' + u.id); }
+  for (const p of IB.Pickups.list) if (!Cd.I['p_' + p.id] || !Cd.I['p_' + p.id].length) miss.push('pickup icon ' + p.id);
+  for (const a of IB.Abilities.list) if (!Cd.I['a_' + a.id] || !Cd.I['a_' + a.id].length) miss.push('ability icon ' + a.id);
+  for (const n of IB.Meta.nodes) { if (Cd.nodeIcon(n) === 'sparkle' || !Cd.I[Cd.nodeIcon(n)]) miss.push('node icon ' + n.id); if (!Cd.nodeShort(n)) miss.push('node short ' + n.id); }
+  for (const k in Cd.I) for (const d of Cd.I[k]) ok(typeof d === 'string' && /^\*?M/.test(d), 'bad path ' + k);
+  ok(!miss.length, miss.slice(0, 8).join(', '));
+  return `${IB.Upgrades.list.length} families, ${IB.Pickups.list.length} pickups, ${IB.Abilities.list.length} abilities, ${IB.Meta.nodes.length} nodes, ${Object.keys(Cd.I).length} icons`;
+});
+t('stat lines are finite at every rank and visibly change as ranks grow', () => {
+  const Cd = IB.Cards; let same = [];
+  for (const u of IB.Upgrades.list) { for (const r of [1, 2, 5, 10, 25, 100]) for (const [k, v] of Cd.famStats(u.id, r)) ok(!/NaN|undefined|Infinity/.test(String(v)) && k, `${u.id} r${r} ${k}=${v}`);
+    if (JSON.stringify(Cd.famStats(u.id, 1)) === JSON.stringify(Cd.famStats(u.id, 10))) same.push(u.id); }
+  for (const n of IB.Meta.nodes) for (const r of [0, 1, 5, 30]) ok(!/NaN|undefined/.test(Cd.nodeValue(n, r)), `${n.id} r${r}`);
+  ok(same.length <= 3, 'stats never change for: ' + same.join(', '));
+  return same.length ? 'flat by design: ' + same.join(', ') : 'all families change with rank';
+});
+t('synergy links are symmetric and every evolution pair is linked', () => {
+  const U = IB.Upgrades; let n = 0;
+  for (const u of U.list) for (const k of u.syn) { ok(U.byId[k], `${u.id} → missing ${k}`); ok(U.byId[k].syn.includes(u.id), `${u.id}→${k} one-way`); n++; }
+  for (const e of U.evos) ok(U.byId[e.needs[0]].syn.includes(e.needs[1]), 'evo pair unlinked ' + e.id);
+  return `${n / 2} synergy links, ${U.evos.length} evolutions`;
+});
+t('status reactions happen without the Catalyst; the Catalyst makes them stronger', () => {
+  const R = run(freshSave(), 5); const b = R.bricks.find(x => x.alive); b.hp = 1e9; b.maxHp = 1e9;
+  const st = IB.Status.ensure(b); st.heat = 60; st.chill = 60; let fired = 0; const off = IB.Bus.on('react', () => fired++);
+  for (let i = 0; i < 40; i++) IB.Status.tick(R, C.step);
+  ok(fired >= 1, 'no thermal shock without catalyst');
+  const p = IB.Status.ensure(b); p.poison = 10; p.burn = 2; p.heat = 0; for (let i = 0; i < 40; i++) IB.Status.tick(R, C.step);
+  ok(p.poison > 0 && p.poison < 10, 'toxic flare without catalyst should keep half the poison: ' + p.poison);
+  if (off) off(); return `reactions fired ${fired}×, poison left ${p.poison.toFixed(1)}`;
+});
+t('pickups: early levels drop more, drops announce themselves, catching applies them', () => {
+  let drops = 0; const off = IB.Bus.on('pickupDrop', () => drops++);
+  const rate = lvl => { drops = 0; let kills = 0; for (let s = 1; s <= 30; s++) { const R = run(freshSave(), lvl, 'battle', { seed: s }); for (const b of R.bricks) if (b.alive) { S.damage(R, b, 1e300, { type: 'impact', final: true, noProc: true }); kills++; R.pickups = []; } } return drops / kills; };
+  const early = rate(1), late = rate(33);
+  ok(early > .1, 'level 1 drop rate ' + early); ok(early > late * 1.5, `early ${early} vs late ${late}`);
+  const R = run(freshSave(), 2); IB.Pickups.collect(R, 'wide'); ok(R.temp.some(e => e.id === 'wide') && R.tempMod.paddleW > 1, 'wide not applied');
+  IB.Pickups.collect(R, 'inverted'); ok(R.temp.some(e => e.id === 'inverted'), 'hazard not applied');
+  if (off) off(); return `drops per brick: level 1 ${(early * 100).toFixed(1)}%, level 33 ${(late * 100).toFixed(1)}%`;
+});
+t('fresh saves carry palette and tutorial settings; old saves gain them', () => {
+  const s = IB.Save.fresh(); ok(s.settings.palette === 'nightfall' && s.settings.tips === true && s.tips && typeof s.tips === 'object', 'fresh');
+  const old = JSON.parse(JSON.stringify(s)); delete old.settings.palette; delete old.settings.tips; delete old.tips;
+  const n = IB.Save.importStr(IB.Save.exportStr(old)); ok(n.settings.palette === 'nightfall' && n.settings.tips === true && n.tips, 'normalized');
+  ok(Object.keys(IB.Theme.P).length >= 5, 'palettes');
+});
+
+/* ---------------- challenges, progression helpers, new bricks ---------------- */
+t('every challenge run plays to the end with its rules active', () => {
+  const out = [];
+  for (const c of IB.Challenges.list) {
+    const s = freshSave(); s.stats.bestLevel = 30; const R0 = IB.Flow.start(s, { challenge: c.id, seed: 5 });
+    if (c.id === 'glass') ok(R0.lives === 1 && R0.mod.dmg >= 2, 'glass rules');
+    if (c.id === 'cursed') ok(R0.curses.length === 3, 'cursed rules');
+    if (c.id === 'minimal') { ok(R0.rerolls === 0, 'minimal rerolls'); ok(IB.Upgrades.draft(R0).length === 2 && IB.Upgrades.draft(R0).every(x => x.kind === 'evo' || x.ranks >= 2), 'minimal draft'); }
+    if (c.id === 'iron') ok(R0.bricks.every(b => b.armor >= 1), 'iron armor');
+    if (c.id === 'lone') { S.launch(R0); R0.state = 'play'; S.spawnBall(R0, 640, 400); for (let i = 0; i < 10; i++) S.step(R0, C.step, H.idle ? H.idle() : { dir: 0, mouseX: null, mouseDX: 0, launch: false, hold: false, steer: false, dash: 0, bank: false, ability: [false, false, false] }); ok(R0.balls.filter(b => !b.main).length === 0, 'lone: extra ball survived'); }
+    const r = H.playRun(IB, s, { seed: 3, maxReal: 240, challenge: c.id });
+    ok(r.R.challenge === c.id, 'challenge kept'); out.push(`${c.id} L${r.level}`);
+  }
+  return out.join(', ');
+});
+t('challenge goals record once and grant permanent rewards', () => {
+  const s = freshSave(); s.stats.bestLevel = 30; const R = IB.Flow.start(s, { challenge: 'glass', seed: 2 }); R.level = 17; S.endRun(R);
+  IB.Flow.finish(s, R); ok(R.tiersWon.join() === '8,16', 'tiers ' + R.tiersWon);
+  const M = IB.Sim.newRun(s, {}).M, base = IB.Sim.newRun(freshSave(), {}).M; ok(Math.abs(M.dmgLog - base.dmgLog - Math.log(1.16)) < 1e-9, 'reward applied');
+  const R2 = IB.Flow.start(s, { challenge: 'glass', seed: 3 }); R2.level = 12; S.endRun(R2); IB.Flow.finish(s, R2); ok(R2.tiersWon.length === 0 && s.challenges.glass === 17, 'no double reward');
+  const snap = IB.Save.snapshot(IB.Flow.start(s, { challenge: 'storm', seed: 4 })); const back = IB.Save.restore(s, snap); ok(back.challenge === 'storm', 'challenge survives save/restore');
+});
+t('record bonus, Opening Strike, Second Chance, Charged Start', () => {
+  const s = freshSave(); const R = IB.Flow.start(s, { seed: 2 }); R.level = 12; S.endRun(R); IB.Flow.finish(s, R);
+  ok(R.recordBonus > 0 && s.stats.bestLevel === 12, 'record bonus ' + R.recordBonus);
+  const R2 = IB.Flow.start(s, { seed: 3 }); R2.level = 11; S.endRun(R2); IB.Flow.finish(s, R2); ok(!R2.recordBonus, 'no bonus below record');
+  const s2 = freshSave(); s2.ranks = { imp_dmg: 1, imp_first: 2, def_lives: 1, def_second: 1, en_gain: 1, en_start: 3 };
+  const R3 = run(s2, 3); ok(R3.energy >= 30 + 30 - 1e-9 || R3.energy === R3.M.energyCap, 'charged start ' + R3.energy);
+  const b = R3.bricks.find(x => x.alive); b.hp = b.maxHp = 1e9; const ball = R3.balls[0];
+  const e1 = S.damage ? null : null; const h1 = b.hp; IB.Sim.launch(R3); ball.x = b.x + b.w / 2; ball.y = b.y + b.h + ball.r - 1; ball.vx = 0; ball.vy = -400;
+  for (let i = 0; i < 5; i++) S.step(R3, C.step, { dir: 0, mouseX: null, mouseDX: 0, launch: false, hold: false, steer: false, dash: 0, bank: false, ability: [false, false, false] });
+  ok(R3.openingUsed, 'opening strike not used');
+  R3.lives = 1; S.loseLife(R3); ok(!R3.runOver && R3.lives === 1 && R3.secondUsed, 'second chance'); S.loseLife(R3); ok(R3.runOver, 'second chance only once');
+});
+t('new bricks: strongboxes always drop a good pickup; fuse bombs explode on a timer', () => {
+  const R = run(freshSave(), 9); const t0 = R.bricks.find(b => b.alive);
+  t0.type = 'strongbox'; R.pickups = []; S.damage(R, t0, 1e300, { type: 'impact', final: true, noProc: true }); ok(R.pickups.some(p => IB.Pickups.byId[p.id].good), 'strongbox drop');
+  const f = R.bricks.find(b => b.alive); f.type = 'fuse'; f.hp = f.maxHp * .9; R.state = 'play';
+  for (let i = 0; i < 120 * 3.3; i++) IB.Bricks.tick(R, C.step); for (let i = 0; i < 20; i++) { for (const x of R.fx.splice(0)) x.fn(); }
+  ok(!f.alive, 'fuse did not blow'); ok(R.hostile.length >= 2, 'fuse shells');
+});
+t('speed gauge helper: time to next band matches the curve', () => {
+  const R = run(freshSave(), 3); R.state = 'play'; S.step(R, C.step, { dir: 0, mouseX: null, mouseDX: 0, launch: false, hold: false, steer: false, dash: 0, bank: false, ability: [false, false, false] });
+  const s = IB.Speed.timeToNext(R.time); ok(Number.isFinite(s) && s > 0, 's=' + s);
+  R.time.t += s + .01; S.step(R, C.step, { dir: 0, mouseX: null, mouseDX: 0, launch: false, hold: false, steer: false, dash: 0, bank: false, ability: [false, false, false] }); ok(R.time.band === 1, 'band ' + R.time.band);
+  return `Accelerated after ${s.toFixed(1)}s`;
+});
+
+/* ---------------- report ---------------- */
+let fail = 0; const w = Math.max(...results.map(r => r[1].length));
+for (const [pass, name, d, ms] of results) { if (!pass) fail++; console.log(`${pass ? 'PASS' : 'FAIL'}  ${name.padEnd(w)}  ${String(ms).padStart(6)}ms  ${d}`); }
+console.log(`\n${results.length - fail}/${results.length} passed`);
+process.exit(fail ? 1 : 0);

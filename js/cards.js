@@ -1,0 +1,342 @@
+/* Presentation data: an icon, a one-line summary and short stat lines for every upgrade, evolution, Workshop node,
+   ability, pickup, curse and event. Cards show stats as "now → next" so changes are visible at a glance. */
+IB.Cards = (() => {
+  const { pct } = IB.U, f1 = x => (+x).toFixed(1).replace(/\.0$/, ''), f2 = x => (+x).toFixed(2).replace(/0$/, '').replace(/\.0$/, ''), mx = (a, b) => a > b ? a : b, mn = (a, b) => a < b ? a : b;
+  /* ---- icon geometry (24×24). Strings are SVG path data; a leading '*' means filled. Usable as SVG and canvas Path2D. ---- */
+  const c = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  const l = (...p) => 'M' + p.reduce((s, v, i) => s + (i % 2 ? ' ' : i ? 'L' : '') + v, '');
+  const pg = (...p) => l(...p) + 'Z';
+  const rc = (x, y, w, h) => pg(x, y, x + w, y, x + w, y + h, x, y + h);
+  const ar = (x, y, r, a0, a1) => { const p = a => [x + r * Math.cos(a * Math.PI / 180), y + r * Math.sin(a * Math.PI / 180)]; const [sx, sy] = p(a0), [ex, ey] = p(a1); return `M${sx.toFixed(2)} ${sy.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`; };
+  const star = (x, y, r, n = 5) => pg(...Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r * .45 : r; return [+(x + rr * Math.cos(a)).toFixed(2), +(y + rr * Math.sin(a)).toFixed(2)]; }).flat());
+  const flame = (x, y, s = 1) => `M${x} ${y - 9 * s}c${2 * s} ${4 * s} ${6 * s} ${5 * s} ${6 * s} ${10 * s}a${6 * s} ${6 * s} 0 0 1 ${-12 * s} 0c0 ${-3 * s} ${2 * s} ${-4 * s} ${2 * s} ${-7 * s}c${1 * s} ${1 * s} ${2 * s} ${2 * s} ${2 * s} ${4 * s}c${1 * s} ${-2 * s} ${2 * s} ${-4 * s} ${2 * s} ${-7 * s}z`;
+  const bolt = (x, y, s = 1) => pg(x + 1 * s, y - 9 * s, x - 5 * s, y + 1 * s, x, y + 1 * s, x - 1 * s, y + 9 * s, x + 5 * s, y - 1 * s, x, y - 1 * s);
+  const drop = (x, y, s = 1) => `M${x} ${y - 8 * s}c${3 * s} ${4 * s} ${6 * s} ${7 * s} ${6 * s} ${10 * s}a${6 * s} ${6 * s} 0 0 1 ${-12 * s} 0c0 ${-3 * s} ${3 * s} ${-6 * s} ${6 * s} ${-10 * s}z`;
+  const snow = (x, y, r) => [l(x, y - r, x, y + r), l(x - r * .87, y - r / 2, x + r * .87, y + r / 2), l(x - r * .87, y + r / 2, x + r * .87, y - r / 2)].join('');
+  const brick = (x, y, w = 10, h = 6) => rc(x, y, w, h);
+  const paddle = (y = 19) => rc(4, y, 16, 3);
+  const I = {
+    // ball physics
+    replication: [c(7, 14, 3.5), c(17, 14, 3.5), c(12, 7, 3.5), l(9.5, 11.5, 10.5, 10), l(14.5, 11.5, 13.5, 10)],
+    pierce: [c(7, 12, 3.5), l(10, 12, 21, 12), l(18, 9, 21, 12, 18, 15), rc(13, 6, 3, 12)],
+    elastic: [c(12, 16, 3), l(3, 4, 8, 12, 12, 4, 16, 12, 21, 4)],
+    homing: [c(12, 12, 8), c(12, 12, 4), '*' + c(12, 12, 1.5), l(12, 2, 12, 6), l(12, 18, 12, 22), l(2, 12, 6, 12), l(18, 12, 22, 12)],
+    orbitals: [c(12, 12, 3.5), ar(12, 12, 8, 200, 340), ar(12, 12, 8, 20, 160), '*' + c(20, 12, 2), '*' + c(4, 12, 2)],
+    fusion: [c(7, 12, 3), c(17, 12, 3), l(10, 12, 14, 12), c(12, 12, 6.5)],
+    fragmentation: [c(12, 12, 4), l(12, 2, 12, 5), l(12, 19, 12, 22), l(2, 12, 5, 12), l(19, 12, 22, 12), l(5, 5, 7, 7), l(17, 17, 19, 19), l(19, 5, 17, 7), l(5, 19, 7, 17)],
+    phase: [ar(12, 12, 7, 0, 120), ar(12, 12, 7, 180, 300), c(12, 12, 3)],
+    mass: [c(12, 13, 7), c(5, 6, 2), l(7, 8, 9, 9.5)],
+    memory: [c(18, 7, 3), 'M15 8C10 10 6 14 4 20', 'M12 6C8 7 5 11 3 15'],
+    steering: [c(12, 6, 3), 'M12 9C12 15 16 15 18 20', l(15, 19, 18, 20, 18, 17), paddle(21)],
+    tether: [c(5, 12, 3), c(19, 12, 3), 'M8 12q2 -4 4 0t4 0'],
+    gravity: [c(12, 12, 4), ar(12, 12, 9, 200, 300), ar(12, 12, 9, 20, 120), l(3, 17, 7, 15), l(21, 7, 17, 9)],
+    splitter: [c(6, 18, 3), 'M8 16L12 10L8 4', 'M12 10L18 4', l(12, 10, 20, 12)],
+    monolith: ['*' + c(12, 12, 8), c(12, 12, 8)],
+    swarm: [c(5, 6, 2), c(12, 4, 2), c(19, 7, 2), c(7, 13, 2), c(15, 12, 2), c(10, 19, 2), c(18, 18, 2)],
+    // destruction
+    chain: [bolt(12, 12, 1), l(3, 5, 6, 8), l(21, 19, 18, 16)],
+    collapse: [brick(4, 3), brick(13, 3, 7), brick(7, 10), 'M4 21L8 17L12 21L16 17L20 21', l(12, 16, 12, 19)],
+    overkill: [c(6, 12, 3), l(9, 12, 15, 12), l(12, 9, 15, 12, 12, 15), brick(16, 8, 5, 8)],
+    fracture: [brick(3, 6, 18, 12), 'M10 6L12 11L9 13L12 18', 'M14 11L18 9'],
+    charges: [rc(5, 9, 14, 10), '*' + c(9, 14, 2), '*' + c(15, 14, 2), 'M12 9C12 5 15 5 16 3'],
+    shockwave: [c(12, 12, 2.5), ar(12, 12, 6, 0, 360), ar(12, 12, 10, 200, 340), ar(12, 12, 10, 20, 160)],
+    debris: [pg(4, 6, 9, 4, 10, 9), pg(14, 3, 19, 6, 16, 10), pg(7, 14, 12, 13, 10, 19), pg(16, 14, 20, 17, 15, 20)],
+    reservoir: [rc(6, 5, 12, 15), l(6, 12, 18, 12), '*' + rc(6, 12, 12, 8), l(9, 3, 15, 3)],
+    cleave: [brick(3, 8, 6, 8), brick(15, 8, 6, 8), l(2, 20, 22, 4)],
+    resonance: [brick(8, 9, 8, 6), ar(12, 12, 7, 200, 340), ar(12, 12, 7, 20, 160), ar(12, 12, 10.5, 210, 330), ar(12, 12, 10.5, 30, 150)],
+    mark: [pg(12, 3, 20, 12, 12, 21, 4, 12), '*' + c(12, 12, 2.5)],
+    capnet: [rc(4, 6, 6, 12), rc(14, 6, 6, 12), l(7, 3, 7, 6), l(17, 3, 17, 6), bolt(12, 12, .5)],
+    conductor: [l(12, 2, 12, 6), bolt(12, 13, .9), brick(6, 20, 12, 2)],
+    executioner: [pg(5, 19, 15, 9, 18, 6, 15, 3, 12, 6, 9, 9), l(5, 19, 3, 21)],
+    // status
+    combustion: [flame(12, 13, 1)],
+    frost: [snow(12, 12, 8), l(10, 5, 12, 7, 14, 5), l(10, 19, 12, 17, 14, 19)],
+    poison: [drop(12, 12, 1), c(12, 15, 1.5)],
+    corrosion: [drop(8, 10, .6), drop(16, 14, .6), 'M3 21h18', l(6, 21, 7, 18, 9, 21)],
+    weakpoint: [c(12, 12, 7), l(12, 2, 12, 8), l(12, 16, 12, 22), l(2, 12, 8, 12), l(16, 12, 22, 12)],
+    catalyst: [pg(9, 3, 15, 3, 15, 9, 20, 20, 4, 20, 9, 9), l(7, 15, 17, 15)],
+    chaos: [flame(7, 11, .45), snow(17, 7, 3), drop(17, 17, .45), bolt(7, 18, .4)],
+    prism: [pg(12, 3, 20, 10, 16, 21, 8, 21, 4, 10), l(12, 3, 12, 21), l(4, 10, 20, 10)],
+    infection: [c(12, 12, 4), l(12, 3, 12, 8), l(12, 16, 12, 21), l(3, 12, 8, 12), l(16, 12, 21, 12), '*' + c(12, 3, 1.4), '*' + c(12, 21, 1.4), '*' + c(3, 12, 1.4), '*' + c(21, 12, 1.4)],
+    // paddle
+    charge: [paddle(18), bolt(12, 9, .7)],
+    timing: [paddle(18), l(12, 15, 12, 22), c(12, 8, 4), '*' + c(12, 8, 1.5)],
+    magnet: ['M6 4v8a6 6 0 0 0 12 0V4', l(3, 4, 9, 4), l(15, 4, 21, 4), rc(6, 4, 3, 4), rc(15, 4, 3, 4)],
+    kinetic: [paddle(18), l(3, 12, 9, 12), l(6, 9, 9, 12, 6, 15), c(15, 10, 3)],
+    dash: [paddle(14), l(2, 10, 6, 10), l(1, 14, 5, 14), l(2, 18, 6, 18)],
+    echo: [paddle(12), 'M4 18h16', l(4, 18, 4, 21), l(20, 18, 20, 21)],
+    parry: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), l(9, 15, 15, 9), l(12, 9, 15, 9, 15, 12)],
+    bulwark: [rc(4, 16, 16, 4), rc(2, 14, 4, 8), rc(18, 14, 4, 8), l(12, 3, 12, 11), l(9, 8, 12, 11, 15, 8)],
+    barrage: [paddle(19), l(12, 17, 12, 4), l(9, 17, 5, 6), l(15, 17, 19, 6)],
+    // resource
+    battery: [rc(4, 7, 15, 10), rc(19, 10, 2, 4), '*' + rc(6, 9, 6, 6)],
+    engine: [c(12, 12, 6), c(12, 12, 2), l(12, 3, 12, 6), l(12, 18, 12, 21), l(3, 12, 6, 12), l(18, 12, 21, 12)],
+    excess: [rc(6, 9, 12, 12), bolt(12, 6, .55), l(4, 4, 6, 6), l(20, 4, 18, 6)],
+    combo: [l(3, 18, 9, 12, 13, 15, 21, 6), l(16, 6, 21, 6, 21, 11)],
+    heatsink: [rc(6, 9, 12, 12), flame(12, 9, .5), l(9, 13, 9, 18), l(12, 13, 12, 18), l(15, 13, 15, 18)],
+    // automation
+    turret: [rc(6, 15, 12, 6), c(12, 13, 3), l(12, 10, 12, 3)],
+    drone: [rc(8, 10, 8, 5), l(3, 8, 9, 8), l(15, 8, 21, 8), l(6, 8, 8, 10), l(18, 8, 16, 10)],
+    artillery: [pg(4, 20, 9, 13, 14, 20), l(9, 13, 18, 5), c(19, 4, 1.5)],
+    mines: [c(12, 14, 5), l(12, 4, 12, 9), l(5, 9, 8, 11), l(19, 9, 16, 11), '*' + c(12, 14, 1.5)],
+    forge: [rc(4, 15, 16, 5), pg(7, 15, 7, 11, 17, 11, 17, 15), l(12, 11, 12, 3), l(9, 5, 12, 3, 15, 5)],
+    conversion: [c(12, 12, 8), l(7, 12, 17, 12), l(14, 9, 17, 12, 14, 15), l(10, 7, 7, 10)],
+    // time
+    timebank: [l(6, 3, 18, 3), l(6, 21, 18, 21), 'M7 3c0 6 10 6 10 9s-10 3-10 9', 'M17 3c0 6-10 6-10 9s10 3 10 9'],
+    overdrive: [ar(12, 15, 8, 180, 360), l(12, 15, 18, 9), l(4, 15, 6, 15), l(18, 15, 20, 15)],
+    emergency: [pg(12, 3, 21, 20, 3, 20), l(12, 9, 12, 14), c(12, 17, .6)],
+    delayed: [c(12, 13, 7), l(12, 13, 12, 9), l(12, 13, 15, 15), l(10, 3, 14, 3)],
+    borrowed: [c(12, 12, 8), l(12, 12, 12, 7), 'M8 20l-4 1 1-4'],
+    race: [c(12, 13, 7), l(12, 13, 16, 9), l(10, 3, 14, 3), l(12, 3, 12, 6)],
+    plating: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), ar(12, 12, 4, 180, 360)],
+    overpressure: [ar(12, 14, 8, 180, 360), l(12, 14, 17, 8), c(12, 14, 1), ar(12, 14, 11, 200, 340)],
+    anchor: [c(12, 5, 2), l(12, 7, 12, 21), 'M5 14a7 7 0 0 0 14 0', l(8, 11, 16, 11)],
+    // defense
+    net: [l(2, 18, 6, 22, 10, 18, 14, 22, 18, 18, 22, 22), l(2, 14, 6, 18, 10, 14, 14, 18, 18, 14, 22, 18), c(12, 8, 3)],
+    lastball: [c(12, 12, 6), '*' + c(12, 12, 3), star(12, 12, 10, 8)],
+    compensation: [c(7, 8, 3), c(15, 15, 5), l(9, 10, 12, 13), l(12, 10, 12, 13, 9, 13)],
+    streak: [l(4, 20, 4, 14), l(9, 20, 9, 10), l(14, 20, 14, 7), l(19, 20, 19, 3)],
+    reconstruct: ['M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', l(10, 11, 12, 13, 15, 9)],
+    absorption: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), c(12, 11, 2.5)],
+    reflect: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), l(9, 9, 12, 13, 15, 9)],
+    // economy
+    bounty: [c(12, 12, 7), c(12, 12, 3.5), '*' + c(12, 12, 1.2)],
+    flawless: [star(12, 12, 8)],
+    treasure: [rc(4, 9, 16, 11), l(4, 13, 20, 13), 'M6 9l2-5h8l2 5', rc(10, 12, 4, 3)],
+    dividend: [c(9, 14, 5), c(15, 10, 5)],
+    // build-defining
+    ascension: [l(4, 20, 12, 4, 20, 20), l(8, 14, 16, 14), l(12, 4, 12, 1)],
+    recursion: ['M12 4a8 8 0 1 0 8 8', l(17, 4, 20, 7, 23, 4), c(12, 12, 3)],
+    adaptive: [c(12, 12, 7), 'M8 12a4 4 0 0 1 8 0', '*' + c(12, 12, 1.5), l(12, 3, 12, 5)],
+    evo: [c(9, 12, 5.5), c(15, 12, 5.5)],
+  };
+  // Workshop node, ability, pickup, curse and misc icons
+  Object.assign(I, {
+    hammer: [rc(4, 4, 10, 6), l(9, 10, 18, 21)], crosshair: I.homing, critdmg: [star(12, 12, 9, 6)], crown: [pg(3, 18, 3, 7, 8, 12, 12, 5, 16, 12, 21, 7, 21, 18), l(3, 21, 21, 21)],
+    armorcrack: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), l(11, 6, 13, 11, 10, 13, 12, 18)], balls3: I.replication, alloy: [c(10, 12, 6), l(18, 6, 18, 14), l(14, 10, 22, 10)],
+    width: [rc(3, 11, 18, 4), l(2, 7, 6, 7), l(18, 7, 22, 7), l(4, 5, 2, 7, 4, 9), l(20, 5, 22, 7, 20, 9)], drive: [paddle(17), l(4, 10, 20, 10), l(16, 7, 20, 10, 16, 13), l(8, 7, 4, 10, 8, 13)],
+    perfect: I.timing, blast: [star(12, 12, 9, 8), c(12, 12, 2.5)], chainb: [rc(3, 9, 8, 6), rc(13, 9, 8, 6), l(9, 12, 15, 12)], keg: I.charges,
+    flask: [pg(9, 3, 15, 3, 15, 9, 20, 20, 4, 20, 9, 9)], atom: [c(12, 12, 1.5), 'M3 12a9 4 0 1 0 18 0a9 4 0 1 0 -18 0', 'M7.5 4.2a9 4 60 1 0 9 15.6a9 4 60 1 0 -9 -15.6'],
+    gear: I.engine, hull: I.reconstruct, shield: I.absorption, gauge: I.overdrive, hourglass: I.timebank, stopwatch: I.race, battery2: I.battery, bolt: [bolt(12, 12, 1)],
+    power: [star(12, 12, 9)], cdr: [c(12, 13, 8), l(12, 13, 12, 8), 'M4 5l3 3'], slots: [rc(3, 6, 5, 12), rc(10, 6, 5, 12), rc(17, 6, 4, 12)],
+    coin: [c(12, 12, 8), c(12, 12, 4.5), l(12, 4, 12, 7.5)], cog: I.engine, exchange: [l(4, 8, 18, 8), l(15, 5, 18, 8, 15, 11), l(20, 16, 6, 16), l(9, 13, 6, 16, 9, 19)],
+    cards: [rc(4, 6, 9, 13), rc(11, 4, 9, 13)], dice: [rc(4, 4, 16, 16), '*' + c(8, 8, 1.3), '*' + c(16, 16, 1.3), '*' + c(12, 12, 1.3)], banish: [rc(5, 4, 14, 16), l(8, 8, 16, 16), l(16, 8, 8, 16)],
+    bookmark: [pg(6, 3, 18, 3, 18, 21, 12, 16, 6, 21)], hand: ['M6 12V7a1.5 1.5 0 0 1 3 0v4V5a1.5 1.5 0 0 1 3 0v6V6a1.5 1.5 0 0 1 3 0v6V8a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-12 0z'],
+    signpost: [l(12, 3, 12, 21), pg(12, 5, 19, 5, 21, 7.5, 19, 10, 12, 10), pg(12, 12, 5, 12, 3, 14.5, 5, 17, 12, 17)], flag: [l(5, 21, 5, 3), pg(5, 4, 18, 4, 15, 8, 18, 12, 5, 12)],
+    horns: ['M5 4c0 6 3 9 7 9s7-3 7-9', c(12, 16, 4)], skullcoin: [c(12, 12, 8), c(9.5, 11, 1.5), c(14.5, 11, 1.5), l(10, 16, 14, 16)],
+    clover: [c(9, 9, 3.5), c(15, 9, 3.5), c(9, 15, 3.5), c(15, 15, 3.5), l(12, 12, 18, 21)], magnetp: I.magnet, warn: I.emergency, sparkle: [star(12, 12, 9, 4)],
+    // abilities
+    a_detonator: [rc(8, 10, 8, 10), l(12, 10, 12, 6), rc(9, 3, 6, 3), l(4, 6, 6, 8), l(20, 6, 18, 8)], a_rail: [paddle(19), rc(10, 3, 4, 15)], a_singularity: ['M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', 'M12 4a8 8 0 0 1 8 8', 'M12 20a8 8 0 0 1 -8 -8', 'M20 12a8 8 0 0 1 -8 8', 'M4 12a8 8 0 0 1 8 -8'],
+    a_recall: [paddle(19), 'M12 4v11', l(8, 11, 12, 15, 16, 11)], a_floor: [rc(2, 17, 20, 4), l(5, 13, 5, 17), l(12, 13, 12, 17), l(19, 13, 19, 17)], a_release: [ar(12, 14, 8, 180, 360), l(12, 14, 7, 9)],
+    a_fragstorm: I.fragmentation, a_shockfront: ['M2 18q5-6 10 0t10 0', 'M2 12q5-6 10 0t10 0'], a_counter: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), l(12, 15, 12, 8), l(9, 11, 12, 8, 15, 11)],
+    a_overclock: [c(12, 12, 6), l(12, 12, 15, 9), l(3, 21, 7, 17), l(21, 21, 17, 17)], a_transmute: I.flask, a_bountymark: I.bounty, a_timefield: [rc(2, 13, 20, 8), l(12, 3, 12, 10), 'M8 6l4 4 4-4'],
+    a_fusionproto: I.fusion, a_storm: [bolt(7, 12, .6), bolt(17, 12, .6), 'M4 4h16'], a_overstrike: [c(7, 14, 3.5), l(10, 12, 20, 4), l(16, 4, 20, 4, 20, 8), star(18, 18, 3, 4)],
+    // pickups
+    p_multi: I.replication, p_pierceT: I.pierce, p_coolant: [snow(12, 12, 8)], p_patch: I.net, p_cell: I.battery, p_recharge: I.cdr, p_wide: I.width, p_seeker: I.homing, p_incend: I.combustion,
+    p_turretT: I.turret, p_cache: I.cog, p_golden: I.coin, p_disrupt: [c(12, 12, 8), l(6, 6, 18, 18)], p_magnetize: I.magnet, p_overcharge: [bolt(12, 12, 1), c(12, 12, 10)], p_frostbite: I.frost,
+    p_splitP: I.splitter, p_timestop: I.timebank, p_mend: I.reconstruct,
+    p_accelB: [l(3, 18, 9, 12, 13, 15, 21, 6), l(16, 6, 21, 6, 21, 11)], p_sluggish: [paddle(17), l(8, 10, 4, 13, 8, 16)], p_gremlin: ['M4 18c3-12 6 4 8-4s5 6 8-6'], p_ambush: [c(7, 8, 3), c(17, 8, 3), c(12, 15, 3), l(12, 19, 12, 22)],
+    p_shrink: [rc(8, 11, 8, 4), l(2, 13, 6, 13), l(22, 13, 18, 13), l(4, 11, 6, 13, 4, 15), l(20, 11, 18, 13, 20, 15)], p_drain: [rc(4, 7, 15, 10), l(7, 12, 16, 12)], p_heavy: I.mass, p_inverted: [l(4, 8, 20, 8), l(7, 5, 4, 8, 7, 11), l(20, 16, 4, 16), l(17, 13, 20, 16, 17, 19)], p_jinx: [c(12, 12, 8), 'M8 15c2-3 6-3 8 0', '*' + c(9, 10, 1), '*' + c(15, 10, 1)],
+    skull: [c(12, 10, 7), c(9.5, 10, 1.8), c(14.5, 10, 1.8), l(9, 17, 9, 21), l(12, 17, 12, 21), l(15, 17, 15, 21)],
+  });
+  Object.assign(I, {
+    rowbreak: [brick(2, 9, 6, 6), brick(9, 9, 6, 6), brick(16, 9, 6, 6), 'M2 19l4-3 4 3 4-3 4 3 4-3'],
+    charm: [c(9, 9, 3.5), c(15, 9, 3.5), c(9, 15, 3.5), c(15, 15, 3.5), star(19, 4, 2.5, 4)],
+    sentry: [rc(2, 8, 5, 9), l(7, 12.5, 14, 12.5), rc(17, 8, 5, 9), l(17, 12.5, 10, 12.5), '*' + c(12, 12.5, 1.4)],
+    magma: [brick(4, 3, 16, 6), drop(9, 15, .45), drop(15, 17, .45), l(4, 21, 20, 21)],
+    permafrost: [snow(12, 10, 7), l(3, 20, 21, 20), l(6, 20, 8, 17), l(12, 20, 12, 17), l(18, 20, 16, 17)],
+    keen: [l(4, 20, 18, 6), l(15, 4, 20, 9), l(6, 13, 11, 18), star(19, 18, 3, 4)],
+    livewire: [rc(3, 8, 13, 9), rc(16, 11, 2, 3), 'M8 12.5h2l1-2 1 4 1-2h2', l(19, 6, 22, 3)],
+    comet: [c(17, 7, 3.5), 'M14 10L4 20', 'M15 12L8 19', 'M12 9L5 16'],
+    p_fury: [star(12, 12, 9, 6), l(12, 8, 12, 13), c(12, 16, .6)], p_deck: [rc(4, 6, 9, 13), rc(11, 4, 9, 13), l(15, 9, 15, 13), l(13, 11, 17, 11)],
+    p_secondwind: ['M3 9h11a3 3 0 1 0-3-3', 'M3 14h15a3 3 0 1 1-3 3'], p_tremor: [brick(4, 6, 16, 8), 'M3 19l3-2 3 2 3-2 3 2 3-2 3 2'],
+    p_blackout: [c(12, 12, 8), '*M12 4a8 8 0 0 0 0 16z'], p_repel: [paddle(19), l(12, 14, 12, 4), l(9, 7, 12, 4, 15, 7), l(5, 12, 2, 9), l(19, 12, 22, 9)],
+    opening: [c(12, 12, 4), l(12, 2, 12, 6), l(12, 18, 12, 22), l(2, 12, 6, 12), l(18, 12, 22, 12), star(12, 12, 2, 4)],
+    record: [l(4, 20, 4, 14), l(10, 20, 10, 10), l(16, 20, 16, 6), star(19, 4, 3, 5)], second: ['M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', l(12, 9, 12, 14), l(9.5, 11.5, 14.5, 11.5)],
+    potion: [pg(10, 3, 14, 3, 14, 8, 18, 12, 18, 20, 6, 20, 6, 12, 10, 8), l(6, 14, 18, 14)], trophy: ['M7 4h10v5a5 5 0 0 1-10 0z', 'M7 6H4a3 3 0 0 0 3 4', 'M17 6h3a3 3 0 0 1-3 4', l(12, 14, 12, 18), l(8, 20, 16, 20)],
+  });
+  for (const [k, v] of [['p_recharge', 'cdr'], ['p_wide', 'width'], ['p_cache', 'cog'], ['p_golden', 'coin'], ['a_transmute', 'flask'], ['magnetp', 'magnet'], ['gear', 'engine'], ['cog', 'engine']]) if (!I[k] || !I[k].length) I[k] = I[v];
+  for (const k in I) if (!I[k]) delete I[k];
+  /* ---- stat lines: [label, value]. Cards show changed values as "now → next". ---- */
+  const S = {
+    replication: r => [['Every', `${mx(4, 14 - r)} kills`], ['New ball power', pct(.5 * (r >= 10 ? 1.25 : 1) * (1 + r * .03))], ['Ball cap', '16, then shard bursts']],
+    pierce: r => [['Punch-through', `${f1(.6 + r * .6)}× own damage`], ['Refills', 'at the paddle']],
+    elastic: r => [['Per wall bounce', '+' + pct(.12 + r * .03)], ['Max stacks', 4 + 2 * r]],
+    homing: r => [['Turn rate', f2(mn(4, .5 + r * .35)) + ' rad/s'], ['Applies to', r >= 5 ? 'all balls' : 'main ball']],
+    orbitals: r => [['Satellites', mn(6, 1 + (r >> 1))], ['Each hits for', pct((.3 + r * .12) * (r > 10 ? 1 + (r - 10) * .15 : 1))]],
+    fusion: r => [['Fused gain', pct(1.15 + r * .05)], ['Into main ball', r >= 5 ? 'yes (50%)' : 'from rank 5']],
+    fragmentation: r => [['Shards', mn(8, 2 + (r >> 1))], ['Shard damage', pct(.3 + r * .06)]],
+    phase: r => [['Phase every', '5 s'], ['Phase lasts', f1(mn(2.5, .6 + r * .15)) + ' s']],
+    mass: r => [['Per hit', `+${pct(.05 + r * .02)} dmg`], ['Max stacks', 10]],
+    memory: r => [['Echo damage', pct(.4 + r * .1)], ['Cooldown', '1.5 s']],
+    steering: r => [['Reserve', f1(1.5 + r * .4) + ' s'], ['Turn', f1(2.4 + r * .3) + ' rad/s'], ['Refill per rebound', f1(.5 + r * .1) + ' s']],
+    tether: r => [['Line damage', pct(.5 + r * .25) + '/s']],
+    gravity: r => [['Pull range', mn(320, 160 + r * 15) + ' px'], ['Shard bonus', '+' + pct(.25 + r * .1)]],
+    splitter: r => [['Every', `${mx(3, 8 - (r >> 1))} rebounds`], ['Ghost power', pct(.5 + r * .05)], ['Ghost life', f1(2.5 + r * .2) + ' s']],
+    monolith: r => [['Main ball damage', '×' + f1(1.5 + r * .3)], ['Absorbs new balls', '35% each']],
+    swarm: r => [['Extra balls', mn(6, 1 + (r >> 1))], ['Ball damage', '60%'], ['Growth per kill', '+' + pct(.01 * r)]],
+    chain: r => [['Chance', pct(mn(1, .25 + r * .06))], ['Jumps', mn(6, 1 + (r >> 1))], ['Arc damage', pct((.4 + r * .06) * (r > 10 ? 1 + (r - 10) * .08 : 1))]],
+    collapse: r => [['First storey', pct(mn(.9, .6 + r * .2)) + ' of blow'], ['Storeys', mn(6, 1 + Math.floor(r / 3))]],
+    overkill: r => [['Carried', pct(mn(.9, .4 + r * .1))], ['Split into', mn(4, r > 5 ? 1 + Math.floor((r - 5) / 3) : 1)]],
+    fracture: r => [['Per crack', '+' + pct(.04 + r * .01)], ['Spread chance', pct(mn(1, .3 + r * .05))]],
+    charges: r => [['Charges per brick', 3 + Math.floor(r / 3)], ['Blast per charge', f2(.5 + r * .15) + '×'], ['Radius', mn(160, 60 + r * 5) + ' px']],
+    shockwave: r => [['Every', `${mx(2, 5 - Math.floor(r / 3))} hits`], ['Ring damage', pct((.4 + r * .1) * (r > 14 ? 1 + (r - 14) * .08 : 1))], ['Radius', mn(260, 90 + r * 12) + ' px']],
+    debris: r => [['Chunks', mn(5, 2 + Math.floor(r / 3))], ['Chunk damage', pct(.3 + r * .1)]],
+    reservoir: r => [['Stored', pct(mn(.8, .2 + r * .05))], ['Released to', mn(6, 3 + mx(0, Math.floor((r - 12) / 4))) + ' bricks']],
+    cleave: r => [['Behind takes', pct(.3 + r * .1)], ['Depth', r >= 5 ? 2 : 1]],
+    resonance: r => [['Pulse', pct(mn(1.5, .5 + r * .1))], ['Targets', mn(16, 6 + (r >> 1))]],
+    mark: r => [['Damage taken', '+' + pct(.25 + r * .05)], ['Spreads to', 1 + Math.floor(r / 3)]],
+    capnet: r => [['Discharge at', mx(2, 5 - (r >> 2)) + ' charge'], ['Arc damage', f1(.6 + r * .2) + '×']],
+    conductor: r => [['Targets struck', 2 + Math.floor(r / 3)], ['Strike', f1(.8 + r * .3) + '×']],
+    executioner: r => [['Execute below', Math.round(mn(.3, .06 + .03 * Math.sqrt(r)) * 100) + '% hp']],
+    combustion: r => [['Heat per hit', 22 + r * 6 + ' / 100'], ['Burn', pct(.5 + r * .15) + '/s'], ['Flare', f2(.8 + r * .25) + '×']],
+    frost: r => [['Chill per hit', 25 + r * 6 + ' / 100'], ['Shatter', '×' + f1(1.6 + r * .3)]],
+    poison: r => [['Poison per hit', pct(.12 + r * .05) + '/s'], ['Stacks', 'forever']],
+    corrosion: r => [['Plates stripped', 1 + Math.floor(r / 4)], ['Per stack', '+' + pct(.06 * (1 + r * .25))], ['Max stacks', 5 + (r >> 1)]],
+    weakpoint: r => [['New weak point', f1(mx(2.5, 7 - r * .4)) + ' s'], ['Hit multiplier', '×' + f1(3 + r * .5)], ['At once', 1 + Math.floor(r / 5)]],
+    catalyst: r => [['Thermal shock', f1(3 * (1 + r * .3)) + '×'], ['Toxic flare', 'consumes poison']],
+    chaos: r => [['Switch', 'every 6 s'], ['Strength', 15 + r * 5]],
+    prism: r => [['Split copies', 2], ['Copy power', pct(mn(.9, .5 + r * .08))]],
+    infection: r => [['Spores', mn(5, 1 + (r >> 2))], ['Spore damage', f2(.5 + r * .15) + '×']],
+    charge: r => [['Max charge', '1.5 s'], ['Per second', '+' + pct(.6 + r * .3)]],
+    timing: r => [['Energy', '+' + (4 + r)], ['Perfect blast', f1(.6 + r * .2) + '×']],
+    magnet: r => [['Catches', 1 + Math.floor(r / 4)], ['Recharge', f1(mx(2.5, 7 - r * .4)) + ' s'], ['Held bonus', 'up to +' + pct(2 * (.4 + r * .2))]],
+    kinetic: r => [['Max bonus', '+' + pct(.35 + r * .15)]],
+    dash: r => [['Cooldown', f2(mx(.8, 2.6 - r * .15)) + ' s'], ['Energized hits', 1 + Math.floor(r / 3)], ['Power', '×' + f2(1.5 + r * .25)]],
+    echo: r => [['Echo rebounds', (1 + r) + '/level']],
+    parry: r => [['Needs speed', mx(300, 700 - r * 40) + ' px/s'], ['Return bolt', (2 + r) + '×']],
+    bulwark: r => [['Edge deflects', 'shots, +1 absorb'], ['Edge rebound', '+' + pct(.3 + r * .1)]],
+    barrage: r => [['Bolts', mn(7, 2 + Math.floor(r / 3))], ['Bolt damage', pct((.25 + r * .08) * (r > 15 ? 1 + (r - 15) * .05 : 1))]],
+    battery: r => [['Charge rate', pct(1 + r * .15)], ['Discharge', f1(2 + r * .8) + '×']],
+    engine: r => [['Energy per kill', '+' + f1(.5 * r)], ['Every 15 kills', '−' + f1(.5 + r * .1) + ' s cooldowns']],
+    excess: r => [['Every', '8 overflow energy'], ['Bolt', f1(1 + r * .4) + '×']],
+    combo: r => [['Burst every', `${mx(4, 12 - r)} combo`], ['Burst', f2(.5 + r * .15) + '× ·√combo']],
+    heatsink: r => [['Erupts at', '300 heat'], ['Firestorm', f1(1 + r * .4) + '×']],
+    turret: r => [['Fires every', f2(mx(.3, 1.5 - r * .08)) + ' s'], ['Damage', pct(.45 + r * .15)], ['Barrels', r >= 5 ? 2 : 1]],
+    drone: r => [['Intercept', f2(mx(.35, 1.2 - r * .08)) + ' s'], ['Strike', f2(.8 + r * .25) + '×']],
+    artillery: r => [['Shell every', f1(mx(2.5, 8 - r * .45)) + ' s'], ['Shell', f1(1 + r * .4) + '×'], ['Radius', 85 + r * 4 + ' px']],
+    mines: r => [['Max mines', 6 + r], ['Blast', f1(.8 + r * .3) + '×']],
+    forge: r => [['Material per missile', mx(4, 10 - (r >> 1))], ['Missile', f2(1.2 + r * .45) + '×']],
+    conversion: r => [['Ally lasts', 8 + r * 2 + ' s'], ['Ally shots', pct(.4 + r * .15)]],
+    timebank: r => [['Max charges', 2 + (r >> 1)], ['Rewind', 6 + r * 2 + ' s']],
+    overdrive: r => [['Per +1.0× speed', '+' + pct(.25 + r * .12) + ' dmg']],
+    emergency: r => [['Slow to', '35%'], ['Lasts', f1(mn(1.6, .6 + r * .1)) + ' s'], ['Cooldown', f1(mx(4, 12 - r * .6)) + ' s']],
+    delayed: r => [['Repeat', pct(mn(1, .25 + r * .08))], ['Repeats', r > 9 ? 2 : 1]],
+    borrowed: r => [['Frozen speed for', mn(40, 10 + r * 4) + ' s'], ['Then escalation', '+25%']],
+    race: r => [['Normal-band bonus', '+' + pct(2 * mn(.8, .1 + .08 * Math.sqrt(r))) + ' pts'], ['Scrap', 2 * (4 + 2 * r)]],
+    plating: r => [['Nets per band', mn(3, 1 + Math.floor(r / 3))], ['Absorb per band', mn(4, 1 + (r >> 1))]],
+    overpressure: r => [['Ring per +1.0×', pct(.15 + r * .05)], ['Starts at', '×1.25']],
+    anchor: r => [['Rewinds', mn(4, 1 + Math.floor(r / 3)) + '/level']],
+    net: r => [['Net charges', '+' + mn(6, r)], ['Regrow', mx(12, 32 - 2 * r) + ' s']],
+    lastball: r => [['Solo damage', '×' + f2(1.3 + r * .15)]],
+    compensation: r => [['Per lost ball', '+' + pct(.04 + r * .015)], ['Max stacks', 25]],
+    streak: r => [['Per streak', '+' + pct(.03 + r * .01)], ['Max streak', 10]],
+    reconstruct: r => [['Fragments per life', mx(4, 10 - r)]],
+    absorption: r => [['Charges', '+' + mn(6, 1 + r)], ['Recharge', f1(mx(6, 16 - r * .8)) + ' s']],
+    reflect: r => [['Return bolt', f1(1.5 + r * .6) + '×']],
+    bounty: r => [['Bounties', mn(6, 1 + (r >> 1))], ['Worth', '×' + mn(12, 4 + Math.round(2 * Math.sqrt(r)))]],
+    flawless: r => [['Per flawless level', '+' + pct(.05 + .05 * Math.sqrt(r)) + ' pts']],
+    treasure: r => [['Overkill pays', 'up to ' + pct(mn(1.5, .2 + .15 * Math.sqrt(r)))]],
+    dividend: r => [['Scrap gain', '+' + r * 10 + '%'], ['Damage cap', '+' + Math.round((.25 + r * .05) * 100) + '%']],
+    ascension: r => [['Per perfect', '+' + pct(.03 + r * .01)], ['Max stacks', 30]],
+    recursion: r => [['Echo chance', pct(mn(.5, .1 + r * .03))], ['Echo power', '50%']],
+    rowbreak: r => [['Row bricks shaken', Math.min(8, 2 + (r >> 1))], ['Tremor damage', pct(.2 + r * .06)], ['Column too', r >= 6 ? 'yes' : 'from rank 6']],
+    charm: r => [['Good pickups', '+' + (15 + r * 5) + '%'], ['Shards on catch', 3 + Math.floor(r / 3)], ['Shard damage', pct(.4 + r * .1)], ['Points per catch', '+' + r * 2 + '%']],
+    sentry: r => [['Fires every', f1(mx(.5, 2.2 - r * .1)) + ' s'], ['Bolt damage', pct(.5 + r * .15)], ['Guns', 2]],
+    magma: r => [['Lava every', '0.5 s'], ['Lava damage', pct(.3 + r * .1)], ['Heat added', 10]],
+    permafrost: r => [['Frozen take', '+' + Math.round(mn(1, .1 + r * .04) * 100) + '%'], ['Chill on death', 40 + r * 5]],
+    keen: r => [['Crit chance', '+' + Math.round(mn(.4, .05 + r * .015) * 100) + '%'], ['Crit damage', '+' + r * 8 + '%'], ['Slash', pct(.4 + r * .05)]],
+    livewire: r => [['At full energy', '+' + Math.round((.3 + r * .12) * 100) + '% dmg']],
+    comet: r => [['Burn radius', 24 + r * 2 + ' px'], ['Burn', pct(.15 + r * .05) + ' × speed']],
+    adaptive: r => [['Per repeat hit', '+' + pct(.2 + r * .1)], ['Max', 5]],
+  };
+  const SHORT = {
+    replication: 'Kills spawn extra balls.', pierce: 'Ball punches through bricks it destroys.', elastic: 'Wall bounces charge the next hit.', homing: 'Ball bends toward targets.',
+    orbitals: 'Satellites orbit the ball.', fusion: 'Touching balls merge.', fragmentation: 'Big hits shed shards.', phase: 'Ball turns ghostly and tears through.',
+    mass: 'Ball grows with each brick hit.', memory: 'Kills leave an echo of the ball.', steering: 'Hold F to bend the ball.', tether: 'A damaging line links your balls.',
+    gravity: 'Balls pull and aim shards.', splitter: 'Rebounds branch off ghost balls.', monolith: 'One giant main ball.', swarm: 'Many balls that grow.',
+    chain: 'Hits arc lightning.', collapse: 'Destroyed bricks crush the ones above.', overkill: 'Excess damage carries on.', fracture: 'Cracks spread and weaken.',
+    charges: 'Plant explosives, then blow them.', shockwave: 'Every few hits send a ring.', debris: 'Bricks explode into chunks.', reservoir: 'Bricks bank damage, release on death.',
+    cleave: 'Hits carry into the brick behind.', resonance: 'Kills shake damaged bricks.', mark: 'Mark spreads weakness.', capnet: 'Shock charges bricks to discharge.',
+    conductor: 'Ceiling bounces call lightning.', executioner: 'Finish off low-health bricks.', combustion: 'Heat → burn → explosion.', frost: 'Freeze, then shatter.',
+    poison: 'Endless stacking poison.', corrosion: 'Strip armor, weaken.', weakpoint: 'Hit weak points for huge crits.', catalyst: 'Statuses react together.',
+    chaos: 'Ball cycles through elements.', prism: 'Crystal splits your projectiles.', infection: 'Infected bricks burst into spores.', charge: 'Hold to charge the next rebound.',
+    timing: 'Perfect rebounds explode.', magnet: 'Catch and aim the ball.', kinetic: 'Paddle speed adds power.', dash: 'Shift to dash; dash hits energize.', echo: 'A ghost paddle saves misses.',
+    parry: 'Bat shots back by moving fast.', bulwark: 'Armoured paddle ends.', barrage: 'Rebounds fire a fan of bolts.', battery: 'Travel charges a blast.', engine: 'Kills fuel abilities.',
+    excess: 'Overflow energy fires bolts.', combo: 'Combos pay out bursts.', heatsink: 'Heat erupts as a firestorm.', turret: 'Paddle turret.', drone: 'Drone shoots down shots.',
+    artillery: 'Shells the densest cluster.', mines: 'Kills leave mines.', forge: 'Kills forge missiles.', conversion: 'Dead enemies become allies.', timebank: 'Fast kills bank time (T).',
+    overdrive: 'Speed becomes damage.', emergency: 'Time slows before a miss.', delayed: 'Hits repeat a second later.', borrowed: 'Frozen speed early, faster later.', race: 'Fast clears pay out.',
+    plating: 'Speed bands grant protection.', overpressure: 'High speed makes hits burst.', anchor: 'Rewind a lost ball.', net: 'Floor net catches balls.', lastball: 'Last ball hits harder.',
+    compensation: 'Lost balls empower the rest.', streak: 'Flawless levels stack power.', reconstruct: 'Hard clears rebuild lives.', absorption: 'Plating absorbs shots.', reflect: 'Absorbed shots fire back.',
+    bounty: 'Gilded bricks pay big.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
+    recursion: 'Chain effects echo.', adaptive: 'Repeated hits ramp up.',
+    rowbreak: 'Hits shake the whole row.', charm: 'More good pickups; catches fire shards.', sentry: 'Wall guns shoot bricks.', magma: 'Burning bricks drip lava below.',
+    permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy = harder hits.', comet: 'Main ball scorches what it passes.',
+  };
+  // Workshop node presentation: icon + stats + stacking rule
+  const NI = { imp_dmg: 'hammer', imp_crit: 'crosshair', imp_critdmg: 'critdmg', imp_boss: 'crown', imp_armor: 'armorcrack', man_balls: 'balls3', man_secondary: 'alloy', pad_width: 'width', pad_agility: 'drive',
+    pad_perfect: 'perfect', dem_blast: 'blast', dem_chain: 'chainb', dem_volatile: 'keg', el_fire: 'combustion', el_frost: 'frost', el_poison: 'poison', el_corrode: 'corrosion', el_shock: 'chain', el_primer: 'flask',
+    el_react: 'atom', au_power: 'gear', def_lives: 'hull', def_net: 'net', def_shield: 'shield', tm_damp: 'gauge', tm_grace: 'hourglass', tm_eff: 'stopwatch', en_gain: 'bolt', en_cap: 'battery2', en_power: 'power',
+    en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
+    rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
+    pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', def_second: 'second', en_start: 'battery2', pk_potency: 'potion' };
+  const starterFam = n => n.kind === 'unlock' && n.name.startsWith('Starter: ') ? Object.keys(IB.Upgrades.byId).find(k => n.name.slice(9) === IB.Upgrades.byId[k].name) : null;
+  function nodeIcon(n) { if (n.ability) return 'a_' + n.ability; const f = starterFam(n); if (f) return f; if (n.branch === 'cross') return 'evo'; return NI[n.id] || 'sparkle'; }
+  /** Stacking rule shown in the Workshop detail panel. */
+  function nodeRule(n) {
+    if (n.ability && n.kind === 'unlock') return 'Buy once to own this ability forever. Equip it in an ability slot.';
+    if (n.ability) return 'Scales forever: each rank multiplies the ability’s power by ×1.10 and unlocks bonuses at ranks 3, 6 and 10.';
+    if (starterFam(n)) return `Each rank adds one starting rank of ${IB.Upgrades.byId[starterFam(n)].name} to every run (max ${n.max}).`;
+    if (n.kind === 'cross') return 'One-time unlock that links two branches.';
+    if (n.kind === 'unlock') return n.max === 1 ? 'One-time unlock.' : `Unlock with ${n.max} ranks; each rank strengthens it.`;
+    if (n.kind === 'cap') return 'Grows until it hits a limit; ranks past the limit convert into the bonus shown.';
+    return 'Scales forever: ranks keep adding with no limit (cost rises each rank).';
+  }
+  /* Workshop nodes: one-line summary, headline value at rank r, and the rank where a capped node hits its limit. */
+  const x2 = v => '×' + f2(v), pp = v => '+' + Math.round(v * 100) + '%';
+  const NODE = {
+    imp_dmg: ['All damage', r => '×' + IB.U.fmtL(r * Math.log(1.08))], imp_crit: ['Crit chance', r => pct(mn(r, 20) * .025) + (r > 20 ? ` · +${(r - 20) * 6}% crit dmg` : ''), 20],
+    imp_critdmg: ['Crit damage', r => x2(2 + r * .15)], imp_boss: ['Boss & elite damage', r => x2(1.1 ** r)], imp_armor: ['Armor stripped per hit', r => `${1 + r} plates`],
+    man_balls: ['Balls per serve', r => `${1 + mn(r, 3)}` + (r > 3 ? ` · +${(r - 3) * 8}% ball dmg` : ''), 3], man_secondary: ['Extra-ball damage', r => pct(.5 + r * .06)],
+    pad_width: ['Paddle width', r => `+${mn(r, 10) * 6}px` + (r > 10 ? ` · +${(r - 10) * 4}% rebound` : ''), 10], pad_agility: ['Key speed', r => `+${mn(r, 10) * 8}%` + (r > 10 ? ` · +${(r - 10) * 3}% perfect` : ''), 10],
+    pad_perfect: ['Perfect hit bonus', r => x2(1.5 + r * .1) + ` · zone ${12 + mn(r, 10)}%`], dem_blast: ['Explosion damage', r => x2(1.08 ** r)],
+    dem_chain: ['Chain strength', r => pct(.5 + mn(r, 10) * .03) + (r > 10 ? ` · +${(r - 10) * 4}% secondary` : ''), 10], dem_volatile: ['Explosive bricks', () => '2× as common, 2× blast'],
+    el_fire: ['Heat & burn', r => x2(1.07 ** r)], el_frost: ['Chill & shatter', r => x2(1.07 ** r)], el_poison: ['Poison', r => x2(1.07 ** r)], el_corrode: ['Corrosion', r => x2(1.07 ** r)], el_shock: ['Arc damage', r => x2(1.07 ** r)],
+    el_primer: ['Free status upgrades', r => `${r || 1} per run`], el_react: ['Reaction damage', r => x2(1.1 ** r)], au_power: ['Machine damage', r => x2(1.08 ** r)],
+    def_lives: ['Starting lives', r => `${3 + mn(r, 3)}` + (r > 3 ? ` · +${r - 3} absorb` : ''), 3], def_net: ['Safety nets / level', r => `${mn(r, 4)}` + (r > 4 ? ` · regrow +${mn(50, (r - 4) * 5)}%` : ''), 4],
+    def_shield: ['Shots absorbed / level', r => `${mn(r, 5)}` + (r > 5 ? ` · +${(r - 5) * 2} energy` : ''), 5], tm_damp: ['Speed-up slowed', r => `−${mn(r, 15) * 2}%` + (r > 15 ? ` · +${(r - 15) * 3}% dmg/×` : ''), 15],
+    tm_grace: ['Calm start', r => `${mn(r, 10)}s` + (r > 10 ? ` · +${(r - 10) * 2}% calm dmg` : ''), 10], tm_eff: ['Fast-clear bonus', r => pp(mn(2, .3 * Math.sqrt(r)))],
+    en_gain: ['Energy gain', r => x2(1 + r * .08)], en_cap: ['Energy capacity', r => `${100 + mn(r, 20) * 10}` + (r > 20 ? ` · +${(r - 20) * 2}% power` : ''), 20], en_power: ['Ability power', r => x2(1.08 ** r)],
+    en_cdr: ['Cooldowns', r => `−${mn(r, 20) * 2}%` + (r > 20 ? ` · +${(r - 20) * 3}% power` : ''), 20], en_slots: ['Ability slots', r => `${1 + r}`],
+    ec_points: ['All points', r => x2(1.06 ** r)], ec_boss: ['Boss points', r => x2(1.1 ** r)], ec_scrap: ['Scrap', r => x2(1 + r * .1)], ec_convert: ['Leftover scrap', () => '→ points'],
+    rs_choices: ['Cards per draft', r => `${3 + mn(r, 2)}` + (r > 2 ? ` · ${mn(60, (r - 2) * 4)}% double` : ''), 2], rs_reroll: ['Rerolls / run', r => `${mn(r, 5)}` + (r > 5 ? ` · +${(r - 5) * 3} scrap` : ''), 5],
+    rs_banish: ['Banishes / run', r => `${r || 1}`], rs_reserve: ['Reserve a card', () => 'Unlocked'], rs_focus: ['Fitting cards', r => `+${mn(r, 10) * 20}%` + (r > 10 ? ` · evo +${(r - 10) * 2}%` : ''), 10],
+    rs_pick: ['Starter choice', () => 'Pick 1 of 3'], rs_evo: ['Evolution offers', r => pct(.25 + mn(r, 5) * .1) + (r > 5 ? ` · +${r - 5} ranks` : ''), 5],
+    ex_merchant: ['Route', () => 'Merchants'], ex_treasure: ['Route', () => 'Treasure'], ex_recovery: ['Route', () => 'Recovery'], ex_vault: ['Route', () => 'Research vaults'],
+    ex_start: ['Start up to level', r => `${1 + r * 5}`], ex_mut: ['Bosses', () => 'Mutate, +60% pts'], ex_risk: ['Curse points', r => `+${r * 10}%`],
+    imp_first: ['First hit each level', r => `×${3 + r}`], ec_record: ['Points past your best', r => `+${r * 20}%`], def_second: ['Last-life save', () => 'Once per run'],
+    en_start: ['Energy at level start', r => `+${mn(r, 10) * 10}` + (r > 10 ? ` · +${(r - 10) * 2}% power` : ''), 10], pk_potency: ['Pickup duration', r => `+${r * 8}%`],
+    pk_luck: ['Good pickups', r => `+${mn(r, 10) * 10}%` + (r > 10 ? ` · +${(r - 10) * 5}% duration` : ''), 10], pk_magnet: ['Pickup pull', r => `${r || 1}/3`],
+    pk_hazard: ['Hazards', r => `−${mn(r, 10) * 4}% · −${mn(r, 10) * 5}% time` + (r > 10 ? ` · +${(r - 10) * 2} energy` : ''), 10],
+  };
+  function nodeShort(n) {
+    if (NODE[n.id]) return NODE[n.id][0];
+    if (n.ability) { const a = IB.Abilities.byId[n.ability]; return n.kind === 'unlock' ? (a.text.split(/(?<=\.)\s/)[0]) : 'Ability strength'; }
+    if (starterFam(n)) return 'Start runs with ' + IB.Upgrades.byId[starterFam(n)].name;
+    return n.desc(1);
+  }
+  function nodeValue(n, r) {
+    if (NODE[n.id]) return NODE[n.id][1](r);
+    if (n.ability && n.kind !== 'unlock') return '×' + f2(1.1 ** r);
+    if (starterFam(n)) return r ? `rank ${r}` : '—';
+    if (n.kind === 'cross' || n.branch === 'cross') return r ? 'Active' : 'Inactive';
+    return r ? 'Owned' : '—';
+  }
+  const nodeCap = n => (NODE[n.id] && NODE[n.id][2]) || 0;
+  const ABIL = id => IB.Abilities.byId[id];
+  const PICK = id => IB.Pickups.byId[id];
+  const CURSE_ICON = 'skull';
+  return { I, S, SHORT, NODE, nodeIcon, nodeRule, nodeShort, nodeValue, nodeCap, starterFam, icon: k => I[k] || I.sparkle,
+    famShort: id => SHORT[id] || (IB.Upgrades.byId[id] && IB.Upgrades.byId[id].text) || '', famStats: (id, r) => (S[id] ? S[id](r) : []),
+    pickupIcon: id => I['p_' + id] || I.sparkle, abilityIcon: id => I['a_' + id] || I.sparkle, curseIcon: () => I.skull };
+})();

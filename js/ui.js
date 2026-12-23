@@ -1,0 +1,521 @@
+/* All screens. Rendering is plain template strings; clicks are delegated through data-act attributes.
+   Every upgrade, node, pickup and ability is shown with its icon, a one-line summary and short stat lines. */
+IB.UI = (() => {
+  const { fmt, pct } = IB.U, U = IB.Upgrades, M = IB.Meta, CD = IB.Cards, TH = IB.Theme;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let G = null, shopBranch = 'impact', shopSel = null, codexTab = 'upgrades', banishMode = false, confirmDel = 0, curOv = null, ovBack = null;
+  const CAT = U.CAT_NAMES;
+  /* ---------- icons ---------- */
+  function svg(key, sz = 22) {
+    const ps = CD.icon(key).map(d => d[0] === '*' ? `<path d="${d.slice(1)}" fill="currentColor" stroke="none"/>` : `<path d="${d}"/>`).join('');
+    return `<svg class="svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ps}</svg>`;
+  }
+  const disc = (key, col, sz = 34, extra = '', cls = '') => `<span class="ic ${cls}" style="--c:${col};--s:${sz}px">${svg(key, Math.round(sz * .6))}${extra}</span>`;
+  const rk = r => `<span class="rk">${r}</span>`;
+  const famIc = (id, sz = 34, r) => disc(id, TH.CAT[U.byId[id].cat], sz, r != null ? rk(r) : '');
+  const evoIc = (id, sz = 34) => { const e = U.evoById[id]; return `<span class="ic evo" style="--c:${TH.CAT.evolution};--s:${sz}px">${svg(e.needs[0], Math.round(sz * .55))}<span class="sub">${svg(e.needs[1], 11)}</span></span>`; };
+  const curseIc = (sz = 34) => disc('skull', TH.CAT.curse, sz, '', 'curse');
+  const pickIc = (id, sz = 34) => { const p = IB.Pickups.byId[id]; return disc('p_' + id, p.good ? TH.CAT.good : TH.CAT.bad, sz, '', p.good ? 'good' : 'bad sq'); };
+  const abIc = (id, sz = 34) => disc('a_' + id, 'var(--acc)', sz, '', 'sq');
+  const BR_ICON = { impact: 'hammer', manufacturing: 'balls3', paddle: 'width', demolition: 'blast', elements: 'atom', automation: 'turret', defense: 'shield', time: 'hourglass', energy: 'battery2',
+    abilities: 'power', economy: 'coin', research: 'cards', exploration: 'signpost', pickups: 'clover', cross: 'evo' };
+  const nodeIc = (n, sz = 34) => disc(CD.nodeIcon(n), n.ability ? 'var(--acc)' : CD.starterFam(n) ? TH.CAT[U.byId[CD.starterFam(n)].cat] : TH.CAT.workshop, sz, '', n.ability ? 'sq' : '');
+  const icon = (k, sz) => svg(BR_ICON[k] || k, sz);
+
+  function init(game) {
+    G = game;
+    for (const el of [$('ov'), $('full'), $('tip')]) el.addEventListener('click', onAct);
+    $('abil').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) G.useAbility(+b.dataset.slot); });
+    $('full').addEventListener('input', onInput); $('ov').addEventListener('input', onInput);
+    $('pauseBtn').addEventListener('click', () => G.togglePause());
+    $('buildBtn').addEventListener('click', () => G.openBuild());
+    $('strip').addEventListener('click', () => G.openBuild());
+    $('strip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); G.openBuild(); } });
+    $('helpBtn').addEventListener('click', () => G.openHelp());
+    $('fsBtn').addEventListener('click', () => { try { if (document.fullscreenElement) document.exitFullscreen(); else { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => toast('Fullscreen is not available here.')); } } catch (e) { toast('Fullscreen is not available here.'); } });
+    $('buildIco').innerHTML = svg('cards', 18);
+    // tooltips
+    document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tt]'); if (el && e.pointerType !== 'touch') showTT(el); else if (!el) hideTT(); });
+    document.addEventListener('pointerdown', hideTT);
+  }
+  function onInput(e) {
+    const k = e.target.dataset.set; if (!k) return;
+    const s = G.save.settings; s[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; G.applySettings(); G.persist();
+  }
+  function onAct(e) {
+    const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+    const a = el.dataset.act, i = el.dataset.i != null ? +el.dataset.i : null, id = el.dataset.id;
+    const R = G.R;
+    switch (a) {
+      case 'newRun': G.newRun(+(el.dataset.lvl || 1)); break;
+      case 'continue': G.continueRun(); break;
+      case 'shop': showFull('shop'); break;
+      case 'codex': showFull('codex'); break;
+      case 'records': showFull('records'); break;
+      case 'settings': showFull('settings'); break;
+      case 'help': showFull('help'); break;
+      case 'challenges': showFull('challenges'); break;
+      case 'startChallenge': G.newRun(1, id); break;
+      case 'menu': G.toMenu(); break;
+      case 'closeFull': closeFull(); break;
+      case 'branch': shopBranch = id; shopSel = null; showFull('shop'); break;
+      case 'sel': { const n = M.byId[id]; if (n) { shopBranch = n.branch; shopSel = id; } showFull('shop', true); break; }
+      case 'buy': { const n = M.buy(G.save, id, el.dataset.n === 'max' ? Infinity : +(el.dataset.n || 1)); if (n) { IB.Bus.emit('purchase', {}); G.persist(); } shopSel = id; showFull('shop', true); break; }
+      case 'equip': { const lo = G.save.loadout, k = lo.indexOf(id), Mx = M.compute(G.save.ranks); if (k >= 0) lo.splice(k, 1); else { lo.push(id); while (lo.length > Mx.slots) lo.shift(); } G.persist(); showFull('shop', true); break; }
+      case 'ctab': codexTab = id; showFull('codex'); break;
+      case 'resume': G.resume(); break;
+      case 'abandon': if (el.dataset.sure) G.abandon(); else { el.dataset.sure = 1; el.textContent = 'Click again to end the run (points are kept)'; } break;
+      case 'build': ovBack = curOv; showOverlay('build'); break;
+      case 'back': showOverlay(ovBack && ovBack !== 'build' ? ovBack : 'pause'); break;
+      case 'pick': if (banishMode) { banishMode = false; if (IB.Flow.banish(R, i)) G.saveRun(); showOverlay('draft'); } else G.pickCard(i); break;
+      case 'starter': G.pickStarter(i); break;
+      case 'reroll': if (IB.Flow.reroll(R)) { G.saveRun(); showOverlay('draft'); } break;
+      case 'banish': banishMode = !banishMode; showOverlay('draft'); break;
+      case 'reserve': e.stopPropagation(); if (IB.Flow.reserve(R, i)) { G.saveRun(); showOverlay('draft'); } break;
+      case 'skip': G.skipDraft(); break;
+      case 'route': G.chooseRoute(i); break;
+      case 'stop': G.stopChoose(i); break;
+      case 'buyItem': { const it = R.stop.items[i]; if (IB.Route.buyItem(R, it)) { IB.Bus.emit('purchase', {}); G.saveRun(); } showOverlay('stop'); break; }
+      case 'leave': G.leaveStop(); break;
+      case 'palette': G.save.settings.palette = id; G.applySettings(); G.persist(); showFull('settings', true); break;
+      case 'resetTips': G.save.tips = {}; G.persist(); toast('Tips will show again.'); break;
+      case 'tipOk': G.closeTip(el.dataset.off === '1'); break;
+      case 'export': { const t = $('exp'); t.value = IB.Save.exportStr(G.save); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('Save code copied.'), () => toast('Save code ready — copy it from the box.')); } catch (er) { toast('Save code ready — copy it from the box.'); } break; }
+      case 'import': { try { const s = IB.Save.importStr($('imp').value); if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = `Replace current progress with this save (${fmt(s.points)} points, ${Object.keys(s.ranks).length} upgrades)?`; return; } G.replaceSave(s); toast('Save imported.'); showFull('settings'); } catch (er) { toast(er.message); } break; }
+      case 'wipe': { confirmDel++; if (confirmDel < 2) { el.textContent = 'This deletes ALL permanent progress. Click again to confirm.'; return; } confirmDel = 0; G.replaceSave(IB.Save.wipe()); toast('Progress deleted.'); showFull('settings'); break; }
+      case 'summaryShop': showFull('shop'); break;
+      case 'audioTest': IB.Audio.ensure(); IB.Bus.emit('levelClear', {}); break;
+    }
+  }
+  /* ---------- tooltips ---------- */
+  function ttHTML(k) {
+    const [t, id] = k.split(':'), R = G.R;
+    if (t === 'u') { const u = U.byId[id], r = R ? R.upg[id] || 0 : 1; return `<b>${esc(u.name)} · rank ${r}</b><span>${esc(CD.famShort(id))}</span>${stats(id, r, r)}`; }
+    if (t === 'e') { const e = U.evoById[id]; return `<b>${esc(e.name)} · evolution</b><span>${esc(e.text)}</span>`; }
+    if (t === 'c') { const c = IB.Curses.byId[id]; return `<b>Curse: ${esc(c.name)}</b><span>${esc(c.text)}</span><span class="k">+${Math.round(c.pts * 100)}% points</span>`; }
+    if (t === 'p') { const p = IB.Pickups.byId[id]; return `<b>${p.good ? 'Good' : 'Hazard'}: ${esc(p.name)}</b><span>${esc(p.text)}</span>`; }
+    if (t === 'build') return buildTT(R);
+    if (t === 'ch') { const c = IB.Challenges.byId[id]; return `<b>Challenge: ${esc(c.name)}</b>${c.rules.map(x => `<span class="cost">${esc(x)}</span>`).join('')}${c.perks.map(x => `<span class="gain">${esc(x)}</span>`).join('')}<span class="k">Goals: level ${IB.Challenges.TIERS.join(' / ')} · reward ${esc(c.reward.text)} each</span>`; }
+    if (t === 'h') return hudTT(id, R);
+    if (t === 'a') { const d = IB.Abilities.byId[id]; return `<b>${esc(d.name)}</b><span>${esc(d.text)}</span><span class="k">${d.energy} energy · ${d.cd}s cooldown</span>`; }
+    return '';
+  }
+  function hudTT(id, R) {
+    if (!R) return '';
+    const B = IB.CFG.speed.bands, T = R.time, cap = R.M.energyCap + (R.mod.energyCap || 0);
+    switch (id) {
+      case 'level': return `<b>Level ${R.level}${R.levelInfo ? ' · ' + esc(R.levelInfo.archName) : ''}</b><span>Bricks get tougher and more numerous every level. Every ${IB.CFG.scale.bossEvery}th level is a boss.</span>${R.challenge ? `<span class="k">Challenge: ${esc(IB.Challenges.byId[R.challenge].name)}</span>` : ''}`;
+      case 'lives': return `<b>Lives: ${R.lives}</b><span>You lose one when your last ball falls. Game speed then resets to ×1.</span>${R.M.secondChance ? `<span class="gain">Second Chance ${R.secondUsed ? 'used' : 'ready'}</span>` : ''}`;
+      case 'speed': return `<b>Game speed ×${T.mult.toFixed(2)}</b><span>Rises the longer a level takes. Resets each level and when you lose a life.</span>
+        <div class="sts">${B.map((b, i) => `<div class="st"><span style="color:${b.col}">${i === T.band ? '▶ ' : ''}${b.name}</span><b>×${b.at}</b></div>`).join('')}</div>`;
+      case 'points': return `<b>${fmt(R.points)} points this run</b><span>Banked for the Workshop when the run ends.</span><span class="k">Point bonus now: +${Math.round((R.mod.points - 1) * 100)}%${R.M.record && R.level > R.bestAtStart ? ` · Record Breaker +${Math.round(R.M.record * 100)}%` : ''}</span>`;
+      case 'combo': return `<b>Combo ${R.combo} (best ${R.bestCombo})</b><span>Kills in quick succession. Each combo step adds +1% points (max +50%). Breaks after 3.5 s without a kill.</span>`;
+      case 'energy': return `<b>Energy ${Math.floor(R.energy)}/${cap}</b><span>Earned from kills, perfect hits and over time. Spent on abilities (Q/E/R).</span>`;
+      case 'scrap': return `<b>Scrap ${Math.floor(R.scrap)}</b><span>Run currency for merchants and events.</span>`;
+      case 'nets': return `<b>Safety nets ${R.net.charges}</b><span>Each one bounces a falling ball back up once.</span>`;
+      case 'absorb': return `<b>Absorb ${R.shield.charges}/${R.shield.max}</b><span>Blocks one enemy shot each. Recharges over time.</span>`;
+    }
+    return '';
+  }
+  /** Hovering the Build button: the whole build at a glance. */
+  function buildTT(R) {
+    if (!R) return '';
+    const own = Object.entries(R.upg).sort((a, b) => b[1] - a[1]), ids = own.map(x => x[0]); let syn = 0;
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (U.byId[ids[i]].syn.includes(ids[j])) syn++;
+    const row = (ic, name, sub, r) => `<div class="ttr">${ic}<span><b>${esc(name)}${r != null ? ` <em>${r}</em>` : ''}</b><small>${esc(sub)}</small></span></div>`;
+    return `<b>Your build · ${own.length} upgrades · ${syn} synergies</b>
+      ${own.length ? `<div class="ttg">${own.map(([id, r]) => row(famIc(id, 26), U.byId[id].name, CD.famShort(id), r)).join('')}</div>` : '<span class="k">No upgrades yet — you pick one after each level.</span>'}
+      ${Object.keys(R.evo).length ? `<div class="ttg">${Object.keys(R.evo).map(e => row(evoIc(e, 26), U.evoById[e].name, U.evoById[e].text)).join('')}</div>` : ''}
+      ${R.curses.length ? `<div class="ttg">${R.curses.map(c => row(curseIc(26), IB.Curses.byId[c].name, IB.Curses.byId[c].text)).join('')}</div>` : ''}
+      ${R.temp.length ? `<div class="ttg">${R.temp.map(e => row(pickIc(e.id, 26), IB.Pickups.byId[e.id].name, `${e.t.toFixed(0)}s · ${IB.Pickups.byId[e.id].text}`)).join('')}</div>` : ''}
+      ${R.challenge ? `<span class="k">Challenge: ${esc(IB.Challenges.byId[R.challenge].name)}</span>` : ''}<span class="k">Click (or press B) for full details.</span>`;
+  }
+  let ttEl = null;
+  function showTT(el) { const tt = $('tt'), h = ttHTML(el.dataset.tt); if (!h) return hideTT(); ttEl = el; tt.innerHTML = h; tt.hidden = false; tt.classList.toggle('wide', el.dataset.tt === 'build'); const r = el.getBoundingClientRect(), w = tt.offsetWidth, hh = tt.offsetHeight;
+    let x = Math.min(innerWidth - w - 6, Math.max(6, r.left + r.width / 2 - w / 2)), y = r.top - hh - 8; if (y < 6) y = r.bottom + 8; tt.style.left = x + 'px'; tt.style.top = y + 'px'; }
+  function hideTT() { $('tt').hidden = true; ttEl = null; }
+  setInterval(() => { if (ttEl && !$('tt').hidden && document.body.contains(ttEl) && /^(h:|build)/.test(ttEl.dataset.tt)) { const h = ttHTML(ttEl.dataset.tt); if (h) $('tt').innerHTML = h; } else if (ttEl && !document.body.contains(ttEl)) hideTT(); }, 500);
+  /* ---------- shared pieces ---------- */
+  /** Stat lines for an upgrade family going from rank r to rank to (r = 0: not owned). Changed values are highlighted. */
+  function stats(id, r, to) {
+    const b = CD.famStats(id, to); if (!b.length) return '';
+    const a = r && r !== to ? CD.famStats(id, r) : null;
+    return `<div class="sts">${b.map(([k, v], i) => { const o = a && a[i] ? String(a[i][1]) : null, ch = o != null && o !== String(v);
+      return `<div class="st"><span>${esc(k)}</span><b class="${ch ? 'up' : ''}">${ch ? `<s>${esc(o)} → </s>` : ''}${esc(v)}</b></div>`; }).join('')}</div>`;
+  }
+  function buildStrip(R, sz = 30) {
+    const own = Object.entries(R.upg).sort((a, b) => b[1] - a[1]);
+    return own.map(([id, r]) => `<span data-tt="u:${id}">${famIc(id, sz, r)}</span>`).join('')
+      + Object.keys(R.evo).map(e => `<span data-tt="e:${e}">${evoIc(e, sz)}</span>`).join('')
+      + R.curses.map(c => `<span data-tt="c:${c}">${curseIc(sz)}</span>`).join('');
+  }
+  /* ---------------- overlay screens ---------------- */
+  function showOverlay(kind, data) {
+    const ov = $('ov'), p = $('ovPanel'); hideTT();
+    if (!kind) { ov.hidden = true; p.innerHTML = ''; curOv = null; return; }
+    curOv = kind; ov.hidden = false; p.innerHTML = SCREENS[kind](data); ov.scrollTop = 0;
+    const act = navigator.userActivation; if (!act || act.hasBeenActive) { const f = p.querySelector('.primary, .card, button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  const SCREENS = {
+    menu() {
+      const s = G.save, run = s.run, Mx = M.compute(s.ranks), best = s.stats.bestLevel || 0;
+      const maxStart = Math.max(1, Math.min(Mx.startLevelMax, Math.floor(best * .6)));
+      const starts = []; for (let l = 6; l <= maxStart; l += 5) starts.push(l);
+      return `<h1 class="title">Infinite Breaker</h1>
+        <p class="lead">Break an endless wall. The longer a level takes, the faster it gets. Points are kept forever — spend them in the Workshop.</p>
+        <div class="row"><span class="bank">${fmt(s.points)} points</span><span class="lead" style="margin:0">${best ? `Deepest level ${best} · ${s.stats.runs} runs` : 'No runs yet'}</span></div>
+        <div class="menu">
+          ${run ? `<button class="primary" data-act="continue">Continue · level ${run.level}</button>` : ''}
+          <button class="${run ? '' : 'primary'}" data-act="newRun" data-lvl="1">${run ? 'New run (ends current)' : 'New run'}</button>
+          ${starts.map(l => `<button data-act="newRun" data-lvl="${l}">Start at level ${l}</button>`).join('')}
+          <button data-act="shop">${svg('hammer', 18)} Workshop</button>
+          <button data-act="challenges">${svg('trophy', 18)} Challenges${IB.Challenges.list.some(c => IB.Challenges.unlocked(s, c)) ? '' : ' (reach level 6)'}</button>
+          <div class="row"><button data-act="help">How to play</button><button data-act="codex">Codex</button><button data-act="records">Records</button><button data-act="settings">Settings</button></div>
+        </div>
+        ${IB.Save.storageOk ? '' : '<p class="warnline">This frame can\'t store data. Use Settings → Export to keep a save code.</p>'}`;
+    },
+    pause() {
+      const R = G.R;
+      return `<h2>Paused</h2><p class="lead">Level ${R.level} · ${esc(R.levelInfo?.archName || '')} · speed ×${R.time.mult.toFixed(2)} (timer stopped)</p>
+        ${Object.keys(R.upg).length ? `<div class="mini" style="margin-bottom:12px">${buildStrip(R)}</div>` : ''}
+        <div class="row"><button class="primary" data-act="resume">Resume</button><button data-act="build">Your build</button><button data-act="help">How to play</button><button data-act="settings">Settings</button><button class="danger" data-act="abandon">End run</button></div>`;
+    },
+    build() { return buildScreen(G.R); },
+    starter() { return draftScreen(true); },
+    draft() { return draftScreen(false); },
+    route() {
+      const R = G.R, N = IB.Route.NODES, nx = R.level + 1;
+      return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick a path.'} Scrap: ${Math.floor(R.scrap)}</p>
+        <div class="cards">${R.routes.map((o, i) => { const d = N[o.kind], hard = o.kind === 'elite' || o.kind === 'boss';
+          return `<button class="card${hard ? ' bad' : ''}" data-act="route" data-i="${i}" style="--c:${hard ? 'var(--danger)' : 'var(--acc)'}"><div class="top">${disc(d.icon, hard ? 'var(--danger)' : 'var(--acc)', 40)}<div><span class="cat">${o.then ? 'Stop → boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'Stop → battle' : 'Level'}</span><h3>${esc(d.name)}</h3></div></div>
+            <span class="sh">${esc(d.text)}</span>${d.pros.map(x => `<span class="gain">${esc(x)}</span>`).join('')}${d.cons.map(x => `<span class="cost">${esc(x)}</span>`).join('')}</button>`; }).join('')}</div>
+        ${miniBuild(R)}`;
+    },
+    stop() {
+      const R = G.R, st = R.stop;
+      if (st.kind === 'merchant') return `<h2>Merchant</h2><p class="lead">Scrap: <b>${Math.floor(R.scrap)}</b></p>
+        <div class="cards">${st.items.map((it, i) => {
+          const can = it.kind === 'sell' ? !it.done && R.upg[it.id] : !it.done && R.scrap >= it.cost;
+          const ic = it.id ? famIc(it.id, 40) : it.kind === 'life' ? disc('reconstruct', 'var(--danger)', 40) : curseIc(40);
+          const title = it.id ? U.byId[it.id].name : it.kind === 'life' ? 'Restore a life' : 'Remove a curse';
+          const what = it.kind === 'rank' ? `Rank ${R.upg[it.id] || 0} → ${(R.upg[it.id] || 0) + 1}` : it.kind === 'new' ? 'New family' : it.kind === 'sell' ? `Sell all ${R.upg[it.id] || 0} ranks` : it.kind === 'uncurse' ? IB.Curses.byId[R.curses[R.curses.length - 1]]?.name || '' : '+1 life';
+          const st2 = it.kind === 'rank' ? stats(it.id, R.upg[it.id] || 0, (R.upg[it.id] || 0) + 1) : it.kind === 'new' ? `<span class="sh">${esc(CD.famShort(it.id))}</span>` : '';
+          return `<button class="card${it.kind === 'sell' ? ' bad' : ''}" data-act="buyItem" data-i="${i}" ${can ? '' : 'disabled'}><div class="top">${ic}<div><span class="cat">${esc(what)}</span><h3>${esc(title)}</h3></div><span class="badge">${it.done ? 'Done' : it.kind === 'sell' ? `+${it.gain} scrap` : `${it.cost} scrap`}</span></div>${st2}</button>`; }).join('')}</div>
+        <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to battle</button></div>`;
+      const ev = st.kind === 'event' ? IB.Route.EVENTS.find(e => e.id === st.event) : null;
+      const title = ev || { name: st.kind === 'recovery' ? 'Recovery station' : 'Research vault', text: 'Choose one.' };
+      return `<h2>${esc(title.name)}</h2><p class="lead">${esc(title.text)}</p>
+        <div class="cards">${st.opts.map((o, i) => `<button class="card" data-act="stop" data-i="${i}" ${o.can && !o.can(R) ? 'disabled' : ''}><div class="top">${o.fam ? famIc(o.fam, 40) : o.evo ? evoIc(o.evo, 40) : ''}<h3>${esc(o.label)}</h3></div>
+          ${o.fam ? `<span class="sh">${esc(CD.famShort(o.fam))}</span>` : ''}${o.gain ? `<span class="gain">${esc(o.gain)}</span>` : ''}${o.cost ? `<span class="cost">${esc(o.cost)}</span>` : ''}${o.sub ? `<span class="lead" style="margin:0">${esc(o.sub)}</span>` : ''}</button>`).join('')}</div>
+        <div class="row sb">${miniBuild(R)}${st.opts.length ? '' : '<button class="primary" data-act="leave">Continue</button>'}</div>`;
+    },
+    summary(d) {
+      const R = d.R, s = R.stats, top = Object.entries(s.dmgL).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = top[0] ? top[0][1] : 0;
+      const ch = R.challenge && IB.Challenges.byId[R.challenge];
+      return `<h2>Run over — level ${R.level}</h2><p class="lead">Your points are banked for the Workshop.${ch ? ` Challenge: ${esc(ch.name)}.` : ''}</p>
+        ${R.recordBonus ? `<p class="gain">New record! One-off bonus: ${fmt(R.recordBonus)} points</p>` : ''}
+        ${R.tiersWon && R.tiersWon.length ? `<p class="gain">Challenge goal${R.tiersWon.length > 1 ? 's' : ''} reached (level ${R.tiersWon.join(', ')}): ${esc(ch.reward.text)} forever</p>` : ''}
+        <div class="stat"><div><span>Points earned</span><b>${fmt(d.pts)}</b></div><div><span>Bank</span><b>${fmt(G.save.points)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div>
+          <div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL)}</b></div><div><span>Best combo</span><b>${R.bestCombo}</b></div><div><span>Top speed</span><b>×${s.maxSpeed.toFixed(2)}</b></div>
+          <div><span>Bosses</span><b>${s.bosses}</b></div><div><span>Perfect hits</span><b>${s.perfect}</b></div></div>
+        <h3>Damage by source</h3><div class="bars">${top.map(([k, v]) => `<div><span>${esc(srcName(k))}</span><i style="width:${Math.max(2, Math.exp(v - mx) * 100)}%"></i><em>${IB.U.fmtL(v)}</em></div>`).join('')}</div>
+        ${Object.keys(R.upg).length ? `<h3 style="margin:8px 0">Build</h3><div class="mini">${buildStrip(R)}</div>` : ''}
+        <div class="row end" style="margin-top:12px"><button data-act="menu">Main menu</button><button data-act="summaryShop">Workshop</button><button class="primary" data-act="newRun" data-lvl="1">New run</button></div>`;
+    },
+  };
+  const miniBuild = R => Object.keys(R.upg).length ? `<div class="mini">${buildStrip(R, 28)}<button class="small" data-act="build">Full build</button></div>` : '';
+  function srcName(k) { return U.byId[k]?.name || U.evoById[k]?.name || IB.Abilities.byId[k]?.name || ({ ball: 'Main ball', secondary: 'Extra balls', keg: 'Powder kegs', support: 'Support collapse', overflow: 'Overflow damage', fieldturret: 'Field turret', net: 'Safety net', relay: 'Relays', glacier: 'Frozen Prism', demolition: 'Demolition Engine', grid: 'Electrical Grid', recursion: 'Recursive Echo', poison: 'Poison', combustion: 'Combustion', catalyst: 'Reaction Catalyst', transmute: 'Elemental Transmutation', pickup: 'Pickups' })[k] || k; }
+  /* ---------- build screen ---------- */
+  function buildScreen(R) {
+    const own = Object.entries(R.upg).sort((a, b) => b[1] - a[1]), ranks = own.reduce((a, [, r]) => a + r, 0);
+    const ids = own.map(x => x[0]), syn = []; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (U.byId[ids[i]].syn.includes(ids[j])) syn.push([ids[i], ids[j]]);
+    const evoPaths = U.evos.filter(e => !R.evo[e.id] && e.needs.some(k => R.upg[k]));
+    const back = ovBack && ovBack !== 'build' && ovBack !== 'pause' ? `<button class="primary" data-act="back">Back</button>` : G.paused ? `<button data-act="back">Back</button><button class="primary" data-act="resume">Resume</button>` : `<button class="primary" data-act="back">Back</button>`;
+    const tile = ([id, r]) => { const u = U.byId[id], ms = Object.entries(u.milestones);
+      const partners = u.syn.filter(k => R.upg[k]);
+      return `<details class="tile"><summary>${famIc(id, 38, r)}<div><h3>${esc(u.name)} <span style="color:var(--accL);font-size:14px">rank ${r}</span></h3><p>${esc(CD.famShort(id))}</p>${partners.length ? `<div class="works">Synergy: ${partners.map(k => `<span data-tt="u:${k}">${famIc(k, 20)}</span>`).join('')}</div>` : ''}</div><span class="more">▾</span></summary>
+        ${stats(id, r, r)}<p>${esc(u.desc(r))}</p>${ms.map(([k, v]) => `<span class="ms" style="${+k <= r ? '' : 'opacity:.55'}">${+k <= r ? '★' : '☆'} Rank ${k}: ${esc(v)}</span>`).join('')}</details>`; };
+    const ab = R.abilities.map((a, i) => `<div class="syn" data-tt="a:${a.id}">${abIc(a.id, 28)} <kbd>${'QER'[i]}</kbd> ${esc(IB.Abilities.byId[a.id].name)}</div>`).join('');
+    return `<div class="row sb"><h2>Your build</h2><div class="row">${back}</div></div>
+      <p class="lead">${own.length} upgrades · ${ranks} ranks · ${syn.length} active synergies · ${Object.keys(R.evo).length} evolutions${R.curses.length ? ` · ${R.curses.length} curses` : ''}</p>
+      ${own.length ? Object.keys(CAT).filter(k => own.some(([id]) => U.byId[id].cat === k)).map(k => `<div class="grp" style="color:${TH.CAT[k]}">${esc(CAT[k])} <i></i></div><div class="grid">${own.filter(([id]) => U.byId[id].cat === k).map(tile).join('')}</div>`).join('') : '<p class="lead">No upgrades yet — you get one after each level.</p>'}
+      ${Object.keys(R.evo).length ? `<h3 class="sec">${svg('evo', 20)} Evolutions</h3><div class="grid">${Object.keys(R.evo).map(e => `<div class="tile"><div class="top">${evoIc(e, 38)}<div><h3>${esc(U.evoById[e].name)}</h3><p>${esc(U.evoById[e].text)}</p></div></div></div>`).join('')}</div>` : ''}
+      ${syn.length ? `<h3 class="sec">${svg('chainb', 20)} Active synergies</h3><div class="row">${syn.map(([a, b]) => `<div class="syn">${famIc(a, 26)} + ${famIc(b, 26)} <span>${esc(U.byId[a].name)} & ${esc(U.byId[b].name)}</span></div>`).join('')}</div>` : ''}
+      ${evoPaths.length ? `<h3 class="sec">${svg('ascension', 20)} Evolution paths <span class="lead" style="margin:0;font:500 14px 'Barlow Semi Condensed'">both at rank 3</span></h3><div class="row">${evoPaths.map(e => `<div class="syn">${e.needs.map(k => `${famIc(k, 26)}<span style="color:${(R.upg[k] || 0) >= 3 ? 'var(--good)' : 'var(--mute)'}">${R.upg[k] || 0}/3</span>`).join(' + ')} → <b>${esc(e.name)}</b></div>`).join('')}</div>` : ''}
+      ${R.curses.length ? `<h3 class="sec">${svg('skull', 20)} Curses</h3><div class="grid">${R.curses.map(c => `<div class="tile"><div class="top">${curseIc(34)}<div><h3>${esc(IB.Curses.byId[c].name)}</h3><p>${esc(IB.Curses.byId[c].text)}</p></div></div></div>`).join('')}</div>` : ''}
+      ${R.temp.length ? `<h3 class="sec">${svg('sparkle', 20)} Active pickups</h3><div class="row">${R.temp.map(e => `<div class="syn">${pickIc(e.id, 26)} ${esc(IB.Pickups.byId[e.id].name)} · ${e.t.toFixed(0)}s</div>`).join('')}</div>` : ''}
+      ${ab ? `<h3 class="sec">${svg('power', 20)} Abilities</h3><div class="row">${ab}</div>` : ''}
+      <h3 class="sec">${svg('hammer', 20)} Workshop bonuses</h3><div class="row">${permSummary(R.M)}</div>`;
+  }
+  function permSummary(Mx) {
+    const it = [['hammer', 'Damage', '×' + IB.U.fmtL(Mx.dmgLog)], ['crosshair', 'Crit', pct(Mx.critChance) + ' ×' + Mx.critMult.toFixed(2)], ['hull', 'Lives', Mx.lives], ['perfect', 'Perfect', '×' + (1 + Mx.perfectBonus).toFixed(2)],
+      ['coin', 'Points', '×' + Mx.points.toFixed(2)], ['bolt', 'Energy gain', '×' + Mx.energyGain.toFixed(2)], ['clover', 'Pickup luck', '+' + Math.round(Mx.luck * 100) + '%']];
+    return it.map(([k, n, v]) => `<div class="syn">${disc(k, TH.CAT.workshop, 24)} ${n} <b>${esc(v)}</b></div>`).join('');
+  }
+  /* ---------- drafts ---------- */
+  function draftScreen(starter) {
+    const R = G.R, cards = R.cards || [], c = R.lastClear;
+    const head = starter ? `<h2>Choose a starting upgrade</h2>`
+      : `<div class="row sb"><h2>${R.levelInfo && R.levelInfo.kind === 'boss' ? 'Boss down! ' : ''}Choose an upgrade${R.draftsLeft > 1 ? ` (${R.draftsLeft} picks)` : ''}</h2>${c ? `<span class="lead" style="margin:0">Level ${R.level} in ${c.time.toFixed(0)}s${c.bonus ? ` · fast bonus +${fmt(c.bonus)}` : ''}</span>` : ''}</div>
+         ${banishMode ? '<p class="warnline">Banish: click a card to remove it from this run.</p>' : ''}`;
+    return head + `<div class="cards">${cards.map((cd, i) => card(R, cd, i, starter)).join('')}</div>
+      <div class="row sb">${miniBuild(R) || '<span></span>'}${starter ? '' : `<div class="row">
+        <button data-act="reroll" ${R.rerolls > 0 ? '' : 'disabled'}>${svg('dice', 18)} Reroll (${R.rerolls})</button>
+        <button data-act="banish" ${R.banishes > 0 ? '' : 'disabled'}>${svg('banish', 18)} ${banishMode ? 'Cancel' : `Banish (${R.banishes})`}</button>
+        <button data-act="skip">Skip (+3 scrap)</button></div>`}</div>`;
+  }
+  function card(R, c, i, starter) {
+    const info = U.cardInfo(R, c);
+    if (c.kind === 'evo') { const e = U.evoById[c.id];
+      return `<div class="card evo" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${TH.CAT.evolution}">
+        <div class="top">${evoIc(c.id, 44)}<div><span class="cat">Evolution</span><h3>${esc(e.name)}</h3></div><span class="badge evo">Evolve</span></div>
+        <span class="sh">${esc(e.text)}</span><div class="works">From ${e.needs.map(k => famIc(k, 24, R.upg[k])).join(' + ')}</div></div>`; }
+    const u = U.byId[c.id], col = TH.CAT[u.cat], works = U.interacts(R, u), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
+    const evo = U.evos.filter(e => e.needs.includes(u.id) && !R.evo[e.id]);
+    return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
+      <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
+      <span class="sh">${esc(CD.famShort(u.id))}</span>
+      ${stats(u.id, info.rank, info.to)}
+      ${next ? `<span class="ms">☆ Rank ${next[0]}: ${esc(next[1])}</span>` : ''}
+      ${works.length ? `<div class="works">Works with your ${works.slice(0, 6).map(k => `<span data-tt="u:${k}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
+        : u.syn.length ? `<div class="works" style="opacity:.7">Pairs with ${u.syn.slice(0, 5).map(k => `<span data-tt="u:${k}">${famIc(k, 22)}</span>`).join('')}</div>` : ''}
+      ${evo.length ? `<div class="works">Evolves with ${evo.slice(0, 3).map(e => { const o = e.needs.find(k => k !== u.id); return `<span data-tt="e:${e.id}">${famIc(o, 24, R.upg[o] || 0)}</span>`; }).join('')}</div>` : ''}
+      ${!starter && R.M.reserve && !R.reserved && !c.reserved ? `<button class="small" data-act="reserve" data-i="${i}" style="align-self:flex-start">Reserve for later</button>` : ''}
+    </div>`;
+  }
+  /* ---------------- full screens ---------------- */
+  function showFull(kind, keepScroll) {
+    const f = $('full'), body = f.querySelector('.body'), top = keepScroll && body ? body.scrollTop : 0; hideTT();
+    f.hidden = false; f.innerHTML = FULL[kind](); G.fullOpen = kind;
+    const nb = f.querySelector('.body'); if (nb) nb.scrollTop = top;
+    if (kind === 'shop') { requestAnimationFrame(drawLinks); G.tip && G.tip('workshop'); }
+  }
+  function closeFull() { $('full').hidden = true; $('full').innerHTML = ''; G.fullOpen = null; G.afterFull && G.afterFull(); }
+  addEventListener('resize', () => { if (G && G.fullOpen === 'shop') drawLinks(); });
+  /* ---------- Workshop ---------- */
+  function depth(n, seen = 0) { if (!n.req || seen > 8) return 0; let d = 0; for (const k of Object.keys(n.req)) { const p = M.byId[k]; if (p.branch === n.branch) d = Math.max(d, depth(p, seen + 1) + 1); } return d; }
+  const kindTag = n => n.max === Infinity ? (n.kind === 'cap' ? '<span class="kindtag cap">Cap, then bonus</span>' : '<span class="kindtag inf">∞ Infinite</span>') : n.kind === 'cap' ? '<span class="kindtag cap">Capped</span>' : `<span class="kindtag unl">${n.max === 1 ? 'Unlock' : 'Max ' + n.max}</span>`;
+  function nodeTile(s, n) {
+    const r = s.ranks[n.id] || 0, av = M.available(n, s.ranks), mx = r >= n.max, c = mx ? 0 : M.cost(n, r), can = av && !mx && s.points >= c, cap = CD.nodeCap(n);
+    return `<button class="nd${av ? '' : ' lock'}${can ? ' can' : ''}${mx ? ' max' : ''}${shopSel === n.id ? ' sel' : ''}" data-act="sel" data-id="${n.id}" data-node="${n.id}">
+      ${nodeIc(n, 36)}<span class="nm">${esc(n.name.replace('Starter: ', ''))}</span><span class="vl">${esc(r ? CD.nodeValue(n, r) : CD.nodeShort(n))}</span>
+      ${cap ? `<span class="cap"><i style="width:${Math.min(100, r / cap * 100)}%"></i></span>` : ''}
+      <span class="pr"><span>${n.max === Infinity ? `Rank ${r} · ∞` : `Rank ${r}/${n.max}`}</span>${mx ? '<span>✓ Owned</span>' : av ? `<b>${fmt(c)}</b>` : '<span>Locked</span>'}</span>
+      ${av ? '' : `<span class="lk">${svg('banish', 14)}</span>`}</button>`;
+  }
+  function nodeDetail(s, n, Mx) {
+    const r = s.ranks[n.id] || 0, av = M.available(n, s.ranks), mx = r >= n.max, c = mx ? 0 : M.cost(n, r), bulk = av && !mx ? M.bulk(s, n.id) : { count: 0, total: 0 };
+    const cost10 = (() => { let t = 0; for (let i = 0; i < 10 && r + i < n.max; i++) t += M.cost(n, r + i); return t; })(), cap = CD.nodeCap(n);
+    const rows = []; const add = k => { if (k >= 1 && k <= n.max && !rows.includes(k)) rows.push(k); };
+    if (n.max <= 6) for (let k = 1; k <= n.max; k++) add(k); else { add(r || 1); add(r + 1); add(r + 5); add(r + 10); if (cap) { add(cap); add(cap + 5); } add(r + 25); }
+    rows.sort((a, b) => a - b);
+    const sumCost = k => { let t = 0; for (let i = r; i < k; i++) t += M.cost(n, i); return t; };
+    const reqs = n.req ? Object.entries(n.req) : [], unl = M.nodes.filter(x => x.req && x.req[n.id]);
+    const eq = n.ability && n.kind === 'unlock' && r ? `<button data-act="equip" data-id="${n.ability}">${s.loadout.includes(n.ability) ? 'Unequip' : `Equip (${s.loadout.length}/${Mx.slots} slots)`}</button>` : '';
+    return `<div class="row">${nodeIc(n, 46)}<div><h3>${esc(n.name.replace('Starter: ', ''))}</h3>${kindTag(n)}</div></div>
+      <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
+      <div class="sts">${r ? `<div class="st"><span>Now (rank ${r})</span><b>${esc(CD.nodeValue(n, r))}</b></div>` : ''}${mx ? '' : `<div class="st"><span>Next (rank ${r + 1})</span><b class="up">${esc(CD.nodeValue(n, r + 1))}</b></div>`}</div>
+      <div class="rule" style="color:var(--ink)">${esc(n.desc(mx ? r : r + 1))}</div>
+      ${rows.length > 1 ? `<table><tr><th>Rank</th><th>Effect</th><th>Cost from now</th></tr>${rows.map(k => `<tr class="${k === r ? 'cur' : ''}"><td>${k}</td><td>${esc(CD.nodeValue(n, k))}</td><td>${k <= r ? '✓' : fmt(sumCost(k))}</td></tr>`).join('')}</table>` : ''}
+      ${reqs.length ? `<div class="req"><b style="font-size:14px">Requires</b>${reqs.map(([k, v]) => { const ok = (s.ranks[k] || 0) >= v; return `<button data-act="sel" data-id="${k}">${nodeIc(M.byId[k], 24)} ${esc(M.byId[k].name)} rank ${v} <span class="${ok ? 'ok' : 'no'}" style="margin-left:auto">${ok ? '✓' : `${s.ranks[k] || 0}/${v}`}</span></button>`; }).join('')}</div>` : ''}
+      ${unl.length ? `<div class="req"><b style="font-size:14px">Unlocks</b>${unl.map(x => `<button data-act="sel" data-id="${x.id}">${nodeIc(x, 24)} ${esc(x.name.replace('Starter: ', ''))} <span style="margin-left:auto;color:var(--mute)">at rank ${x.req[n.id]}</span></button>`).join('')}</div>` : ''}
+      ${mx ? '<span class="gain">Fully owned</span>' : av ? `<div class="row"><button class="primary" data-act="buy" data-id="${n.id}" data-n="1" ${s.points >= c ? '' : 'disabled'}>Buy · ${fmt(c)}</button>
+        ${n.max - r >= 10 ? `<button data-act="buy" data-id="${n.id}" data-n="10" ${s.points >= cost10 ? '' : 'disabled'}>+10 · ${fmt(cost10)}</button>` : ''}
+        ${bulk.count > 1 ? `<button data-act="buy" data-id="${n.id}" data-n="max">Max +${bulk.count}</button>` : ''}${eq}</div>` : `<span class="cost">Locked — buy the requirements first</span>`}${mx ? eq : ''}`;
+  }
+  function drawLinks() {
+    const bd = document.querySelector('.board'); if (!bd) return; const svgEl = bd.querySelector('.links'); if (!svgEl) return;
+    const br = bd.getBoundingClientRect(), s = G.save; let out = '';
+    for (const el of bd.querySelectorAll('[data-node]')) { const n = M.byId[el.dataset.node]; if (!n.req) continue;
+      for (const k of Object.keys(n.req)) { const pe = bd.querySelector(`[data-node="${k}"]`); if (!pe) continue;
+        const a = pe.getBoundingClientRect(), b = el.getBoundingClientRect(); const x1 = a.right - br.left, y1 = a.top + a.height / 2 - br.top, x2 = b.left - br.left, y2 = b.top + b.height / 2 - br.top, mx = (x1 + x2) / 2;
+        out += `<path class="${(s.ranks[k] || 0) >= n.req[k] ? 'on' : ''}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`; } }
+    svgEl.setAttribute('width', bd.scrollWidth); svgEl.setAttribute('height', bd.scrollHeight); svgEl.innerHTML = out;
+  }
+  /* ---------- How to play ---------- */
+  const ART = {
+    paddle: `<svg viewBox="0 0 120 120" width="100%"><rect x="16" y="78" width="88" height="14" rx="7" fill="var(--acc)"/><rect x="50" y="80" width="20" height="10" fill="rgba(255,255,255,.55)"/><circle cx="60" cy="44" r="8" fill="var(--ink)"/><path d="M60 56v14" stroke="var(--good)" stroke-width="3" stroke-dasharray="3 3"/><text x="60" y="110" text-anchor="middle" font-size="12" fill="var(--good)" font-weight="700">PERFECT</text></svg>`,
+    serve: `<svg viewBox="0 0 120 120" width="100%"><circle cx="60" cy="30" r="8" fill="var(--ink)"/><path d="M60 42v30" stroke="var(--mute)" stroke-width="2.5" stroke-dasharray="4 4"/><rect x="22" y="80" width="76" height="14" rx="7" fill="var(--acc)"/><path d="M28 74l-12-14M92 74l12-14" stroke="var(--mute)" stroke-width="2.5"/><path d="M60 74l0-10" stroke="var(--good)" stroke-width="3"/></svg>`,
+    pickups: `<svg viewBox="0 0 120 120" width="100%"><circle cx="36" cy="44" r="18" fill="#cfe0c8" stroke="#3f6e3b" stroke-width="4"/><path d="M30 44h12M36 38v12" stroke="#20351f" stroke-width="3.5" stroke-linecap="round"/>${(() => { let p = ''; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 12 : 20; p += (i ? 'L' : 'M') + (86 + Math.cos(a) * r).toFixed(1) + ' ' + (44 + Math.sin(a) * r).toFixed(1); } return `<path d="${p}Z" fill="#5a1a14" stroke="#e07060" stroke-width="2"/>`; })()}<path d="M80 44h12" stroke="#ffd8cf" stroke-width="3.5" stroke-linecap="round"/><text x="36" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="var(--good)">CATCH</text><text x="86" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="var(--danger)">DODGE</text><rect x="22" y="98" width="76" height="10" rx="5" fill="var(--acc)"/></svg>`,
+    speed: `<svg viewBox="0 0 120 120" width="100%"><path d="M20 80a40 40 0 0 1 80 0" fill="none" stroke="var(--edge2)" stroke-width="10"/><path d="M20 80a40 40 0 0 1 56 -37" fill="none" stroke="var(--warn)" stroke-width="10"/><path d="M60 80l22-30" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="80" r="5" fill="var(--ink)"/><text x="60" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">×1.60</text></svg>`,
+    life: `<svg viewBox="0 0 120 120" width="100%"><circle cx="34" cy="60" r="9" fill="var(--danger)"/><circle cx="60" cy="60" r="9" fill="var(--danger)"/><circle cx="86" cy="60" r="9" fill="var(--edge2)"/><text x="60" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">→ ×1.00</text></svg>`,
+    cards: `<svg viewBox="0 0 120 120" width="100%"><rect x="14" y="26" width="38" height="56" rx="6" fill="var(--panel)" stroke="var(--edge2)" stroke-width="2"/><rect x="41" y="20" width="38" height="56" rx="6" fill="var(--panel)" stroke="var(--acc)" stroke-width="3"/><rect x="68" y="26" width="38" height="56" rx="6" fill="var(--panel)" stroke="var(--edge2)" stroke-width="2"/><circle cx="60" cy="40" r="9" fill="var(--acc)"/><path d="M50 58h20M50 66h14" stroke="var(--mute)" stroke-width="3"/><text x="60" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accL)">RANK 1 → 2</text></svg>`,
+    route: `<svg viewBox="0 0 120 120" width="100%"><circle cx="20" cy="60" r="8" fill="var(--acc)"/><path d="M28 60C50 60 50 30 72 30M28 60h44M28 60C50 60 50 90 72 90" stroke="var(--edge2)" stroke-width="3" fill="none"/><circle cx="84" cy="30" r="10" fill="var(--good)"/><circle cx="84" cy="60" r="10" fill="var(--danger)"/><circle cx="84" cy="90" r="10" fill="var(--warn)"/></svg>`,
+    workshop: `<svg viewBox="0 0 120 120" width="100%"><rect x="12" y="46" width="30" height="28" rx="6" fill="var(--panel)" stroke="var(--good)" stroke-width="3"/><rect x="78" y="22" width="30" height="28" rx="6" fill="var(--panel)" stroke="var(--edge2)" stroke-width="2"/><rect x="78" y="70" width="30" height="28" rx="6" fill="var(--panel)" stroke="var(--edge2)" stroke-width="2" stroke-dasharray="4 3"/><path d="M42 60C60 60 60 36 78 36M42 60C60 60 60 84 78 84" stroke="var(--acc)" stroke-width="3" fill="none"/><text x="27" y="65" text-anchor="middle" font-size="14" font-weight="700" fill="var(--good)">∞</text></svg>`,
+    iron: `<svg viewBox="0 0 120 120" width="100%"><rect x="20" y="40" width="80" height="34" rx="4" fill="#6c7178"/><rect x="20" y="40" width="80" height="7" fill="#9aa0a6"/><rect x="20" y="51" width="80" height="7" fill="#9aa0a6"/><text x="60" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">12</text></svg>`,
+    coil: `<svg viewBox="0 0 120 120" width="100%"><rect x="44" y="20" width="32" height="22" rx="3" fill="#b0643a"/><rect x="12" y="76" width="34" height="20" rx="3" fill="#6b5a48"/><rect x="74" y="76" width="34" height="20" rx="3" fill="#6b5a48"/><path d="M60 42L29 76M60 42L91 76" stroke="#d08a5a" stroke-width="2.5" stroke-dasharray="3 4"/></svg>`,
+    cannon: `<svg viewBox="0 0 120 120" width="100%"><rect x="38" y="16" width="44" height="24" rx="4" fill="#4a4c4f"/><circle cx="60" cy="60" r="7" fill="var(--danger)"/><path d="M60 72v16" stroke="var(--danger)" stroke-width="3" stroke-dasharray="4 4"/><rect x="30" y="96" width="60" height="10" rx="5" fill="var(--acc)"/></svg>`,
+    fuse: `<svg viewBox="0 0 120 120" width="100%"><rect x="22" y="30" width="76" height="30" rx="4" fill="#5a2e26"/><path d="M84 45m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" fill="none" stroke="#ffcf6a" stroke-width="3"/><circle cx="60" cy="45" r="34" fill="none" stroke="var(--danger)" stroke-width="2" stroke-dasharray="4 4"/><path d="M60 64v26" stroke="var(--danger)" stroke-width="3" stroke-dasharray="4 4"/><rect x="30" y="98" width="60" height="10" rx="5" fill="var(--acc)"/></svg>`,
+    strongbox: `<svg viewBox="0 0 120 120" width="100%"><rect x="22" y="32" width="76" height="32" rx="4" fill="#7a6444"/><rect x="27" y="37" width="66" height="22" fill="none" stroke="#e8c878" stroke-width="2.5"/><path d="M60 37v22" stroke="#e8c878" stroke-width="2.5"/><circle cx="60" cy="88" r="12" fill="#cfe0c8" stroke="#3f6e3b" stroke-width="3"/></svg>`,
+    trophy: `<svg viewBox="0 0 120 120" width="100%"><path d="M36 20h48v26a24 24 0 0 1-48 0z" fill="var(--warn)"/><path d="M36 28H22a14 14 0 0 0 16 18M84 28h14a14 14 0 0 1-16 18" fill="none" stroke="var(--warn)" stroke-width="5"/><rect x="54" y="70" width="12" height="18" fill="var(--warn)"/><rect x="38" y="88" width="44" height="10" rx="3" fill="var(--warn)"/></svg>`,
+    synergy: `<svg viewBox="0 0 120 120" width="100%"><circle cx="40" cy="60" r="24" fill="color-mix(in srgb,#c9714a 35%,transparent)" stroke="#c9714a" stroke-width="3"/><circle cx="80" cy="60" r="24" fill="color-mix(in srgb,#9b7cc0 35%,transparent)" stroke="#9b7cc0" stroke-width="3"/><path d="M60 50v20M50 60h20" stroke="var(--ink)" stroke-width="3"/></svg>`,
+  };
+  const HELP = [
+    ['serve', 'Controls', ['Move: mouse, touch, or <kbd>A</kbd><kbd>D</kbd>.', 'Drop the ball / launch: <kbd>Space</kbd> or click.', 'Abilities: <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> · Dash: <kbd>Shift</kbd> · Build: <kbd>B</kbd> · Pause: <kbd>Esc</kbd>.']],
+    ['paddle', 'Perfect hits', ['The light band in the middle of the paddle is the perfect zone.', 'A perfect rebound makes the next brick hit stronger (×1.5) and gives energy.', 'Edges send the ball sideways.']],
+    ['pickups', 'Falling pickups', ['Bricks sometimes drop things. Each shows its name.', 'Green round capsules help — catch them.', 'Red spiky stars are hazards — dodge them.', 'Early levels drop more of them.']],
+    ['speed', 'Game speed', ['Every level starts calm at ×1.00.', 'The longer it takes, the faster everything gets.', 'From Accelerated on, a gauge in the top-right corner shows the band and the time to the next one; the side walls glow at Dangerous and above.', 'It resets each level and when you lose a life.']],
+    ['life', 'Lives', ['A life is lost only when your last ball falls.', 'Losing all lives ends the run — points stay banked.']],
+    ['cards', 'Upgrades', ['After each level, pick one card.', 'Picking the same family again adds a rank.', 'Stars mark milestone ranks with extra effects.', 'Open your build any time: the rail below the arena.']],
+    ['synergy', 'Synergies & evolutions', ['“Works with” icons show upgrades that combine with yours.', 'Two linked upgrades at rank 3 can evolve into something new.']],
+    ['route', 'Routes', ['Between levels, pick a path.', 'Green lines = what you get, red = what it costs.']],
+    ['workshop', 'Workshop', ['Spend banked points on permanent upgrades.', '∞ nodes buy forever · capped nodes turn extra ranks into a bonus · dashed tiles are locked.']],
+    ['iron', 'Armor', ['Grey plates absorb hits; each impact strips one.']],
+    ['coil', 'Shield coils', ['Linked bricks take only 15% damage until the coil breaks.']],
+    ['cannon', 'Cannons', ['They fire shells at your paddle. A hit stuns it briefly.']],
+    ['fuse', 'Fuse bombs', ['Once damaged they explode 3 s later — great damage, but two shells come at you.']],
+    ['strongbox', 'Strongboxes', ['Tough, but always drop a good pickup and lots of scrap.']],
+    ['trophy', 'Challenges', ['Special runs with fixed rules (from level 6 in the menu).', 'Reach level 8 / 16 / 28 once for a permanent reward each.', 'Records also pay: the first time you reach every 5th level you get a bonus.']],
+  ];
+  const helpCard = ([art, title, lines]) => `<div class="hcard"><div class="art">${ART[art]}</div><div><h3>${title}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div></div>`;
+  const TIPS = {
+    serve: ['serve', 'Aim your serve', ['Move under the ball, then press <kbd>Space</kbd> or click to drop it.', 'Where it lands on the paddle sets the angle.']],
+    perfect: ['paddle', 'Perfect hits', ['Catch the ball on the light centre band of the paddle.', 'Perfect = next brick hit ×1.5 and +2 energy.']],
+    pickups: ['pickups', 'Something fell!', ['<b style="color:var(--good)">Green capsules</b> help — catch them.', '<b style="color:var(--danger)">Red spiky stars</b> hurt — dodge them.', 'The name floats above each one.']],
+    speed: ['speed', 'Speed is rising', ['The longer a level takes, the faster it gets.', 'The gauge in the top-right corner shows the band and when the next one hits.', 'It resets next level, or when you lose a life.']],
+    life: ['life', 'Life lost', ['Game speed reset to ×1.00.', 'Lose them all and the run ends — your points stay banked.']],
+    draft: ['cards', 'Pick an upgrade', ['Same card again = +1 rank.', 'Icons under a card show what it works with.', 'Your build is always on the rail below the arena.']],
+    route: ['route', 'Choose a path', ['Green = what you get. Red = what it costs.']],
+    workshop: ['workshop', 'The Workshop', ['Click a tile to see what it does and what it needs.', '∞ = buy forever · bar = has a limit · dashed = locked.']],
+    iron: ['iron', 'Armored bricks', ['Grey plates block damage. Each hit strips one.']],
+    coil: ['coil', 'Shield coils', ['Bricks linked to a coil take 15% damage. Break the coil first.']],
+    cannon: ['cannon', 'Cannons', ['They shoot at your paddle. Dodge the shells.']],
+    fuse: ['fuse', 'Fuse bombs', ['Damage one and it blows up 3 s later.', 'It hurts nearby bricks — and fires two shells at your paddle.']],
+    strongbox: ['strongbox', 'Strongbox', ['Tough brick that always drops a good pickup.']],
+  };
+  function tipHTML(id) { const [art, title, lines] = TIPS[id];
+    return `<div class="tipc" role="dialog" aria-label="${esc(title)}"><div class="art">${ART[art]}</div><div><h3>${title}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>
+      <div class="row"><button class="primary" data-act="tipOk">Got it</button><button class="small" data-act="tipOk" data-off="1">Turn off tips</button></div></div></div>`; }
+  /* ---------- Codex & others ---------- */
+  const FULL = {
+    shop() {
+      const s = G.save, Mx = M.compute(s.ranks);
+      const tabs = M.BRANCHES.map(b => { const ns = M.nodes.filter(n => n.branch === b.id); const owned = ns.reduce((a, n) => a + Math.min(999, s.ranks[n.id] || 0), 0);
+        const afford = ns.filter(n => M.available(n, s.ranks) && (s.ranks[n.id] || 0) < n.max && s.points >= M.cost(n, s.ranks[n.id] || 0)).length;
+        return `<button class="${b.id === shopBranch ? 'on' : ''}" data-act="branch" data-id="${b.id}">${disc(BR_ICON[b.id], TH.CAT.workshop, 28)}<span>${esc(b.name)}</span>${afford ? '<i class="dot" title="Something affordable"></i>' : ''}<small>${owned}</small></button>`; }).join('');
+      const br = M.BRANCHES.find(b => b.id === shopBranch);
+      const nodes = M.nodes.filter(n => n.branch === shopBranch);
+      if (!shopSel || !nodes.some(n => n.id === shopSel)) { const f = nodes.find(n => M.available(n, s.ranks) && (s.ranks[n.id] || 0) < n.max && s.points >= M.cost(n, s.ranks[n.id] || 0)) || nodes[0]; shopSel = f && f.id; }
+      let board;
+      if (shopBranch === 'abilities') {
+        const slots = Array.from({ length: Mx.slots }, (_, i) => { const id = s.loadout.filter(x => Mx.abilities.includes(x))[i]; return `<div class="slot${id ? ' on' : ''}"><kbd>${'QER'[i]}</kbd>${id ? `${abIc(id, 26)} ${esc(IB.Abilities.byId[id].name)}` : '<span style="color:var(--mute)">Empty slot</span>'}</div>`; }).join('');
+        board = `<div class="slots">${slots}</div><div class="board" style="grid-auto-columns:minmax(200px,1fr)"><svg class="links"></svg>
+          <div class="col"><h4>Unlock</h4>${nodes.filter(n => n.kind === 'unlock').map(n => nodeTile(s, n)).join('')}</div>
+          <div class="col"><h4>Mastery · ∞</h4>${nodes.filter(n => n.kind !== 'unlock').map(n => nodeTile(s, n)).join('')}</div></div>`;
+      } else {
+        const tiers = []; for (const n of nodes) { const d = depth(n); (tiers[d] ||= []).push(n); }
+        board = `<div class="board"><svg class="links"></svg>${tiers.map((t, i) => `<div class="col"><h4>${i === 0 ? 'Start here' : 'Tier ' + (i + 1)}</h4>${(t || []).map(n => nodeTile(s, n)).join('')}</div>`).join('')}</div>`;
+      }
+      const sel = M.byId[shopSel];
+      return `<header><h2>${svg('hammer', 24)} Workshop</h2><span class="bank">${fmt(s.points)} points</span><button data-act="closeFull">Close</button></header>
+        <div class="body"><nav class="tabs">${tabs}</nav><section>
+          <div class="row" style="margin-bottom:10px">${disc(BR_ICON[br.id], TH.CAT.workshop, 40)}<div><h3>${esc(br.name)}</h3><span class="lead" style="margin:0">${esc(br.blurb)}</span></div></div>
+          <div class="ws"><div style="overflow:auto">${board}</div><aside class="det">${sel ? nodeDetail(s, sel, Mx) : ''}</aside></div></section></div>`;
+    },
+    challenges() {
+      const s = G.save, C = IB.Challenges;
+      return `<header><h2>${svg('trophy', 24)} Challenges</h2><span class="lead" style="margin:0">Special rules. Reach each goal once for a permanent reward.</span><button data-act="closeFull">Close</button></header>
+        <div class="body" style="grid-template-columns:1fr"><section class="chal">${C.list.map(c => { const un = C.unlocked(s, c), best = (s.challenges || {})[c.id] || 0, tier = C.tierOf(s, c.id);
+          return `<div class="tile${un ? '' : ' locked'}"><div class="top">${disc(c.icon, 'var(--warn)', 42)}<div><h3>${esc(c.name)}</h3><p>${un ? `Best: level ${best}` : `Unlocks at level ${c.unlock}`}</p></div></div>
+            ${c.rules.map(x => `<span class="cost">${esc(x)}</span>`).join('')}${c.perks.map(x => `<span class="gain">${esc(x)}</span>`).join('')}
+            <div class="tiers">${C.TIERS.map((t, i) => `<span class="${i < tier ? 'ok' : ''}">${i < tier ? '✓' : '○'} Level ${t}: ${esc(c.reward.text)}</span>`).join('')}</div>
+            <button class="${un ? 'primary' : ''}" data-act="startChallenge" data-id="${c.id}" ${un ? '' : 'disabled'}>${un ? 'Start challenge' : 'Locked'}</button></div>`; }).join('')}</section></div>`;
+    },
+    help() {
+      return `<header><h2>How to play</h2><button data-act="closeFull">Close</button></header><div class="body" style="grid-template-columns:1fr"><section>
+        <div class="help">${HELP.map(helpCard).join('')}</div>
+        <h3 class="sec">${svg('sparkle', 20)} Every pickup</h3>
+        <div class="plist">${IB.Pickups.list.slice().sort((a, b) => b.good - a.good).map(p => `<div class="pl">${pickIc(p.id, 34)}<div><b style="color:${p.good ? 'var(--good)' : 'var(--danger)'}">${esc(p.name)}</b><span>${esc(p.text)}${p.dur ? ` · ${p.dur}s` : ''}</span></div></div>`).join('')}</div></section></div>`;
+    },
+    codex() {
+      const tabs = [['upgrades', 'Upgrades', 'cards'], ['evos', 'Evolutions', 'evo'], ['status', 'Statuses', 'combustion'], ['bricks', 'Bricks & enemies', 'iron'], ['bosses', 'Bosses', 'crown'], ['curses', 'Curses', 'skull'], ['pickups', 'Pickups', 'clover'], ['rules', 'Speed rules', 'gauge']];
+      const d = G.save.discovered || {};
+      let body = '';
+      if (codexTab === 'upgrades') body = Object.keys(CAT).filter(k => k !== 'evolution').map(cat => `<h3 class="sec" style="grid-column:1/-1">${disc(cat === 'build' ? 'ascension' : U.list.find(u => u.cat === cat).id, TH.CAT[cat], 28)} ${CAT[cat]}</h3>` + U.list.filter(u => u.cat === cat).map(u => `<details class="tile${d[u.id] ? '' : ' locked'}"><summary>${famIc(u.id, 36)}<div><h3>${esc(u.name)}</h3><p>${esc(CD.famShort(u.id))}</p></div><span class="more">▾</span></summary>
+        ${stats(u.id, 1, 1)}${Object.entries(u.milestones).map(([k, v]) => `<span class="ms">☆ Rank ${k}: ${esc(v)}</span>`).join('')}${u.syn.length ? `<div class="works">Works with ${u.syn.map(k => U.byId[k] ? famIc(k, 24) : '').join('')}</div>` : ''}</details>`).join('')).join('');
+      if (codexTab === 'evos') body = U.evos.map(e => `<div class="tile${d['evo:' + e.id] ? '' : ' locked'}"><div class="top">${evoIc(e.id, 38)}<div><h3>${esc(e.name)}</h3><div class="works">${e.needs.map(k => famIc(k, 22)).join(' + ')} at rank 3</div></div></div><p>${esc(e.text)}</p></div>`).join('');
+      if (codexTab === 'status') body = [['combustion', 'Heat', 'At 100: burns, then explodes.'], ['frost', 'Chill', 'At 100: frozen. Next hit shatters it.'], ['poison', 'Poison', 'Stacks forever. Jumps on death.'], ['corrosion', 'Corrosion', 'Strips armor, adds vulnerability.'], ['fracture', 'Cracks', '+damage taken; spreads.'],
+        ['mark', 'Mark', 'Weakness that jumps on death.'], ['charges', 'Charges', 'Red studs. Explode when full or destroyed.'], ['weakpoint', 'Weak point', 'Reticle: direct hits crit hard.'], ['catalyst', 'Thermal shock', 'Heat + chill: burst, strips armor.'], ['catalyst', 'Toxic flare', 'Poison on a burning brick explodes.'], ['infection', 'Infection', 'Green spots. Bursts into spores on death.'], ['prism', 'Crystal', 'Splits projectiles passing through.']]
+        .map(([k, a, b]) => `<div class="tile"><div class="top">${disc(k, TH.CAT.status, 34)}<div><h3>${a}</h3><p>${b}</p></div></div></div>`).join('');
+      if (codexTab === 'bricks') body = Object.entries(IB.Bricks.types).filter(([k]) => k !== 'boss').map(([k, t]) => `<div class="tile"><h3>${esc(t.name)}</h3><p>${esc(t.text)}</p><p>Health ×${t.hp} · points ×${t.reward}</p></div>`).join('')
+        + Object.values(IB.Enemies.kinds).map(k => `<div class="tile"><h3>${esc(k.name)}</h3><p>${esc(k.text)}</p></div>`).join('')
+        + Object.values(IB.Levels.ARCH).map(a => `<div class="tile"><h3>${esc(a.name)}</h3><p>Level layout · from level ${a.min} · speed-up ×${a.escal}</p></div>`).join('');
+      if (codexTab === 'bosses') body = IB.Bosses.ORDER.map((k, i) => { const b = IB.Bosses.DEFS[k]; const seen = d['boss:' + k]; return `<div class="tile${seen ? '' : ' locked'}"><div class="top">${disc('crown', 'var(--danger)', 34)}<div><h3>${esc(b.name)}</h3><p>Level ${(i + 1) * 10}</p></div></div><p>${esc(seen ? b.text : '???')}</p>${seen ? `<p>${esc(b.weak)}</p>` : ''}</div>`; }).join('')
+        + `<div class="tile"><h3>Mutations</h3><p>${Object.values(IB.Bosses.MUTS).map(m => `${m.name}: ${m.text}`).join(' ')}</p></div>`;
+      if (codexTab === 'curses') body = IB.Curses.list.map(c => `<div class="tile${d['curse:' + c.id] ? '' : ' locked'}"><div class="top">${curseIc(34)}<div><h3>${esc(c.name)}</h3><p>${esc(c.text)}</p></div></div><span class="gain">${Math.round(c.pts * 100)}% points</span></div>`).join('');
+      if (codexTab === 'pickups') body = IB.Pickups.list.slice().sort((a, b) => b.good - a.good).map(p => `<div class="tile"><div class="top">${pickIc(p.id, 36)}<div><h3 style="color:${p.good ? 'var(--good)' : 'var(--danger)'}">${esc(p.name)}</h3><p>${esc(p.text)}</p></div></div><p>${p.good ? 'Good — catch it' : 'Hazard — dodge it'} · ${p.dur ? p.dur + 's' : 'instant'}</p></div>`).join('');
+      if (codexTab === 'rules') body = [['Starts calm', 'Each level begins at ×1.00 and speeds up the longer it lasts.'], ['Resets', 'New level or lost life → ×1.00. Pauses and menus stop the timer.'],
+        ['Bands', 'Normal → Accelerated ×1.25 → Dangerous ×1.6 → Overdrive ×2.2 → Critical ×3.2.'], ['Past ×8', 'The paddle slowly shrinks (to 55%).'],
+        ['Fair shots', 'Enemy shots and pickups never fall faster than ×1.7.'], ['Real seconds', 'Ability cooldowns and pickup timers ignore game speed.']]
+        .map(([a, b]) => `<div class="tile"><h3>${a}</h3><p>${b}</p></div>`).join('');
+      return `<header><h2>Codex</h2><button data-act="closeFull">Close</button></header><div class="body"><nav class="tabs">${tabs.map(([k, n, ic]) => `<button class="${k === codexTab ? 'on' : ''}" data-act="ctab" data-id="${k}">${disc(ic, TH.CAT.workshop, 28)} ${n}</button>`).join('')}</nav><section class="grid">${body}</section></div>`;
+    },
+    records() {
+      const s = G.save.stats, h = (G.save.history || []).slice().reverse();
+      return `<header><h2>Records</h2><button data-act="closeFull">Close</button></header><div class="body" style="grid-template-columns:1fr"><section>
+        <div class="stat"><div><span>Runs</span><b>${s.runs}</b></div><div><span>Deepest level</span><b>${s.bestLevel}</b></div><div><span>Best run</span><b>${fmt(s.bestPoints)}</b></div><div><span>Total earned</span><b>${fmt(s.totalPoints)}</b></div>
+        <div><span>Total spent</span><b>${fmt(s.spent)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div><div><span>Bosses</span><b>${s.bosses}</b></div><div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL ?? -Infinity)}</b></div>
+        <div><span>Best combo</span><b>${s.bestCombo || 0}</b></div><div><span>Play time</span><b>${(s.playTime / 3600).toFixed(1)} h</b></div><div><span>Discovered</span><b>${Object.keys(G.save.discovered).length}</b></div></div>
+        <h3>Recent runs</h3><div class="list">${h.map(r => `<div><span>Level ${r.level}</span><span>${fmt(r.points)} points</span><span>${r.build} upgrades</span><span>${new Date(r.at).toLocaleDateString()}</span></div>`).join('') || '<p class="lead">No runs yet.</p>'}</div></section></div>`;
+    },
+    settings() {
+      const s = G.save.settings;
+      const rng = (k, l, min, max, st) => `<label>${l}<input type="range" min="${min}" max="${max}" step="${st}" value="${s[k]}" data-set="${k}"></label>`;
+      const chk = (k, l) => `<label>${l}<input type="checkbox" ${s[k] ? 'checked' : ''} data-set="${k}"></label>`;
+      const pals = Object.entries(TH.P).map(([id, p]) => `<button class="${(s.palette || 'nightfall') === id ? 'on' : ''}" data-act="palette" data-id="${id}"><span class="sw">${[p.ui.bg, p.ui.panel2, p.ui.acc, p.ui.good, p.ui.danger].map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${p.name}</b><small>${p.note}</small></button>`).join('');
+      return `<header><h2>Settings</h2><button data-act="closeFull">Close</button></header><div class="body" style="grid-template-columns:1fr"><section class="set">
+        <h3>Palette</h3><div class="pal">${pals}</div>
+        <h3>Help</h3>${chk('tips', 'Show tutorial tips')}<div><button data-act="resetTips">Show all tips again</button></div>
+        <h3>Audio</h3>${rng('master', 'Master volume', 0, 1, .05)}${rng('sfx', 'Effects volume', 0, 1, .05)}<div><button data-act="audioTest">Test sound</button></div>
+        <h3>Visuals</h3>${rng('fx', 'Effects intensity', .2, 1, .1)}${rng('shake', 'Screen shake', 0, 1, .1)}${chk('reducedMotion', 'Reduced motion')}${chk('numbers', 'Damage numbers')}
+        <h3>Controls</h3>${chk('mouseCapture', 'Capture the mouse while playing (Esc releases it)')}
+        <h3>Save</h3><p class="lead">Progress saves automatically${IB.Save.storageOk ? ' in this browser.' : ', but this frame cannot store data: export a code to keep it.'}</p>
+        <div><button data-act="export">Export save code</button></div><textarea id="exp" readonly aria-label="Exported save code" placeholder="Your save code appears here."></textarea>
+        <textarea id="imp" aria-label="Save code to import" placeholder="Paste a save code here to import it."></textarea><div><button data-act="import">Import save code</button></div>
+        <div><button class="danger" data-act="wipe">Delete all progress</button></div></section></div>`;
+    },
+  };
+  /* ---------------- HUD ---------------- */
+  const cache = {};
+  const set = (id, v, prop = 'textContent') => { if (cache[id + prop] === v) return; cache[id + prop] = v; $(id)[prop] = v; };
+  function hud(R) {
+    if (!R) return;
+    set('hLevel', String(R.level)); set('hArch', R.levelInfo ? R.levelInfo.archName : '');
+    set('hLives', Array.from({ length: Math.max(R.lives, IB.CFG.lives) }, (_, i) => `<i class="${i < R.lives ? '' : 'off'}"></i>`).join(''), 'innerHTML');
+    set('hPoints', fmt(R.points)); set('hCombo', String(R.combo));
+    const m = R.time.mult, b = IB.Speed.band(m), bi = IB.Speed.bandIndex(m), bands = IB.CFG.speed.bands;
+    set('hSpeed', `×${m.toFixed(2)}`); const tn = IB.Speed.timeToNext(R.time), nb = IB.CFG.speed.bands[bi + 1];
+    set('hBand', b.name + (m > IB.CFG.speed.simCap ? ' — paddle shrinking' : R.state === 'serve' ? ' — starts on launch' : nb && Number.isFinite(tn) && R.state === 'play' ? ` · ${nb.name} in ${Math.ceil(tn)}s` : ''));
+    const lo = bands[bi].at, hi = bands[bi + 1] ? bands[bi + 1].at : lo * 2, frac = Math.min(1, (m - lo) / (hi - lo));
+    const box = $('hSpeedBox'); box.style.setProperty('--sp', b.col); $('hSpeed').style.color = bi >= 2 ? b.col : ''; $('hSpeedBar').style.width = (frac * 100).toFixed(1) + '%';
+    box.classList.toggle('pulse', bi >= 4);
+    const ab = R.abilities.map((a, i) => { const d = IB.Abilities.byId[a.id], ready = a.cd <= 0 && R.energy >= d.energy;
+      return `<button class="ab${ready ? ' ready' : ' off'}" data-slot="${i}" type="button" data-tt="a:${a.id}"><span class="ki">${svg('a_' + a.id, 22)}<kbd>${'QER'[i]}</kbd></span><span><span class="n">${esc(d.name)}</span><span class="c">${a.cd > 0 ? `${a.cd.toFixed(1)}s` : `${d.energy} energy`}</span></span><i class="cd" style="width:${a.cd > 0 ? 100 - a.cd / d.cd * 100 : 100}%"></i></button>`; }).join('');
+    set('abil', ab, 'innerHTML');
+    const own = Object.keys(R.upg).length;
+    set('strip', own || R.curses.length ? buildStrip(R, 32) : '<span class="lab">Your upgrades will appear here</span>', 'innerHTML');
+    const cap = R.M.energyCap + (R.mod.energyCap || 0);
+    const rs = (l, v, bar, tt) => `<div class="rs${bar != null ? ' en' : ''}" data-tt="h:${tt}"><span>${l}</span><b>${v}</b>${bar != null ? `<div class="bar"><i style="width:${Math.min(100, bar * 100)}%"></i></div>` : ''}</div>`;
+    const res = [rs('Energy', `${Math.floor(R.energy)}/${cap}`, R.energy / cap, 'energy'), rs('Scrap', Math.floor(R.scrap), null, 'scrap')];
+    if (R.net.max > 0 || R.net.charges > 0) res.push(rs('Nets', `${R.net.charges}/${Math.max(R.net.max, R.net.charges)}`, null, 'nets'));
+    if (R.shield.max > 0) res.push(rs('Absorb', `${R.shield.charges}/${R.shield.max}`, null, 'absorb'));
+    if (R.upg.battery) res.push(rs('Kinetic', Math.floor(R.kinetic), R.kinetic / 100, 'u:battery'));
+    if (R.upg.heatsink) res.push(rs('Heat', Math.floor(R.heat || 0), (R.heat || 0) / 300, 'u:heatsink'));
+    if (R.upg.timebank) res.push(rs('Bank (T)', Math.floor(R.bank || 0), null, 'u:timebank'));
+    if (R.upg.steering) res.push(rs('Steer (F)', (R.steer || 0).toFixed(1) + 's', null, 'u:steering'));
+    if (R.upg.magnet && R.mag) res.push(rs('Magnet', R.mag.charges, null, 'u:magnet'));
+    if (R.upg.anchor) res.push(rs('Anchor', R.anchor || 0, null, 'u:anchor'));
+    if (R.upg.ascension) res.push(rs('Ascend', R.asc || 0, null, 'u:ascension'));
+    set('res', res.join(''), 'innerHTML');
+    const chips = R.temp.map(e => { const p = IB.Pickups.byId[e.id]; return `<span class="fxc ${p.good ? 'good' : 'bad'}" data-tt="p:${e.id}">${pickIc(e.id, 22)}${esc(p.name)} ${e.t.toFixed(0)}s<i style="width:${Math.min(100, e.t / (e.dur || 1) * 100)}%"></i></span>`; });
+    if (R.overcharge > 0) chips.push(`<span class="fxc good">${pickIc('overcharge', 22)}Overcharge ×${R.overcharge}</span>`);
+    if (R.jinx > 0) chips.push(`<span class="fxc bad">${pickIc('jinx', 22)}Jinx ×${R.jinx}</span>`);
+    if (R.challenge) { const ch = IB.Challenges.byId[R.challenge]; chips.unshift(`<span class="fxc" data-tt="ch:${ch.id}">${disc(ch.icon, 'var(--warn)', 22)}${esc(ch.name)}</span>`); }
+    set('chips', chips.join(''), 'innerHTML');
+  }
+  let toastT = 0;
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+  function banner(title, text, ms = 1400) { $('bnTitle').textContent = title; $('bnText').textContent = text || ''; $('banner').hidden = false; clearTimeout(banner.t); banner.t = setTimeout(() => { $('banner').hidden = true; }, ms); }
+  return { init, showOverlay, showFull, closeFull, hud, toast, banner, esc, srcName, icon, svg, tipHTML, TIPS, HELP, curOv: () => curOv, setBack: k => { ovBack = k; } };
+})();
