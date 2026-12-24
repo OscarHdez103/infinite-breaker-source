@@ -391,6 +391,9 @@ t('brick health text shows decimals below 10 so every hit visibly lowers it', ()
 t('glossary: every term links, and texts with terms stay valid HTML', () => {
   const g = IB.Cards.gloss('Direct hits strip armor; ghost balls and shards. Perfect rebounds add heat.');
   for (const k of ['direct hit', 'armor', 'ghost ball', 'shard', 'perfect', 'heat']) ok(g.includes(`g:${k}"`), 'missing ' + k);
+  const g2 = IB.Cards.gloss('Energized and empowered hits; absorption; drafts; releases a ring; criticals; a partner.');
+  for (const k of ['energize', 'empower', 'absorption', 'draft', 'release', 'ring', 'critical', 'partner']) ok(g2.includes(`g:${k}"`), 'missing ' + k);
+  for (const m of g2.matchAll(/g:([^"]+)"/g)) ok(IB.Cards.GLOSS[m[1]], 'alias without entry ' + m[1]);
   ok((g.match(/<span/g) || []).length === (g.match(/<\/span>/g) || []).length, 'unbalanced');
   for (const k in IB.Cards.GLOSS) ok(IB.Cards.GLOSS[k][1].length < 200, 'long gloss ' + k);
 });

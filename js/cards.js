@@ -237,13 +237,75 @@ IB.Cards = (() => {
     'pressure': ['Pressure', 'Optional difficulty tiers chosen in the menu: tougher bricks for many more points. Reach level 15 to unlock the next one.'],
     'tremor': ['Tremor', 'A shock along a brick row that damages each brick in it.'],
   };
-  const GL_KEYS = Object.keys(GLOSS).sort((a, b) => b.length - a.length);
-  const GL_RE = new RegExp('\\b(' + GL_KEYS.map(k => k.replace(/ /g, '[ -]')).join('|') + ')(s|es|ed|ing)?\\b', 'i');
+  Object.assign(GLOSS, {
+    'empower': ['Empowered', 'A temporary boost: the next hit(s) of that ball deal extra damage (shown on the card). It is used up when the ball hits a brick.'],
+    'energize': ['Energized', 'Same as empowered: a dash rebound charges the ball so its next brick hit(s) deal more and can pierce.'],
+    'absorption': ['Absorption', 'Plating on your paddle. Each charge blocks one enemy shot completely, then recharges over time.'],
+    'draft': ['Draft', 'The upgrade choice after a level: pick one card. Rerolling shows new cards; banishing removes a card from the run.'],
+    'reroll': ['Reroll', 'Replace all cards in the current draft with new ones. Limited per run.'],
+    'banish': ['Banish', 'Remove a card from the current run so it is never offered again.'],
+    'ring': ['Ring', 'A circle of force that expands from a point and damages every brick it passes (each brick once).'],
+    'shockwave': ['Shockwave', 'An expanding ring that damages every brick it passes once.'],
+    'release': ['Release', 'Stored damage or charge is let out all at once as a hit or explosion.'],
+    'critical': ['Critical hit', 'A random chance for ×2 damage (Workshop and upgrades raise both).'],
+    'partner': ['Partner', 'An upgrade linked to another in a synergy. Owning partners gives each of them +10% damage (max +50%).'],
+    'main ball': ['Main ball', 'Your original ball (the white one). Extra balls are tinted and usually weaker.'],
+    'power': ['Power', 'A ball’s damage per hit, before bonuses. Extra balls usually have a % of the main ball’s power.'],
+    'bolt': ['Bolt', 'A small fast projectile fired by turrets, sentries and upgrades; it hits one brick.'],
+    'projectile': ['Projectile', 'Anything that flies and hits bricks: shards, bolts, missiles, shells, echoes.'],
+    'missile': ['Missile', 'A homing projectile that explodes on impact.'],
+    'homing': ['Homing', 'Curves toward the nearest brick on its own.'],
+    'shock': ['Shock', 'Electric damage (chain lightning, arcs, storms). Builds charge on bricks with Capacitor Network.'],
+    'arc': ['Arc', 'A lightning jump from one brick to a nearby one.'],
+    'chain': ['Chain', 'An effect that jumps from brick to brick, weaker each jump.'],
+    'neighbour': ['Neighbours', 'Bricks touching or very close to the one being hit.'],
+    'stack': ['Stacks', 'Copies of the same effect on a brick or ball; each stack adds more.'],
+    'blast': ['Blast / explosion', 'Damage to every brick within the listed radius around a point.'],
+    'radius': ['Radius', 'How far an area effect reaches, in arena pixels (the arena is 1280 wide).'],
+    'pierce': ['Pierce', 'Passes through a brick instead of bouncing off it.'],
+    'cooldown': ['Cooldown', 'Real seconds before something can trigger or be used again.'],
+    'real second': ['Real seconds', 'Clock time; not sped up by game speed.'],
+    'game-second': ['Game seconds', 'Time that runs faster as game speed rises (×2 speed = 2 game seconds per real second).'],
+    'streak': ['Streak', 'A run of levels in a row without losing a life.'],
+    'dash': ['Dash', 'Press Shift (or LB/RB) to burst the paddle sideways. With Dash Impact, a rebound during a dash energizes the ball.'],
+    'edge': ['Paddle edge', 'The outermost tips of the paddle; rebounds there go sharply sideways.'],
+    'turret': ['Turret', 'A gun mounted on your paddle or walls that fires bolts on its own.'],
+    'pulse': ['Pulse', 'A one-off burst of damage to several bricks at once.'],
+    'enemy': ['Enemies', 'Moving machines among the bricks that shoot or interfere; they count as bricks for damage.'],
+    'hostile': ['Hostile shots', 'Enemy and cannon shells aimed at your paddle; a hit stuns it briefly.'],
+    'elite': ['Elite', 'A tougher route level: +80% brick health, more armor, 2.5× points and +1 draft choice.'],
+    'boss': ['Boss', 'A multi-part machine every 10th level; destroy its core. Pays a relic and an extra draft.'],
+    'serve': ['Serve', 'The start of a level or life: the ball waits until you drop it with Space, a click or a tap.'],
+    'crystal': ['Crystal', 'A shiny facet on a brick (from Prism): projectiles passing through it split into copies.'],
+    'status': ['Status', 'A lasting effect on a brick: heat, chill, poison, corrosion, cracks, mark, charges, infection.'],
+    'storey': ['Storey', 'A row of bricks above another; Collapse damage falls through them one storey at a time.'],
+    'discharge': ['Discharge', 'A capacitor letting all its charge out as a lightning burst.'],
+    'capacity': ['Capacity', 'The most you can hold (e.g. energy capacity = the top of the energy bar).'],
+    'family': ['Upgrade family', 'One upgrade line (e.g. Chain Conduction). Picking it again ranks it up.'],
+    'curse': ['Curse', 'A run-long drawback taken in exchange for something; each one also adds points.'],
+    'route': ['Route', 'The path chosen between levels: battle, elite, event, merchant, recovery, vault, treasure or boss.'],
+    'fragment': ['Fragments', 'Reconstruction pieces: collect enough to rebuild a life.'],
+    'escalation': ['Escalation', 'How fast game speed rises during a level.'],
+    'overflow': ['Overflow', 'Energy or damage beyond the maximum, which some upgrades turn into something useful.'],
+    'satellite': ['Orbs (satellites)', 'Small balls that circle your ball and damage bricks they touch.'],
+    'tether': ['Tether', 'A beam between two of your balls; bricks it crosses take damage every second.'],
+    'momentum': ['Momentum', 'Stored movement energy from your paddle or ball that a later hit spends for damage.'],
+    'telegraph': ['Telegraphed', 'Shown in advance (a red marker) before it fires, so you can dodge.'],
+    'densest': ['Densest group', 'The spot with the most bricks packed together.'],
+    'formation': ['Formation', 'The layout of bricks in a level.'],
+    'phase': ['Phasing', 'Passing through bricks without bouncing, while still damaging them.'],
+  });
+  const ALIAS = { releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
+    neighbor: 'neighbour', neighbors: 'neighbour', neighbours: 'neighbour', absorbed: 'absorb', absorbs: 'absorb', absorbing: 'absorb', drafts: 'draft', rings: 'ring',
+    'game-seconds': 'game-second', 'game seconds': 'game-second', 'game-s': 'game-second', 'real seconds': 'real second', satellites: 'satellite', storeys: 'storey', escalates: 'escalation',
+    telegraphed: 'telegraph', formations: 'formation', phased: 'phase', phasing: 'phase', fragments: 'fragment', statuses: 'status', bolts: 'bolt', projectiles: 'projectile', missiles: 'missile', enemies: 'enemy' };
+  const GL_KEYS = Object.keys(GLOSS).concat(Object.keys(ALIAS)).sort((a, b) => b.length - a.length);
+  const GL_RE = new RegExp('\\b(' + GL_KEYS.map(k => k.replace(/ /g, '[ -]')).join('|') + ')(s|es|ed|d|ing)?\\b', 'i');
   /** Wraps glossary terms in already-escaped text so they can be hovered. Each term is linked once per text. */
   function gloss(html) {
     const seen = new Set(); let out = '', rest = html, guard = 0;
     while (rest && guard++ < 30) { const m = rest.match(GL_RE); if (!m) break;
-      const key = GL_KEYS.find(k => new RegExp('^' + k.replace(/ /g, '[ -]') + '$', 'i').test(m[1]));
+      let key = GL_KEYS.find(k => new RegExp('^' + k.replace(/ /g, '[ -]') + '$', 'i').test(m[1])); if (key && ALIAS[key.toLowerCase()]) key = ALIAS[key.toLowerCase()];
       out += rest.slice(0, m.index); if (key && !seen.has(key)) { seen.add(key); out += `<span class="term" data-tt="g:${key}">${m[0]}</span>`; } else out += m[0]; rest = rest.slice(m.index + m[0].length); }
     return out + rest;
   }

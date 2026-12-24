@@ -46,8 +46,9 @@ IB.UI = (() => {
     const k = e.target.dataset.set; if (!k) return;
     const s = G.save.settings; s[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; G.applySettings(); G.persist();
   }
-  let touchTT = 0, lastPtr = 'mouse';
-  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; }, true);
+  let touchTT = 0, lastPtr = 'mouse', ovShownAt = 0, pickDown = null;
+  // a card is picked only when the press both starts and ends on it (dragging or sliding off cancels)
+  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; pickDown = e.target.closest ? e.target.closest('[data-act=pick],[data-act=starter]') : null; }, true);
   function onAct(e) {
     if (lastPtr !== 'mouse' && e.target.closest && e.target.closest('.term')) { e.preventDefault(); e.stopPropagation(); showTT(e.target.closest('.term')); return; }   // a term inside a card explains itself instead of picking the card
     const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
@@ -83,8 +84,9 @@ IB.UI = (() => {
       case 'abandon': if (el.dataset.sure) G.abandon(); else { el.dataset.sure = 1; el.textContent = 'Click again to end the run (points are kept)'; } break;
       case 'build': ovBack = curOv; showOverlay('build'); break;
       case 'back': showOverlay(ovBack && ovBack !== 'build' ? ovBack : 'pause'); break;
-      case 'pick': if (banishMode) { banishMode = false; if (IB.Flow.banish(R, i)) G.saveRun(); showOverlay('draft'); } else G.pickCard(i); break;
-      case 'starter': G.pickStarter(i); break;
+      case 'cardInfo': { if (cardOpen.has(id)) cardOpen.delete(id); else cardOpen.add(id); const top = $('ov').scrollTop; showOverlay(curOv); $('ov').scrollTop = top; break; }
+      case 'pick': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; if (banishMode) { banishMode = false; if (IB.Flow.banish(R, i)) G.saveRun(); showOverlay('draft'); } else G.pickCard(i); break;
+      case 'starter': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; G.pickStarter(i); break;
       case 'reroll': if (IB.Flow.reroll(R)) { G.saveRun(); showOverlay('draft'); } break;
       case 'banish': banishMode = !banishMode; showOverlay('draft'); break;
       case 'reserve': e.stopPropagation(); if (IB.Flow.reserve(R, i)) { G.saveRun(); showOverlay('draft'); } break;
@@ -227,7 +229,7 @@ IB.UI = (() => {
     const b = CD.famStats(id, to); if (!b.length) return '';
     const a = r && r !== to ? CD.famStats(id, r) : null;
     return `<div class="sts">${b.map(([k, v], i) => { const o = a && a[i] ? String(a[i][1]) : null, ch = o != null && o !== String(v);
-      return `<div class="st"><span>${esc(k)}</span><b class="${ch ? 'up' : ''}">${ch ? `<s>${esc(o)} → </s>` : ''}${esc(v)}</b></div>`; }).join('')}</div>`;
+      return `<div class="st"><span>${gl(k)}</span><b class="${ch ? 'up' : ''}">${ch ? `<s>${esc(o)} → </s>` : ''}${esc(v)}</b></div>`; }).join('')}</div>`;
   }
   function buildStrip(R, sz = 30) {
     const own = Object.entries(R.upg).sort((a, b) => b[1] - a[1]);
@@ -240,6 +242,7 @@ IB.UI = (() => {
   function showOverlay(kind, data) {
     const ov = $('ov'), p = $('ovPanel'); hideTT();
     if (!kind) { ov.hidden = true; p.innerHTML = ''; curOv = null; return; }
+    if (kind !== curOv) { ovShownAt = performance.now(); cardOpen.clear(); }
     curOv = kind; ov.hidden = false; ov.classList.toggle('inspect', kind === 'inspect'); p.innerHTML = SCREENS[kind](data); ov.scrollTop = 0;
     const act = navigator.userActivation; if (!act || act.hasBeenActive) { const f = p.querySelector('.primary, .card, button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
@@ -388,7 +391,7 @@ IB.UI = (() => {
     const head = starter ? `<h2>Choose a starting upgrade</h2>`
       : `<div class="row sb"><h2>${R.levelInfo && R.levelInfo.kind === 'boss' ? 'Boss down! ' : ''}Choose an upgrade${R.draftsLeft > 1 ? ` (${R.draftsLeft} picks)` : ''}</h2>${c ? `<span class="lead" style="margin:0">Level ${R.level} in ${c.time.toFixed(0)}s${c.bonus ? ` · fast bonus +${fmt(c.bonus)}` : ''}</span>` : ''}</div>
          ${banishMode ? '<p class="warnline">Banish: click a card to remove it from this run.</p>' : ''}`;
-    return head + `<div class="cards">${cards.map((cd, i) => card(R, cd, i, starter)).join('')}</div>
+    return head + `<div class="cards">${cards.map((cd, i) => cardWrap(R, cd, i, starter)).join('')}</div>
       <div class="row sb">${miniBuild(R) || '<span></span>'}${starter ? '' : `<div class="row">
         <button data-act="reroll" ${R.rerolls > 0 ? '' : 'disabled'}>${svg('dice', 18)} Reroll (${R.rerolls})</button>
         <button data-act="banish" ${R.banishes > 0 ? '' : 'disabled'}>${svg('banish', 18)} ${banishMode ? 'Cancel' : `Banish (${R.banishes})`}</button>
@@ -406,13 +409,22 @@ IB.UI = (() => {
       <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
       ${stats(u.id, info.rank, info.to)}
-      <details class="more2" onclick="event.stopPropagation()"><summary>Exact effect</summary><p>${gl(u.desc(Math.max(1, info.to)))}</p></details>
       ${next ? `<span class="ms">☆ Rank ${next[0]}: ${gl(next[1])}</span>` : ''}
       ${works.length ? `<div class="works">Synergy with your ${works.slice(0, 6).map(k => `<span data-tt="syn:${[u.id, k].join('+')}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
         : u.syn.length ? `<div class="works" style="opacity:.7">Pairs with ${u.syn.slice(0, 5).map(k => `<span data-tt="u:${k}">${famIc(k, 22)}</span>`).join('')}</div>` : ''}
       ${evo.length ? `<div class="works">Evolves with ${evo.slice(0, 3).map(e => { const o = e.needs.find(k => k !== u.id); return `<span data-tt="e:${e.id}">${famIc(o, 24, R.upg[o] || 0)}</span>`; }).join('')}</div>` : ''}
-      ${!starter && R.M.reserve && !R.reserved && !c.reserved ? `<button class="small" data-act="reserve" data-i="${i}" style="align-self:flex-start">Reserve for later</button>` : ''}
     </div>`;
+  }
+  /** A card plus its info bar. "Exact effect" and "Reserve" sit outside the clickable card so they can never pick it by accident. */
+  const cardOpen = new Set();
+  function cardWrap(R, c, i, starter) {
+    const open = cardOpen.has(c.kind + ':' + c.id), info = U.cardInfo(R, c);
+    const exact = c.kind === 'evo' ? gl(U.evoById[c.id].text) + ' ' + U.evoById[c.id].needs.map(k => `<br><b>${esc(U.byId[k].name)}:</b> ${gl(U.byId[k].desc(R.upg[k] || 1))}`).join('')
+      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('');
+    return `<div class="cardw">${card(R, c, i, starter)}
+      <div class="cardbar"><button class="small" data-act="cardInfo" data-id="${c.kind}:${c.id}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ Exact effect'}</button>
+        ${!starter && R.M.reserve && !R.reserved && !c.reserved && c.kind !== 'evo' ? `<button class="small" data-act="reserve" data-i="${i}">Reserve for later</button>` : ''}</div>
+      ${open ? `<div class="cardx">${exact}</div>` : ''}</div>`;
   }
   /* ---------------- full screens ---------------- */
   function showFull(kind, keepScroll) {
