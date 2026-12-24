@@ -377,6 +377,14 @@ t('cheats: locked behind the passphrase hash', () => {
   ok(IB.Cheats.sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'sha256');
   ok(!/brick-wizard/.test(require('fs').readFileSync(__dirname + '/../js/cheats.js', 'utf8')), 'passphrase must not be in the source');
 });
+t('leaving cheat mode resets progress; a cheated save can never exist without cheat mode', () => {
+  const s = freshSave(); ok(IB.Cheats.tryUnlock(s, 'brick-wizard-2026'), 'unlock'); IB.Cheats.mark(s); s.points = 1e9; s.ranks.imp_dmg = 50; s.stats.bestLevel = 80; s.settings.palette = 'dusk'; s.mastery.chain = 99;
+  const exported = IB.Save.exportStr(s);
+  const r = IB.Save.cheatReset(s); ok(!IB.Cheats.unlocked(r) && !r.cheated && r.points === 0 && !Object.keys(r.ranks).length && !r.stats.bestLevel && !Object.keys(r.mastery).length, 'progress kept after reset');
+  ok(r.settings.palette === 'dusk', 'settings should be kept');
+  const imp = IB.Save.importStr(exported); ok(imp.cheated && IB.Cheats.unlocked(imp), 'imported cheated save must come back in cheat mode');
+  const clean = freshSave(); clean.dev = 'forged'; ok(!IB.Cheats.unlocked(IB.Save.normalize(clean)), 'forged unlock');
+});
 t('brick health text shows decimals below 10 so every hit visibly lowers it', () => {
   ok(IB.U.fmtS(1) === '1' && IB.U.fmtS(.95) === '1' && IB.U.fmtS(.6) === '0.6' && IB.U.fmtS(9.95) === '10' && IB.U.fmtS(12.2) === '13', [IB.U.fmtS(.95), IB.U.fmtS(9.95)].join());
 });

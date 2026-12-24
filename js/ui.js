@@ -68,6 +68,8 @@ IB.UI = (() => {
       case 'inspect': ovBack = curOv; showOverlay('inspect'); break;
       case 'devUnlock': { const v = ($('devPass') || {}).value || ''; if (IB.Cheats.tryUnlock(G.save, v)) { G.persist(); toast('Developer menu unlocked. Press ` (backquote) anywhere, or use the Cheats button.'); showFull('settings', true); } else toast('Wrong passphrase.'); break; }
       case 'cheats': showFull('cheats'); break;
+      case 'cheatReset': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Sure? This turns cheats off AND deletes all progress (settings are kept). Click again.'; return; }
+        const s = IB.Save.cheatReset(G.save); G.replaceSave(s); G.toMenu(); closeFull(); toast('Cheat mode off. Progress reset — a clean, cheat-free save on this device.'); break; }
       case 'cheat': cheat(el.dataset.c, el.dataset.v); break;
       case 'startChallenge': G.newRun(1, id); break;
       case 'menu': G.toMenu(); break;
@@ -571,6 +573,8 @@ IB.UI = (() => {
         <div class="row"><input id="chPts" type="number" min="0" value="${Math.floor(s.points)}" style="width:160px">${b('setpoints', 'Set points')}</div>
         <div class="row"><select id="chNode">${opt(M.nodes.map(n => [n.id, `${M.BRANCHES.find(x => x.id === n.branch)?.name || n.branch}: ${n.name}`]))}</select><input id="chNodeR" type="number" min="0" value="10" style="width:90px">${b('node', 'Set node rank')}</div>
         <div class="row">${b('keystones', 'Unlock all keystones')}${b('abilities', 'Unlock all abilities')}${b('codex', 'Reveal the whole Codex')}${b('pressure', 'Unlock all Pressure tiers')}</div>
+        <h3>Leave cheat mode</h3><p class="lead">Turns the cheat menu off on this device and resets all progress to a fresh, cheat-free save (your settings stay). You can unlock cheats again later with the passphrase.</p>
+        <div><button class="danger" data-act="cheatReset">Turn off cheats & reset save</button></div>
         <p class="lead">Open this menu with <kbd>\`</kbd>, the 🛠 button in the top bar, or the Cheats button in the menu / pause screen. On another device, unlock by opening the game with <code>?dev=YOUR-PASSPHRASE</code> at the end of the address.</p></section></div>`;
     },
     challenges() {
@@ -640,7 +644,7 @@ IB.UI = (() => {
         <div><button data-act="export">Export save code</button></div><textarea id="exp" readonly aria-label="Exported save code" placeholder="Your save code appears here."></textarea>
         <textarea id="imp" aria-label="Save code to import" placeholder="Paste a save code here to import it."></textarea><div><button data-act="import">Import save code</button></div>
         <div><button class="danger" data-act="wipe">Delete all progress</button></div>
-        <h3>Developer</h3>${IB.Cheats.unlocked(G.save) ? `<p class="lead">Developer menu unlocked on this device. Open it with <kbd>\`</kbd> or the button.</p><div><button data-act="cheats">Open cheat menu</button></div>` : `<label>Passphrase<input id="devPass" type="password" autocomplete="off" style="min-height:36px;background:var(--bg);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:0 8px"></label><div><button data-act="devUnlock">Unlock developer menu</button></div>`}
+        <h3>Developer</h3>${IB.Cheats.unlocked(G.save) ? `<p class="lead">Developer menu unlocked on this device. Open it with <kbd>\`</kbd> or the button.</p><div class="row"><button data-act="cheats">Open cheat menu</button><button class="danger" data-act="cheatReset">Turn off cheats & reset save</button></div>` : `<label>Passphrase<input id="devPass" type="password" autocomplete="off" style="min-height:36px;background:var(--bg);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:0 8px"></label><div><button data-act="devUnlock">Unlock developer menu</button></div>`}
         ${G.save.cheated ? '<p class="warnline">Cheats have been used on this save.</p>' : ''}</section></div>`;
     },
   };

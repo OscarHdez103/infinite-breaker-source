@@ -117,6 +117,7 @@ IB.Save = (() => {
     const s = Object.assign(f, o);
     s.v = VERSION; s.points = Number.isFinite(+s.points) ? Math.max(0, +s.points) : 0;
     s.ranks = s.ranks && typeof s.ranks === 'object' ? s.ranks : {};
+    if (s.cheated && IB.Cheats) s.dev = IB.Cheats.HASH;   // a save that used cheats always stays in cheat mode (e.g. when imported elsewhere)
     for (const k of Object.keys(s.ranks)) { const n = IB.Meta.byId[k]; const r = Math.floor(+s.ranks[k] || 0); if (!n || r <= 0) delete s.ranks[k]; else s.ranks[k] = Math.min(r, n.max); }
     s.stats = Object.assign(fresh().stats, s.stats || {}); s.settings = Object.assign(fresh().settings, s.settings || {}); s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {}; s.challenges = s.challenges && typeof s.challenges === 'object' ? s.challenges : {}; s.mastery = s.mastery && typeof s.mastery === 'object' ? s.mastery : {}; s.pressureBest = +s.pressureBest || 0;
     s.discovered = s.discovered || {}; s.loadout = Array.isArray(s.loadout) ? s.loadout : [];
@@ -139,7 +140,9 @@ IB.Save = (() => {
     if (!o || typeof o.ranks !== 'object') throw new Error('The save code has no progression data.');
     return normalize(o);
   }
-  function wipe() { mem = null; try { localStorage.removeItem(KEY); } catch (e) {} return fresh(); }
+  function wipe() { mem = null; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-backup'); } catch (e) {} return fresh(); }
+  /** Leave cheat mode: progress is reset too (so no cheated save survives without cheats); only preferences are kept. */
+  function cheatReset(old) { const s = wipe(); if (old && old.settings) s.settings = Object.assign(s.settings, old.settings); if (old && old.tips) s.tips = old.tips; return s; }
   /* ---------- run snapshots (resume) ---------- */
   const BKEYS = ['hp', 'alive', 'armor', 'bounty', 'weak', 'weakMult', 'scrapVal'];
   function snapshot(R) {
@@ -183,5 +186,5 @@ IB.Save = (() => {
     else { R.phase = 'level'; R.level = snap.level - 1; IB.Sim.startLevel(R, snap.level, 'battle'); }
     return R;
   }
-  return { VERSION, KEY, fresh, normalize, load, persist, exportStr, importStr, wipe, snapshot, restore, get storageOk() { return storageOk; } };
+  return { VERSION, KEY, fresh, normalize, load, persist, exportStr, importStr, wipe, cheatReset, snapshot, restore, get storageOk() { return storageOk; } };
 })();
