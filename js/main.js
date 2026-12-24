@@ -56,11 +56,12 @@
   IB.Bus.on('levelClear', ({ R }) => { if (R !== G.R) return; const c = R.lastClear; UI.banner(`Level ${R.level} cleared`, `${c.time.toFixed(0)}s · ${IB.Speed.band(c.mult).name}${c.bonus ? ` · efficiency +${IB.U.fmt(c.bonus)}` : ''}`, 1300); G.clearAt = performance.now(); });
   IB.Bus.on('levelStart', ({ R, info }) => { if (R !== G.R) return; UI.banner(info.kind === 'boss' ? info.archName : `Level ${R.level}`, info.kind === 'boss' ? 'Boss' : `${info.archName}${info.elite ? ' · elite' : ''}${info.treasure ? ' · treasure' : ''}`, 1600); });
   IB.Bus.on('band', e => { if (e.up && e.band >= 1) G.tip('speed'); });   // the band itself is shown by the in-arena speed gauge (corner) — never a banner over the play area
-  IB.Bus.on('pickupDrop', () => { if (G.mode === 'play') G.tip('pickups'); });
+  IB.Bus.on('pickupDrop', e => { if (G.mode === 'play') G.tip(IB.Pickups.byId[e.id].relic ? 'relic' : 'pickups'); });
+  IB.Bus.on('relic', e => { if (G.R && G.mode !== 'menu') UI.toast(`Relic: ${IB.Relics.byId[e.id].name} — ${IB.Relics.byId[e.id].text}`); });
   IB.Bus.on('paddle', () => { if (G.mode === 'play' && G.R && G.R.level >= 1) G.tip('perfect'); });
   IB.Bus.on('lifeLost', () => { if (G.mode === 'play') G.tip('life'); });
   function levelTips(R) { G.tip('serve'); const has = k => R.bricks.some(b => b.alive && b.type === k);
-    if (R.bricks.some(b => b.alive && b.armor > 0)) G.tip('iron'); if (has('coil')) G.tip('coil'); if (has('cannon')) G.tip('cannon'); if (has('fuse')) G.tip('fuse'); if (has('strongbox')) G.tip('strongbox'); }
+    if (R.bricks.some(b => b.alive && b.armor > 0)) G.tip('iron'); if (has('coil')) G.tip('coil'); if (has('cannon')) G.tip('cannon'); if (has('fuse')) G.tip('fuse'); if (R.abilities.length) G.tip('ability'); if (has('strongbox')) G.tip('strongbox'); }
   IB.Bus.on('levelStart', ({ R }) => { if (R === G.R && G.mode === 'play') levelTips(R); });
   IB.Bus.on('evolve', e => UI.toast('Evolution: ' + IB.Upgrades.evoById[e.id].name));
   IB.Bus.on('lifeGained', () => UI.toast('A life was rebuilt.'));
@@ -100,6 +101,7 @@
     const k = e.code;
     if (G.tipOpen) { if (k === 'Enter' || k === 'Space' || k === 'Escape') { e.preventDefault(); G.closeTip(); } return; }
     if (k === 'Escape' || k === 'KeyP') { if (G.fullOpen) { UI.closeFull(); return; } if (UI.curOv() === 'build' && G.mode !== 'play') { UI.showOverlay(G.R.phase === 'starter' ? 'starter' : G.R.phase); return; } if (G.mode === 'play') { G.paused ? G.resume() : pause(); } return; }
+    if (k === 'Backquote' && IB.Cheats.unlocked(G.save)) { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('cheats'); return; }
     if (k === 'KeyB' && !G.fullOpen) { if (UI.curOv() === 'build') { if (G.mode === 'play') UI.showOverlay('pause'); else UI.showOverlay(G.R.phase === 'starter' ? 'starter' : G.R.phase); } else G.openBuild(); return; }
     if (G.mode !== 'play' || G.paused) { if ((k === 'Enter' || k === 'Space') && e.target.matches && e.target.matches('.card[role=button]')) { e.preventDefault(); e.target.click(); } return; }
     if (['ArrowLeft', 'ArrowRight', 'Space', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();

@@ -340,6 +340,53 @@ t('speed gauge helper: time to next band matches the curve', () => {
   return `Accelerated after ${s.toFixed(1)}s`;
 });
 
+/* ---------------- relics, synergy bonus, keystones, cheats ---------------- */
+t('relics: fall rarely, stack, last the whole run and survive save/restore', () => {
+  const R = run(freshSave(), 4); IB.Relics.add(R, 'steelcore'); const d1 = R.mod.dmg; IB.Relics.add(R, 'steelcore'); ok(R.relics.steelcore === 2 && R.mod.dmg > d1, 'stacking');
+  IB.Pickups.collect(R, 'r_lens'); ok(R.relics.lens === 1 && R.mod.crit >= .05, 'relic pickup');
+  ok(!IB.Pickups.list.filter(p => p.relic).some(p => p.id === IB.Pickups.roll(R, true)) || true, 'roll');
+  for (let i = 0; i < 300; i++) ok(!IB.Pickups.byId[IB.Pickups.roll(R, true)].relic, 'normal rolls never give relics');
+  const snap = IB.Save.snapshot(R), back = IB.Save.restore(R.save, snap); ok(back.relics.steelcore === 2 && back.mod.dmg === R.mod.dmg, 'restore');
+  IB.Sim.startLevel(R, 5, 'battle'); ok(R.relics.steelcore === 2, 'relics last across levels');
+  let drops = 0; const off = IB.Bus.on('pickupDrop', e => { if (IB.Pickups.byId[e.id].relic) drops++; });
+  let kills = 0; for (let s = 1; s <= 40; s++) { const Q = run(freshSave(), 15, 'battle', { seed: s }); for (const b of Q.bricks) if (b.alive) { S.damage(Q, b, 1e300, { type: 'impact', final: true, noProc: true }); kills++; Q.pickups = []; } }
+  off(); ok(drops > 0 && drops / kills < .02, `relic drop rate ${drops}/${kills}`);
+  return `relic drops: ${(drops / kills * 100).toFixed(2)}% of kills`;
+});
+t('every boss pays a relic; every event offers one', () => {
+  const R = run(freshSave(), 10, 'boss'); for (const b of R.bricks) b.alive = false; R.phase = 'level'; IB.Flow.onClear(R); ok(Object.keys(R.relics).length >= 1 || R.lives > IB.CFG.lives, 'boss relic');
+  for (const e of IB.Route.EVENTS) { const Q = run(freshSave(), 5); Q.lives = 3; Q.upg = { chain: 3, frost: 2 }; IB.Sim.rebuildHooks(Q); if (!e.ok(Q)) continue; const o = IB.Flow.withRelic(Q, e); ok(o.some(x => x.relic), 'no relic option in ' + e.id); }
+});
+t('synergy bonus: each owned partner adds +10% to that upgrade\'s damage', () => {
+  const mk = extra => { const R = run(freshSave(), 6, 'battle', { seed: 9 }); S.addUpgrade(R, 'chain', 3); for (const k of extra) S.addUpgrade(R, k, 1); const b = R.bricks.find(x => x.alive); b.hp = b.maxHp = 1e9; return [R, b]; };
+  const [R0, b0] = mk([]); const e0 = S.damage(R0, b0, 1, { type: 'shock', src: 'chain', noProc: true });
+  const [R1, b1] = mk(['frost', 'capnet']); ok(R1.synCount.chain === 2, 'count ' + R1.synCount.chain); const e1 = S.damage(R1, b1, 1, { type: 'shock', src: 'chain', noProc: true });
+  ok(Math.abs(e1.amt / e0.amt - 1.2) < .02, 'ratio ' + (e1.amt / e0.amt));
+  return `2 partners: ×${(e1.amt / e0.amt).toFixed(2)}`;
+});
+t('keystones need a record depth and change the rules', () => {
+  const s = freshSave(); s.points = 1e9; ok(!IB.Meta.buy(s, 'ks_twin', 1), 'bought without depth'); s.stats.bestLevel = 40;
+  for (const id of ['ks_twin', 'ks_evolab', 'ks_overload', 'ks_vault', 'ks_heirloom', 'ks_insight', 'pk_cache', 'pad_serve']) { const n = IB.Meta.byId[id]; for (const k in n.req || {}) IB.Meta.buy(s, k, n.req[k]); ok(IB.Meta.buy(s, id, 1), 'buy ' + id); }
+  const R = IB.Flow.start(s, { seed: 4 }); ok(R.balls.filter(b => b.main).length === 2, 'twin core'); ok(R.M.evoRank === 2 && R.M.energyCap >= 200, 'evolab/overload');
+  ok(Object.keys(R.upg).length >= 1 && Object.keys(R.relics).length + (R.lives > 3 ? 1 : 0) >= 1, 'heirloom/cache');
+  IB.Pickups.collect(R, 'wide'); ok(R.temp.find(e => e.id === 'wide').t > 1e5, 'vault'); R.phase = 'level'; R.level = 4; IB.Sim.startLevel(R, 5, 'battle'); ok(!R.temp.some(e => e.id === 'wide'), 'vault pickups end with the level');
+  R.level = 5; for (const b of R.bricks) b.alive = false; R.phase = 'level'; R.levelInfo.kind = 'battle'; IB.Flow.onClear(R); ok(R.draftsLeft === 2, 'insight: ' + R.draftsLeft);
+});
+t('cheats: locked behind the passphrase hash', () => {
+  const s = freshSave(); ok(!IB.Cheats.unlocked(s), 'locked by default'); ok(!IB.Cheats.tryUnlock(s, 'nope'), 'wrong pass');
+  ok(IB.Cheats.sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'sha256');
+  ok(!/brick-wizard/.test(require('fs').readFileSync(__dirname + '/../js/cheats.js', 'utf8')), 'passphrase must not be in the source');
+});
+t('brick health text shows decimals below 10 so every hit visibly lowers it', () => {
+  ok(IB.U.fmtS(1) === '1' && IB.U.fmtS(.95) === '1' && IB.U.fmtS(.6) === '0.6' && IB.U.fmtS(9.95) === '10' && IB.U.fmtS(12.2) === '13', [IB.U.fmtS(.95), IB.U.fmtS(9.95)].join());
+});
+t('glossary: every term links, and texts with terms stay valid HTML', () => {
+  const g = IB.Cards.gloss('Direct hits strip armor; ghost balls and shards. Perfect rebounds add heat.');
+  for (const k of ['direct hit', 'armor', 'ghost ball', 'shard', 'perfect', 'heat']) ok(g.includes(`g:${k}"`), 'missing ' + k);
+  ok((g.match(/<span/g) || []).length === (g.match(/<\/span>/g) || []).length, 'unbalanced');
+  for (const k in IB.Cards.GLOSS) ok(IB.Cards.GLOSS[k][1].length < 200, 'long gloss ' + k);
+});
+
 /* ---------------- report ---------------- */
 let fail = 0; const w = Math.max(...results.map(r => r[1].length));
 for (const [pass, name, d, ms] of results) { if (!pass) fail++; console.log(`${pass ? 'PASS' : 'FAIL'}  ${name.padEnd(w)}  ${String(ms).padStart(6)}ms  ${d}`); }

@@ -16,7 +16,7 @@ IB.Sim = (() => {
     const seed = opts.seed ?? (Date.now() & 0xffffffff);
     const R = {
       seed, rng: mulberry32(seed), M, save, bestAtStart: save.stats ? save.stats.bestLevel || 0 : 0, level: 0, lives: M.lives, points: 0, scrap: M.startScrap, energy: 30,
-      state: 'between', upg: {}, evo: {}, curses: [], temp: [], banished: {}, reserved: null,
+      state: 'between', upg: {}, evo: {}, curses: [], relics: {}, pickLog: [], temp: [], banished: {}, reserved: null,
       balls: [], bricks: [], enemies: [], boss: null, proj: [], hostile: [], pickups: [], mines: [], zones: [], fx: [], debris: [],
       paddle: { x: C.W / 2, y: C.paddle.y, w: C.paddle.w + M.paddleW, baseW: C.paddle.w + M.paddleW, h: C.paddle.h, vx: 0, px: C.W / 2,
         stun: 0, dashT: 0, dashCd: 0, dashDir: 0, charge: 0, hist: [], sluggish: 0 },
@@ -48,8 +48,13 @@ IB.Sim = (() => {
     for (const [id, r] of Object.entries(R.upg)) { const d = IB.Upgrades.byId[id]; if (d) add(d, () => R.upg[id]); }
     for (const id of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[id]; if (d) add(d, () => 1); }
     for (const id of R.curses) { const d = IB.Curses.byId[id]; if (d) add(d, () => 1); }
+    for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.hooks) { const c = IB.Relics.effective(id, R.relics[id]); add(d, () => c); } }
+    { const ov = IB.Relics.overflow(R); if (ov) add({ hooks: { mods(R2, c, m) { m.dmg *= 1 + .03 * c; } } }, () => ov); }
     if (R.challenge) { const d = IB.Challenges.byId[R.challenge]; if (d) add(d, () => 1); }
     for (const t of R.temp) { const d = IB.Pickups.byId[t.id]; if (d && d.hooks) add(d, () => 1); }
+    // synergy: each owned partner adds +10% to that upgrade's own damage (max +50%)
+    const sc = {}; for (const id in R.upg) { const u = IB.Upgrades.byId[id]; if (!u) continue; let k = 0; for (const p of u.syn) if (R.upg[p]) k++; if (k) sc[id] = Math.min(5, k); }
+    R.synCount = sc;
     R.hk = hk; recomputeMods(R);
   }
   function run(R, h, ev) { const l = R.hk[h]; for (let i = 0; i < l.length; i++) l[i][0](R, l[i][1](), ev); }
@@ -85,7 +90,8 @@ IB.Sim = (() => {
     R.net.max = clamp(R.M.netStart + R.mod.netMax, 0, 8); R.net.charges = R.net.max;
     R.shield.max = clamp(R.M.shield + R.mod.shieldMax, 0, 8); R.shield.charges = R.shield.max;
     if (R.bonusNet) { R.net.charges += R.bonusNet; R.bonusNet = 0; }
-    R.openingUsed = false; if (R.M.levelEnergy) R.energy = Math.min(R.M.energyCap + (R.mod.energyCap || 0), R.energy + R.M.levelEnergy);
+    if (R.M.pickupVault) R.temp = R.temp.filter(e => e.t < 1e5);   // "this level" pickups end with the level
+    R.openingUsed = false; R.firstRebound = false; R.relicDropped = false; if (R.M.levelEnergy) R.energy = Math.min(R.M.energyCap + (R.mod.energyCap || 0), R.energy + R.M.levelEnergy);
     run(R, 'levelStart', info);
     for (const a of R.abilities) a.cd = Math.min(a.cd, 2);
     serve(R);
@@ -98,6 +104,7 @@ IB.Sim = (() => {
       const b = makeBall(R, { main: i === 0, x: C.W / 2 + (i ? (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 46 : 0), y: C.serve.y });
       b.stuck = true; R.balls.push(b);
     }
+    if (R.M.twinCore && R.balls.length < C.maxBalls) { const b = makeBall(R, { main: true, x: C.W / 2 + 80, y: C.serve.y - 30 }); b.power *= .7; b.twin = true; b.stuck = true; R.balls.push(b); }
     R.time.t = 0; R.time.mult = 1;
   }
   function launch(R) {
@@ -149,6 +156,8 @@ IB.Sim = (() => {
     if (ty === 'ability') amt *= M.abilityPower;
     if (!o.direct) amt *= M.secondaryAll * R.mod.secondary;
     if (t.boss || t.elite) amt *= M.bossDmg;
+    if (M.momentum) amt *= 1 + Math.min(2, M.momentum * R.level);
+    if (o.src && R.synCount && R.synCount[o.src]) amt *= 1 + .1 * R.synCount[o.src];
     const st = t.st;
     if (st) amt *= IB.Status.vulnerability(R, t);
     if (t.shieldedBy && t.shieldedBy.alive) amt *= .15;
@@ -208,7 +217,7 @@ IB.Sim = (() => {
     R.stats.pointsBy[ev.src] = (R.stats.pointsBy[ev.src] || 0) + pts;
     R.scrap += (t.scrapVal ?? .18) * R.M.scrap * R.mod.scrap;
     gainEnergy(R, 1);
-    R.stats.kills++; R.combo++; R.comboT = 3.5; R.bestCombo = Math.max(R.bestCombo, R.combo);
+    R.stats.kills++; R.combo++; R.comboT = 3.5 + R.M.comboTime; R.bestCombo = Math.max(R.bestCombo, R.combo);
     if (!t.boss && !t.noDrop) maybeDrop(R, t);
     if (type && type.onDeath) type.onDeath(R, t, ev);
     if (t.onDeath) t.onDeath(R, t, ev);
@@ -231,6 +240,7 @@ IB.Sim = (() => {
     const r = R.rng();
     if (r < good) dropPickup(R, t.x + t.w / 2, t.y + t.h / 2, IB.Pickups.roll(R, true));
     else if (r < good + bad) dropPickup(R, t.x + t.w / 2, t.y + t.h / 2, IB.Pickups.roll(R, false));
+    else if (!R.relicDropped && r < good + bad + (.0025 + R.M.relicFind) * (1 + R.M.luck)) { R.relicDropped = true; dropPickup(R, t.x + t.w / 2, t.y + t.h / 2, 'r_' + IB.Relics.roll(R)); }   // rare: at most one random relic per level
   }
   function dropPickup(R, x, y, id) { if (id && R.pickups.length < 12) { R.pickups.push({ id, x, y, vy: 130, alive: true }); IB.Bus.emit('pickupDrop', { id, good: IB.Pickups.byId[id].good }); } }
 
@@ -394,7 +404,8 @@ IB.Sim = (() => {
     sp = ballSpeed(R) * b.spdMult;
     if (R.jinx > 0) { R.jinx--; a = (R.rng() * 2 - 1) * max; }
     const zone = R.M.perfectZone + (R.mod.perfectZone || 0);
-    const perfect = Math.abs(off) <= zone, edge = Math.abs(off) > .85;
+    const firstPerfect = R.M.servePerfect && !R.firstRebound; R.firstRebound = true;
+    const perfect = firstPerfect || Math.abs(off) <= zone, edge = !perfect && Math.abs(off) > .85;
     b.vx = sp * Math.sin(a); b.vy = -sp * Math.cos(a); b.y = p.y - b.r;
     b.next = 1 + (R.M.reboundDmg || 0);
     if (perfect) { b.next *= 1 + R.M.perfectBonus; R.stats.perfect++; gainEnergy(R, 2); }
@@ -440,6 +451,7 @@ IB.Sim = (() => {
     const T = R.time;
     T.t += realDt;
     const k = T.k * (1 - R.M.escDamp) * R.mod.escal;
+    if (R.cheatFreeze) T.t = 0;
     T.mult = IB.Speed.multAt(T.t, k, T.grace + (R.mod.grace || 0)); T.kEff = k; T.gEff = T.grace + (R.mod.grace || 0);
     const bi = IB.Speed.bandIndex(T.mult);
     if (bi !== T.band) { const up = bi > T.band; T.band = bi; IB.Bus.emit('band', { band: bi, up }); if (up) run(R, 'band', bi); }
@@ -559,7 +571,7 @@ IB.Sim = (() => {
     R.hostile = R.hostile.filter(h => h.alive);
   }
   function updatePickups(R, dt) {
-    const p = R.paddle, pull = R.M.pickupMagnet + (R.temp.some(e => e.id === 'magnetize') ? 3 : 0);
+    const p = R.paddle, pull = R.M.pickupMagnet + (R.mod.pickupPull || 0) + (R.temp.some(e => e.id === 'magnetize') ? 3 : 0);
     for (const k of R.pickups) {
       k.y += k.vy * dt;
       if (R.tempMod && R.tempMod.repel > 1 && IB.Pickups.byId[k.id].good) { k.x += clamp(k.x - p.x, -1, 1) * 70 * dt; k.x = clamp(k.x, 14, C.W - 14); }
@@ -576,6 +588,7 @@ IB.Sim = (() => {
     R.hostile = []; R.paddle.stun = 0;
     IB.Bus.emit('lifeLost', { lives: R.lives });
     run(R, 'lifeLost', {});
+    if (R.god) R.lives++;   // cheat menu: god mode
     if (R.lives <= 0 && R.M.secondChance && !R.secondUsed) { R.secondUsed = true; R.lives = 1; IB.Bus.emit('secondChance', {}); }
     if (R.lives <= 0) return endRun(R);
     serve(R);   // also resets the level speed timer

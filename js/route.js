@@ -6,8 +6,8 @@ IB.Route = (() => {
     battle: { name: 'Battle', icon: 'flag', text: 'A normal level.', pros: ['Upgrade draft'], cons: [] },
     elite: { name: 'Elite', icon: 'horns', text: 'A tougher level.', pros: ['2.5× points', '+1 draft choice'], cons: ['+80% brick health', 'More armor & enemies'] },
     treasure: { name: 'Treasure', icon: 'treasure', text: 'A wall of gold bricks.', pros: ['Lots of points'], cons: ['No draft after'] },
-    merchant: { name: 'Merchant', icon: 'coin', text: 'Shop, then a battle.', pros: ['Spend scrap', 'Sell upgrades'], cons: [] },
-    event: { name: 'Event', icon: 'dice', text: 'A gamble, then a battle.', pros: ['Unusual rewards'], cons: ['Usually has a cost'] },
+    merchant: { name: 'Merchant', icon: 'coin', text: 'Shop, then a battle.', pros: ['Ranks, new upgrades and relics for scrap', 'Sell upgrades'], cons: [] },
+    event: { name: 'Event', icon: 'dice', text: 'A choice, then a battle.', pros: ['Always offers a free relic (lasts the whole run)', 'Or a stronger gamble', 'Then a normal battle + draft'], cons: [] },
     recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest stop, then a battle.', pros: ['Life, curse removal, nets or energy'], cons: [] },
     vault: { name: 'Research vault', icon: 'flask', text: 'Study, then a battle.', pros: ['New family, +2 ranks or an evolution'], cons: [] },
     boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', pros: ['Big points', 'Extra draft'], cons: ['Very tough'] },
@@ -19,7 +19,7 @@ IB.Route = (() => {
     const pool = ['battle', 'elite', 'event'];
     for (const k of ['merchant', 'treasure', 'recovery', 'vault']) if (R.M.routes[k]) pool.push(k);
     if (R.curses.includes('greed')) pool.push('elite', 'elite');
-    const n = next < 3 ? 2 : 3, out = [];
+    const n = (next < 3 ? 2 : 3) + (R.M.routeExtra || 0), out = [];
     out.push({ kind: next < 3 ? 'battle' : pick(['battle', 'battle', 'elite'], R.rng) });
     for (const k of shuffle(pool.slice(), R.rng)) { if (out.length >= n) break; if (!out.some(o => o.kind === k)) out.push({ kind: k }); }
     return out;
@@ -32,6 +32,7 @@ IB.Route = (() => {
     for (const c of fresh) items.push({ kind: 'new', id: c.id, cost: 16 });
     if (R.curses.length) items.push({ kind: 'uncurse', cost: 20 });
     if (!R.curses.includes('blood') && R.lives < C.maxLives) items.push({ kind: 'life', cost: 28 });
+    for (const rid of IB.Relics.offer(R, 2)) items.push({ kind: 'relic', relic: rid, cost: 14 });
     for (const id of owned.slice(0, 6)) items.push({ kind: 'sell', id, gain: Math.round(5 * R.upg[id]) });
     return items;
   }
@@ -42,6 +43,7 @@ IB.Route = (() => {
     if (it.kind === 'rank' || it.kind === 'new') S.addUpgrade(R, it.id, 1);
     if (it.kind === 'uncurse') IB.Curses.remove(R, R.curses[R.curses.length - 1]);
     if (it.kind === 'life') R.lives++;
+    if (it.kind === 'relic') IB.Relics.add(R, it.relic);
     return true;
   }
   /* ---------------- recovery & vault ---------------- */
@@ -64,6 +66,11 @@ IB.Route = (() => {
   }
   /* ---------------- events ---------------- */
   const EVENTS = [
+    { id: 'reliquary', name: 'The Reliquary', text: 'Three relics. Take one.', ok: () => true,
+      choices(R) { return IB.Relics.offer(R, 3).map(id => ({ label: IB.Relics.byId[id].name, relic: id, gain: IB.Relics.byId[id].text + ' (whole run)', apply: R => IB.Relics.add(R, id) })); } },
+    { id: 'wager', name: 'The Wager', text: 'Bet blood on fortune.', ok: R => R.lives >= 2,
+      choices(R) { const [a, b] = IB.Relics.offer(R, 2); return [{ label: 'Bet a life', gain: `Relics: ${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name}`, cost: '1 life', apply: R => { R.lives--; IB.Relics.add(R, a); IB.Relics.add(R, b); } },
+        { label: 'Walk away', gain: '+6 scrap', apply: R => { R.scrap += 6; } }]; } },
     { id: 'exchange', name: 'The Foundry Exchange', text: 'Melt one upgrade into another.', ok: R => Object.keys(R.upg).length >= 2,
       choices(R) { const own = shuffle(Object.keys(R.upg), R.rng); const out = [];
         for (let i = 0; i + 1 < own.length && out.length < 2; i += 2) { const a = own[i], b = own[i + 1], gain = Math.ceil(R.upg[a] * .75) + 1;

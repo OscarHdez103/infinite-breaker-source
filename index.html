@@ -184,6 +184,17 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .tt.wide{max-width:min(560px,94vw)}.ttg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 10px;border-top:1px solid var(--edge);padding-top:6px}
 .ttr{display:flex;gap:8px;align-items:center}.ttr span{display:grid;line-height:1.15}.ttr b{font-size:14px}.ttr em{font-style:normal;color:var(--accL)}.ttr small{color:var(--mute);font-size:12.5px}
 .fxc{pointer-events:auto}
+.ab.pop{animation:abpop 1.3s ease-out}
+@keyframes abpop{0%{transform:scale(1)}12%{transform:scale(1.14);box-shadow:0 0 0 3px var(--accL),0 0 22px var(--acc)}40%{transform:scale(1.02)}100%{transform:scale(1);box-shadow:0 0 0 1px var(--accD)}}
+.ab.ready{border-color:var(--acc);box-shadow:0 0 0 1px var(--accD),inset 0 0 14px color-mix(in srgb,var(--acc) 25%,transparent)}.ab.ready .ki{background:color-mix(in srgb,var(--acc) 30%,var(--panel2))}
+.ab.off .cd{background:var(--edge2)}.noab{cursor:help}
+.term{text-decoration:underline dotted color-mix(in srgb,var(--accL) 70%,transparent);text-underline-offset:3px;cursor:help}
+.btabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.btabs button{min-height:34px;font-size:14px;display:flex;gap:6px;align-items:center}.btabs button.on{background:var(--acc);color:var(--accInk);border-color:var(--accL)}
+.ic.relic{box-shadow:inset 0 0 0 2px var(--warn)}
+.ov.inspect{background:transparent;pointer-events:none;place-items:start center}.ov.inspect .panel{pointer-events:auto;max-width:640px;padding:10px 14px}
+.cheat{display:grid;gap:10px;max-width:860px}.cheat select,.cheat input{min-height:36px;background:var(--bg);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:0 8px;font:15px "Barlow Semi Condensed",sans-serif}
+.more2 summary{cursor:pointer;color:var(--mute);font-size:13px}.more2 p{margin:4px 0 0;font-size:14px;color:var(--ink)}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
 .chal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .chal .tile{gap:8px}.tiers{display:flex;gap:6px;flex-wrap:wrap}.tiers span{font-size:13px;border:1px solid var(--edge2);border-radius:6px;padding:1px 8px;color:var(--mute)}.tiers span.ok{border-color:var(--good);color:var(--good)}
 .grp{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:15px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.grp i{flex:1;height:1px;background:var(--edge)}
@@ -248,9 +259,11 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 <script src="js/levels.js"></script>
 <script src="js/bosses.js"></script>
 <script src="js/abilities.js"></script>
+<script src="js/relics.js"></script>
 <script src="js/route.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/challenges.js"></script>
+<script src="js/cheats.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>

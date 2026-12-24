@@ -45,6 +45,8 @@ IB.Audio = (() => {
     Bus.on('net', () => { if (ok('net', .1)) tone(260, .25, 'triangle', .1, 1.4); });
     Bus.on('upgrade', () => tone(700, .18, 'triangle', .07, 1.3));
     Bus.on('evolve', () => [392, 523, 659, 880].forEach((f, i) => tone(f, .5, 'triangle', .08, 1, i * .07)));
+    Bus.on('abilityReady', () => { tone(880, .07, 'sine', .05); tone(1320, .12, 'sine', .05, 1, .07); });
+    Bus.on('relic', () => { tone(660, .1, 'triangle', .07); tone(990, .14, 'triangle', .07, 1, .08); tone(1320, .2, 'triangle', .06, 1, .16); });
     Bus.on('purchase', () => { tone(1200, .08, 'triangle', .07); tone(1600, .1, 'triangle', .06, 1, .06); });
     Bus.on('launch', () => tone(240, .12, 'sine', .07, 1.5));
     Bus.on('relief', () => tone(500, .5, 'sine', .08, .5));

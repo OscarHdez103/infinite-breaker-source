@@ -155,6 +155,110 @@ IB.Cards = (() => {
     record: [l(4, 20, 4, 14), l(10, 20, 10, 10), l(16, 20, 16, 6), star(19, 4, 3, 5)], second: ['M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', l(12, 9, 12, 14), l(9.5, 11.5, 14.5, 11.5)],
     potion: [pg(10, 3, 14, 3, 14, 8, 18, 12, 18, 20, 6, 20, 6, 12, 10, 8), l(6, 14, 18, 14)], trophy: ['M7 4h10v5a5 5 0 0 1-10 0z', 'M7 6H4a3 3 0 0 0 3 4', 'M17 6h3a3 3 0 0 1-3 4', l(12, 14, 12, 18), l(8, 20, 16, 20)],
   });
+  I.relic = [pg(12, 2, 20.7, 7, 20.7, 17, 12, 22, 3.3, 17, 3.3, 7), star(12, 12, 4.5, 5)];
+  I.keystones = [pg(12, 3, 20, 9, 17, 20, 7, 20, 4, 9), l(12, 3, 12, 20)];
+  /* ---- clearer one-liners (kept short; glossary terms are underlined in the game and explained on hover) ---- */
+  const SHORT2 = {
+    replication: 'Every few kills, an extra ball spawns.', pierce: 'Ball passes through bricks it destroys.', elastic: 'Wall bounces power up the next hit.',
+    homing: 'Ball curves gently toward bricks.', orbitals: 'Orbs circle the ball and hit bricks.', fusion: 'Touching balls merge into a stronger one.',
+    fragmentation: 'Big hits spray shards at nearby bricks.', phase: 'Every 5 s the ball passes through bricks.', mass: 'Ball grows heavier with each brick hit.',
+    memory: 'Kills send an echo along the ball path.', tether: 'A beam between your balls hurts bricks.', splitter: 'Rebounds split off short-lived ghost balls.',
+    monolith: 'One giant, hard-hitting main ball.', swarm: 'Extra small balls that grow with kills.', chain: 'Hits can arc lightning to nearby bricks.',
+    collapse: 'Destroyed bricks crush the row above.', overkill: 'Overkill damage jumps to the next brick.', fracture: 'Hits crack bricks; cracks add damage taken.',
+    charges: 'Hits plant charges; full bricks explode.', shockwave: 'Every few hits, a damaging ring expands.', debris: 'Destroyed bricks fling chunks at others.',
+    reservoir: 'Bricks store damage, release it on death.', cleave: 'Hits also strike the brick behind.', resonance: 'Kills pulse damage into damaged bricks.',
+    mark: 'Marked bricks take more; mark jumps on death.', capnet: 'Shock builds charge; full bricks discharge.', conductor: 'Ceiling bounces call lightning strikes.',
+    executioner: 'Instantly destroy low-health bricks.', combustion: 'Hits add heat: burn, then explode.', frost: 'Hits add chill: freeze, then shatter.',
+    poison: 'Hits add poison that stacks forever.', corrosion: 'Hits strip armor and weaken bricks.', weakpoint: 'Weak-point reticles: hit them for huge crits.',
+    catalyst: 'Statuses on one brick react far harder.', chaos: 'Ball cycles fire, frost, poison, shock.', prism: 'Crystal bricks split your projectiles.',
+    infection: 'Infected bricks burst into spores on death.', charge: 'Hold Space to charge the next rebound.', timing: 'Perfect rebounds blast nearby bricks.',
+    magnet: 'Catch the ball (hold Space) and aim it.', kinetic: 'Moving the paddle fast adds hit power.', dash: 'Shift to dash; dash rebounds hit harder.',
+    echo: 'A ghost paddle saves a few misses.', parry: 'Move fast into shots to bat them back.', bulwark: 'Paddle ends deflect shots, rebound harder.',
+    barrage: 'Rebounds fire a fan of bolts upward.', battery: 'Ball travel charges a big blast.', engine: 'Kills give energy and cut cooldowns.',
+    excess: 'Energy beyond the cap fires bolts.', combo: 'Combos pay out damage bursts.', heatsink: 'Heat you apply builds a firestorm.',
+    turret: 'A turret on the paddle fires at bricks.', drone: 'A drone shoots down enemy shots.', artillery: 'Shells the densest group of bricks.',
+    mines: 'Kills leave mines that blow on contact.', forge: 'Kills build homing missiles.', conversion: 'Destroyed enemies fight for you.',
+    timebank: 'Fast kills bank seconds; T rewinds speed.', overdrive: 'Higher game speed = more damage.', emergency: 'Time slows when a ball is about to fall.',
+    delayed: 'Hits repeat a second later.', borrowed: 'Speed frozen early, rises faster later.', race: 'Clear fast for bonus points and scrap.',
+    plating: 'New speed bands give nets and absorbs.', overpressure: 'At high speed, hits burst outward.', anchor: 'A lost ball rewinds to safety.',
+    net: 'Floor nets bounce falling balls.', lastball: 'Your last ball hits much harder.', compensation: 'Each lost ball powers up the rest.',
+    streak: 'Levels without losing a life stack power.', reconstruct: 'Clears give fragments that rebuild lives.', absorption: 'Plating blocks enemy shots.',
+    reflect: 'Blocked shots fire back at bricks.', bounty: 'Gilded bricks pay big points.', flawless: 'No-life-lost streaks boost points.',
+    treasure: 'Overkill damage pays points.', dividend: 'Scrap boosts your damage.', ascension: 'Perfects stack power; edge hits lose it.',
+    recursion: 'Chain effects can echo again.', adaptive: 'Hitting the same brick again ramps damage.', gravity: 'Balls pull shards in and boost them.',
+  };
+  /* ---- glossary: every term used in descriptions ---- */
+  const GLOSS = {
+    'ball damage': ['Ball damage', 'How hard your main ball hits. Most effects deal a % of it.'],
+    'direct hit': ['Direct hit', 'The ball itself hitting a brick — not explosions, arcs, shards or turrets.'],
+    'rebound': ['Rebound', 'The ball bouncing off your paddle.'],
+    'perfect': ['Perfect hit', 'A rebound off the light centre band of the paddle: the next brick hit deals ×1.5 and you gain energy.'],
+    'crit': ['Critical hit', 'A random chance for ×2 damage (Workshop and upgrades raise both).'],
+    'ghost ball': ['Ghost ball', 'A see-through extra ball that lives a few seconds. It deals damage, you never need to catch it, and losing it costs nothing.'],
+    'shard': ['Shards', 'Small projectiles that fly to nearby bricks for a % of ball damage.'],
+    'heat': ['Heat', 'Builds with each hit. At 100 the brick burns (damage every second), then explodes.'],
+    'burn': ['Burning', 'Damage every second after a brick reaches 100 heat.'],
+    'chill': ['Chill', 'Builds with each hit. At 100 the brick freezes for 3 s; the next hit shatters it for bonus damage.'],
+    'frozen': ['Frozen', 'A brick at 100 chill, for 3 s. The next direct hit shatters it for extra damage.'],
+    'poison': ['Poison', 'Damage every second. Stacks forever — every new dose adds up.'],
+    'corrosion': ['Corrosion', 'Strips armor plates and makes the brick take more damage per stack.'],
+    'crack': ['Cracks', 'Each crack makes a brick take more damage; cracks can spread.'],
+    'mark': ['Mark', 'The brick takes extra damage; when it dies the mark jumps to neighbours (the moving dot you see).'],
+    'armor': ['Armor', 'Grey plates. While any plate remains, direct hits deal 60% less and everything else 40% less. Each direct hit strips plates.'],
+    'energy': ['Energy', 'Charges your abilities (Q / E / R). Earned from kills, perfect hits and over time.'],
+    'scrap': ['Scrap', 'Run money for merchants and events. Gone when the run ends.'],
+    'combo': ['Combo', 'Kills in quick succession. Each step adds +1% points (max +50%); breaks after 3.5 s without a kill.'],
+    'secondary': ['Secondary damage', 'Any damage that isn’t a direct hit: explosions, arcs, shards, turrets, statuses.'],
+    'overkill': ['Overkill', 'Damage beyond what was needed to destroy a brick.'],
+    'orb': ['Orbs (satellites)', 'Small balls that circle your ball and damage bricks they touch.'],
+    'safety net': ['Safety net', 'A net at the floor that bounces a falling ball back up once per charge.'],
+    'net': ['Safety net', 'A net at the floor that bounces a falling ball back up once per charge.'],
+    'absorb': ['Absorb', 'Plating that blocks one enemy shot per charge.'],
+    'relic': ['Relic', 'A rare pickup that lasts the whole run. Copies stack.'],
+    'evolution': ['Evolution', 'Own two linked upgrades at rank 3 and an evolution card can appear: a new, stronger effect on top of both.'],
+    'synergy': ['Synergy', 'Two linked upgrades. Each owned partner gives an upgrade +10% damage (max +50%), and some pairs react specially.'],
+    'rank': ['Rank', 'Picking an upgrade you already own adds a rank: its numbers grow.'],
+    'milestone': ['Milestone', 'A rank (★) that unlocks an extra effect for that upgrade.'],
+    'game speed': ['Game speed', 'Rises the longer a level takes; resets each level and when you lose a life.'],
+    'band': ['Speed band', 'Named game-speed tiers: Normal, Accelerated ×1.25, Dangerous ×1.6, Overdrive ×2.2, Critical ×3.2.'],
+    'charge': ['Charges', 'Red studs planted on a brick; when it holds enough, or dies, they explode.'],
+    'weak point': ['Weak point', 'A pulsing reticle on a brick: a direct hit there is a huge crit.'],
+    'bounty': ['Bounty', 'A gold, pulsing brick worth many times the points.'],
+    'spore': ['Spores', 'Green projectiles from infected bricks that infect and damage others.'],
+    'infect': ['Infection', 'Green spots on a brick: when it dies it bursts into spores.'],
+    'shield coil': ['Shield coil', 'A copper brick that makes linked bricks take only 15% damage until it breaks.'],
+    'ability': ['Abilities', 'Active powers on Q / E / R. Unlock them in the Workshop → Abilities, equip them there, use them with energy.'],
+    'pickup': ['Pickups', 'Things that fall from bricks. Green round = good, red spiky = hazard, gold hexagon = relic.'],
+    'echo': ['Echo', 'A copy that repeats an effect at reduced strength.'],
+    'tremor': ['Tremor', 'A shock along a brick row that damages each brick in it.'],
+  };
+  const GL_KEYS = Object.keys(GLOSS).sort((a, b) => b.length - a.length);
+  const GL_RE = new RegExp('\\b(' + GL_KEYS.map(k => k.replace(/ /g, '[ -]')).join('|') + ')(s|es|ed|ing)?\\b', 'i');
+  /** Wraps glossary terms in already-escaped text so they can be hovered. Each term is linked once per text. */
+  function gloss(html) {
+    const seen = new Set(); let out = '', rest = html, guard = 0;
+    while (rest && guard++ < 30) { const m = rest.match(GL_RE); if (!m) break;
+      const key = GL_KEYS.find(k => new RegExp('^' + k.replace(/ /g, '[ -]') + '$', 'i').test(m[1]));
+      out += rest.slice(0, m.index); if (key && !seen.has(key)) { seen.add(key); out += `<span class="term" data-tt="g:${key}">${m[0]}</span>`; } else out += m[0]; rest = rest.slice(m.index + m[0].length); }
+    return out + rest;
+  }
+  /* ---- what specific pairs do together (beyond the shared +10% synergy damage) ---- */
+  const SYNTEXT = {
+    'combustion+frost': 'Thermal shock: heat and chill on one brick burst for big damage and strip armor.',
+    'combustion+poison': 'Toxic flare: poison on a burning brick explodes.',
+    'corrosion+poison': 'Rot: 3+ corrosion stacks make poison hit 50% harder.',
+    'catalyst+combustion': 'Catalyst triples thermal shock and toxic flare.', 'catalyst+frost': 'Catalyst triples thermal shock.', 'catalyst+poison': 'Catalyst makes toxic flare consume all poison for more.',
+    'combustion+magma': 'Molten Core needs burning bricks — Combustion makes them.', 'frost+permafrost': 'Permafrost needs frozen bricks — Frost makes them.',
+    'capnet+chain': 'Arcs count as shock and build capacitor charge.', 'replication+tether': 'More balls = more beams.', 'mark+weakpoint': 'Marks and weak-point crits multiply.',
+    'gravity+mines': 'Gravity drags shards and mines toward clusters.', 'comet+overdrive': 'Comet Trail scales with game speed; Overdrive makes speed pay.',
+    'fusion+replication': 'Spawned balls fuse into big ones.', 'collapse+rowbreak': 'Tremor kills collapse the bricks above.',
+    'executioner+mark': 'Marks push bricks under the execute line sooner.', 'chain+keen': 'Crit slashes and lightning arcs both spread a hit to neighbours.',
+    'debris+mines': 'Every kill both drops a mine and flings chunks.', 'bounty+executioner': 'Execute bounties for fast points.',
+    'drone+turret': 'Drone shoots down shots so the turret keeps firing.', 'ascension+timing': 'Perfect rebounds both blast and stack Ascension.',
+    'sentry+turret': 'Two gun lines: walls and paddle.', 'battery+livewire': 'Battery blasts and Live Wire hits both love a full bar.', 'debris+magma': 'Lava kills fling debris chunks too.',
+    'catalyst+permafrost': 'Frozen bricks take more from every reaction.', 'combustion+comet': 'Comet trail adds heat as it passes.',
+  };
+  function synText(a, b) { const k = [a, b].sort().join('+'); return SYNTEXT[k] || null; }
   for (const [k, v] of [['p_recharge', 'cdr'], ['p_wide', 'width'], ['p_cache', 'cog'], ['p_golden', 'coin'], ['a_transmute', 'flask'], ['magnetp', 'magnet'], ['gear', 'engine'], ['cog', 'engine']]) if (!I[k] || !I[k].length) I[k] = I[v];
   for (const k in I) if (!I[k]) delete I[k];
   /* ---- stat lines: [label, value]. Cards show changed values as "now → next". ---- */
@@ -279,18 +383,22 @@ IB.Cards = (() => {
     el_react: 'atom', au_power: 'gear', def_lives: 'hull', def_net: 'net', def_shield: 'shield', tm_damp: 'gauge', tm_grace: 'hourglass', tm_eff: 'stopwatch', en_gain: 'bolt', en_cap: 'battery2', en_power: 'power',
     en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
     rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
-    pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', def_second: 'second', en_start: 'battery2', pk_potency: 'potion' };
+    pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', pk_cache: 'relic', pad_serve: 'perfect', ec_combo: 'combo', ks_vault: 'potion', ks_relic: 'relic', ks_twin: 'balls3', ks_carto: 'signpost', ks_heirloom: 'crown', ks_overload: 'battery2',
+    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', en_start: 'battery2', pk_potency: 'potion' };
   const starterFam = n => n.kind === 'unlock' && n.name.startsWith('Starter: ') ? Object.keys(IB.Upgrades.byId).find(k => n.name.slice(9) === IB.Upgrades.byId[k].name) : null;
   function nodeIcon(n) { if (n.ability) return 'a_' + n.ability; const f = starterFam(n); if (f) return f; if (n.branch === 'cross') return 'evo'; return NI[n.id] || 'sparkle'; }
   /** Stacking rule shown in the Workshop detail panel. */
   function nodeRule(n) {
+    if (n.minBest && n.kind === 'unlock') return `Keystone: needs a best run of level ${n.minBest}+. ` + (n.max === 1 ? 'One purchase.' : `Up to ${n.max} ranks; each rank strengthens it.`);
+    if (n.minBest) return `Keystone: needs a best run of level ${n.minBest}+. Infinite: no rank limit. Price ×${n.growth.toFixed(2)} per rank.`;
     if (n.ability && n.kind === 'unlock') return 'Buy once to own this ability forever. Equip it in an ability slot.';
     if (n.ability) return 'Scales forever: each rank multiplies the ability’s power by ×1.10 and unlocks bonuses at ranks 3, 6 and 10.';
     if (starterFam(n)) return `Each rank adds one starting rank of ${IB.Upgrades.byId[starterFam(n)].name} to every run (max ${n.max}).`;
     if (n.kind === 'cross') return 'One-time unlock that links two branches.';
     if (n.kind === 'unlock') return n.max === 1 ? 'One-time unlock.' : `Unlock with ${n.max} ranks; each rank strengthens it.`;
-    if (n.kind === 'cap') return 'Grows until it hits a limit; ranks past the limit convert into the bonus shown.';
-    return 'Scales forever: ranks keep adding with no limit (cost rises each rank).';
+    const grow = `Price ×${n.growth.toFixed(2)} per rank.`;
+    if (n.kind === 'cap') return `Capped: improves each rank up to rank ${nodeCap(n) || '?'}. After that it can still be bought — extra ranks give the bonus listed after the cap. ${grow}`;
+    return `Infinite: no rank limit, every rank adds more. ${grow}`;
   }
   /* Workshop nodes: one-line summary, headline value at rank r, and the rank where a capped node hits its limit. */
   const x2 = v => '×' + f2(v), pp = v => '+' + Math.round(v * 100) + '%';
@@ -316,6 +424,10 @@ IB.Cards = (() => {
     ex_start: ['Start up to level', r => `${1 + r * 5}`], ex_mut: ['Bosses', () => 'Mutate, +60% pts'], ex_risk: ['Curse points', r => `+${r * 10}%`],
     imp_first: ['First hit each level', r => `×${3 + r}`], ec_record: ['Points past your best', r => `+${r * 20}%`], def_second: ['Last-life save', () => 'Once per run'],
     en_start: ['Energy at level start', r => `+${mn(r, 10) * 10}` + (r > 10 ? ` · +${(r - 10) * 2}% power` : ''), 10], pk_potency: ['Pickup duration', r => `+${r * 8}%`],
+    pk_cache: ['Relics at start', r => `${Math.max(1, r)}`], pad_serve: ['First rebound', () => 'always perfect'], ec_combo: ['Combo lasts', r => `+${(Math.min(r, 5) * .6).toFixed(1)}s` + (r > 5 ? ` · +${(r - 5) * 2}% pts` : ''), 5],
+    ks_vault: ['Pickups last', () => 'whole level'], ks_relic: ['Relic drops', r => `×${1 + Math.max(1, r)}`], ks_twin: ['Extra main ball', () => '70% power'],
+    ks_carto: ['Route options', () => '+1, events named'], ks_heirloom: ['Free upgrades at start', r => `${Math.max(1, r)} at rank 2`], ks_overload: ['Energy', () => 'cap ×2, costs −25%'],
+    ks_evolab: ['Evolutions need', () => 'rank 2'], ks_momentum: ['Damage per level reached', r => `+${Math.max(1, r)}% (max +200%)`], ks_bossbreak: ['Boss damage', r => `+${40 * r}%`], ks_insight: ['Every 5th level', () => '+1 pick'],
     pk_luck: ['Good pickups', r => `+${mn(r, 10) * 10}%` + (r > 10 ? ` · +${(r - 10) * 5}% duration` : ''), 10], pk_magnet: ['Pickup pull', r => `${r || 1}/3`],
     pk_hazard: ['Hazards', r => `−${mn(r, 10) * 4}% · −${mn(r, 10) * 5}% time` + (r > 10 ? ` · +${(r - 10) * 2} energy` : ''), 10],
   };
@@ -332,11 +444,13 @@ IB.Cards = (() => {
     if (n.kind === 'cross' || n.branch === 'cross') return r ? 'Active' : 'Inactive';
     return r ? 'Owned' : '—';
   }
-  const nodeCap = n => (NODE[n.id] && NODE[n.id][2]) || 0;
+  function nodeCap(n) { return (NODE[n.id] && NODE[n.id][2]) || 0; }
   const ABIL = id => IB.Abilities.byId[id];
   const PICK = id => IB.Pickups.byId[id];
   const CURSE_ICON = 'skull';
-  return { I, S, SHORT, NODE, nodeIcon, nodeRule, nodeShort, nodeValue, nodeCap, starterFam, icon: k => I[k] || I.sparkle,
+  for (const r of (IB.Relics ? IB.Relics.list : [])) I['p_r_' + r.id] = I[r.icon] || I.relic;
+  Object.assign(SHORT, SHORT2);
+  return { GLOSS, gloss, synText, I, S, SHORT, NODE, nodeIcon, nodeRule, nodeShort, nodeValue, nodeCap, starterFam, icon: k => I[k] || I.sparkle,
     famShort: id => SHORT[id] || (IB.Upgrades.byId[id] && IB.Upgrades.byId[id].text) || '', famStats: (id, r) => (S[id] ? S[id](r) : []),
     pickupIcon: id => I['p_' + id] || I.sparkle, abilityIcon: id => I['a_' + id] || I.sparkle, curseIcon: () => I.skull };
 })();

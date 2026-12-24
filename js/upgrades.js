@@ -698,6 +698,18 @@ IB.Upgrades = (() => {
     { id: 'icecap', name: 'Ice Cap', needs: ['permafrost', 'frost'], text: 'Frozen deaths chill a wider area, and freezes last twice as long.' },
     { id: 'supernova', name: 'Supernova', needs: ['comet', 'overdrive'], text: 'Comet trail is twice as wide, 50% stronger, and its kills explode.' },
     { id: 'arcflash', name: 'Arc Flash', needs: ['livewire', 'battery'], text: 'Live Wire bonus doubles.' },
+    { id: 'deathmark', name: 'Death Mark', needs: ['executioner', 'mark'], text: 'Marked bricks below 30% health are destroyed instantly.',
+      hooks: { damage(R, r, ev) { const t = ev.t; if (t.alive && !t.boss && t.st && t.st.mark > 0 && t.hp > 0 && t.hp < t.maxHp * .3) S.later(R, 0, () => { if (t.alive) S.damage(R, t, t.hp + 1, { type: 'impact', src: 'deathmark', final: true, depth: ev.depth + 1, noProc: true }); }); } } },
+    { id: 'staticedge', name: 'Static Edge', needs: ['keen', 'chain'], text: 'Every direct critical hit arcs lightning to 2 nearby bricks for 60% of the hit.',
+      hooks: { hit(R, r, ev) { if (!ev.crit || !ev.direct) return; for (const n of S.near(R, ev.x, ev.y, 150, ev.t).slice(0, 2)) { IB.Bus.emit('arc', { x1: ev.x, y1: ev.y, x2: cx(n), y2: cy(n) }); S.damage(R, n, ev.raw * .6, { type: 'shock', src: 'staticedge', depth: ev.depth + 1, proc: .3 }); } } } },
+    { id: 'glassfrost', name: 'Glass Frost', needs: ['frost', 'fracture'], text: 'Hits on frozen bricks add 2 cracks, and cracks spread to frozen neighbours.',
+      hooks: { hit(R, r, ev) { const t = ev.t; if (t.alive && t.st && t.st.frozen > 0) { St.apply(R, t, 'fract', 2, { src: 'glassfrost' }); for (const n of S.near(R, ev.x, ev.y, 80, t).slice(0, 3)) if (n.st && n.st.frozen > 0) St.apply(R, n, 'fract', 1, { src: 'glassfrost' }); } } } },
+    { id: 'clustermines', name: 'Cluster Mines', needs: ['mines', 'debris'], text: 'Mine explosions throw 3 shards each.',
+      hooks: { damage(R, r, ev) { if (ev.src === 'mines' && ev.depth < 3 && R.rng() < .34) S.burstFragments(R, ev.x, ev.y, 3, .5 + r * .1, 'clustermines'); } } },
+    { id: 'blizzard', name: 'Blizzard', needs: ['frost', 'shockwave'], text: 'Shockwave rings add 35 chill to every brick they hit.',
+      hooks: { damage(R, r, ev) { if (ev.src === 'shockwave' && ev.t.alive) St.apply(R, ev.t, 'chill', 35, { src: 'blizzard' }); } } },
+    { id: 'goldrush', name: 'Gold Rush', needs: ['bounty', 'executioner'], text: 'Executed bricks pay as if they were bounties (×4 points).',
+      hooks: { kill(R, r, ev) { if (ev.src === 'executioner' && !ev.t.bounty) R.points += IB.Levels.reward(R.level) * 3 * R.M.points * R.mod.points; } } },
   ];
   const evoById = {}; for (const e of EVO) { e.evo = true; evoById[e.id] = e; }
   const byId = {}; for (const u of L) byId[u.id] = u;
@@ -712,7 +724,7 @@ IB.Upgrades = (() => {
   let _R = null; const R0 = () => _R || { M: {}, evo: {} };
 
   /* ============ DRAFTING ============ */
-  function eligibleEvos(R) { return EVO.filter(e => !R.evo[e.id] && e.needs.every(k => (R.upg[k] || 0) >= 3)); }
+  function eligibleEvos(R) { const need = R.M.evoRank || 3; return EVO.filter(e => !R.evo[e.id] && e.needs.every(k => (R.upg[k] || 0) >= need)); }
   function ownedTags(R) { const s = {}; for (const id of Object.keys(R.upg)) for (const t of byId[id].tags) s[t] = (s[t] || 0) + 1; return s; }
   function interacts(R, u) { return Object.keys(R.upg).filter(id => id !== u.id && (u.syn.includes(id) || byId[id].syn.includes(u.id))); }
   /** Build a draft: new families, rank-ups and (sometimes) an evolution. Never offers unusable cards. */

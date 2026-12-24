@@ -1,7 +1,7 @@
 /* Loads the simulation files into Node and provides an autopilot that plays runs headlessly. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const FILES = ['core', 'theme', 'meta', 'sim', 'status', 'upgrades', 'levels', 'bosses', 'abilities', 'route', 'flow', 'challenges', 'cards'];
+const FILES = ['core', 'theme', 'meta', 'sim', 'status', 'upgrades', 'levels', 'bosses', 'abilities', 'relics', 'route', 'flow', 'challenges', 'cheats', 'cards'];
 function load() {
   const ctx = { console, Math, Date, JSON, Set, Map, Object, Array, Number, String, Error, Infinity, NaN, isFinite, btoa, atob, escape, unescape, encodeURIComponent, decodeURIComponent, setTimeout };
   ctx.globalThis = ctx; vm.createContext(ctx);

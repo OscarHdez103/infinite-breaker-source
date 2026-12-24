@@ -78,7 +78,7 @@ IB.Abilities = (() => {
   const make = (R, id) => ({ id, cd: 0 });
   function use(R, slot) {
     const a = R.abilities[slot]; if (!a || R.state !== 'play') return false;
-    const d = byId[a.id], cost = d.energy;
+    const d = byId[a.id], cost = d.energy * (R.M.overload ? .75 : 1);
     if (a.cd > 0 || R.energy < cost) { IB.Bus.emit('abilityDenied', { slot }); return false; }
     const k = pw(R, a.id);
     const ok = d.use(R, k);
@@ -164,18 +164,19 @@ IB.Pickups = (() => {
     { id: 'jinx', good: false, name: 'Jinx', text: 'Next 3 rebounds go at random angles.', apply: R => { R.jinx = 3; } },
   ];
   const byId = {}; for (const p of L) byId[p.id] = p;
-  function roll(R, good) { const c = L.filter(p => p.good === good); return IB.U.pick(c, R.rng).id; }
+  function roll(R, good) { const c = L.filter(p => p.good === good && !p.relic); return IB.U.pick(c, R.rng).id; }
   function addTemp(R, id, dur) { const ex = R.temp.find(e => e.id === id); if (ex) ex.t = Math.max(ex.t, dur); else R.temp.push({ id, t: dur, dur }); refresh(R); S.rebuildHooks(R); }
   function collect(R, id) {
     const p = byId[id]; if (!p) return;
     if (p.apply) p.apply(R);
     S.run(R, 'pickup', { id, good: p.good });
-    if (p.dur) addTemp(R, id, p.dur * (p.good ? 1 + R.M.pickupDur : 1 - R.M.hazardDur));
+    if (p.dur) addTemp(R, id, p.good && R.M.pickupVault ? 1e6 : p.dur * (p.good ? 1.5 * (1 + R.M.pickupDur) : 1 - R.M.hazardDur));   // good pickups last 50% longer than listed base
+    R.pickLog.unshift({ id, lvl: R.level }); if (R.pickLog.length > 14) R.pickLog.length = 14;
     if (p.good && R.M.cross.pickupBlast) S.areaDamage(R, R.paddle.x, R.paddle.y - 120, 220, 2, { type: 'shock', src: 'pickup', depth: 1, proc: .3, max: 16 });
     if (!p.good && R.M.hazardEnergy) S.gainEnergy(R, R.M.hazardEnergy);
     R.stats.pickups = (R.stats.pickups || 0) + 1;
     IB.Bus.emit('pickup', { id, good: p.good });
-    IB.Bus.emit('pickupText', { x: R.paddle.x, y: R.paddle.y - 80, text: (p.good ? '+ ' : '− ') + p.name, good: p.good });
+    IB.Bus.emit('pickupText', { x: R.paddle.x, y: R.paddle.y - 80, text: (p.relic ? '★ ' : p.good ? '+ ' : '− ') + p.name + (p.relic ? ' (relic)' : ''), good: p.good });
   }
   function refresh(R) { const m = { paddleW: 1, paddleSpeed: 1, points: 1, ballSpeed: 1, repel: 1 }; for (const e of R.temp) { const p = byId[e.id]; if (p && p.mod) for (const k in p.mod) m[k] *= p.mod[k]; } R.tempMod = m; }
   return { list: L, byId, roll, collect, refresh, addTemp };

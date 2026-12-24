@@ -8,7 +8,7 @@ function spend(save) {
   for (let guard = 0; guard < 5000; guard++) {
     let best = null, bc = Infinity;
     for (const n of IB.Meta.nodes) {
-      const r = save.ranks[n.id] || 0; if (r >= n.max || !IB.Meta.available(n, save.ranks)) continue;
+      const r = save.ranks[n.id] || 0; if (r >= n.max || !IB.Meta.available(n, save.ranks, save.stats.bestLevel || 0)) continue;
       if (n.branch === 'abilities' && n.kind === 'unlock' && Object.keys(save.ranks).filter(k => k.startsWith('ab_')).length >= 2) continue;
       const c = IB.Meta.cost(n, r) * (n.kind === 'unlock' ? 1.5 : 1); if (c < bc) { bc = c; best = n; }
     }

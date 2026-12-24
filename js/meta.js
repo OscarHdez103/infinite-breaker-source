@@ -21,6 +21,7 @@ IB.Meta = (() => {
     { id: 'research', name: 'Research', blurb: 'More influence over the build each run.' },
     { id: 'exploration', name: 'Exploration', blurb: 'New routes, encounters and starting points.' },
     { id: 'pickups', name: 'Scavenging', blurb: 'More and better falling pickups, milder hazards.' },
+    { id: 'keystones', name: 'Keystones', blurb: 'Rare, game-changing unlocks. Each one needs a record depth first.' },
     { id: 'cross', name: 'Cross-branch', blurb: 'Interactions unlocked by investing in two branches.' },
   ];
   const N = [];
@@ -206,6 +207,26 @@ IB.Meta = (() => {
     apply: (M, r) => { M.levelEnergy += Math.min(r, 10) * 10; M.abilityPower *= 1 + Math.max(0, r - 10) * .02; } });
   node({ id: 'pk_potency', branch: 'pickups', name: 'Potent Pickups', base: 70, growth: 1.28, req: { pk_luck: 2 },
     desc: r => `Good pickups last +${r * 8}% longer (no limit).`, apply: (M, r) => { M.pickupDur += r * .08; } });
+  node({ id: 'pk_cache', branch: 'pickups', kind: 'unlock', name: 'Relic Cache', max: 3, base: 260, growth: 3, req: { pk_luck: 1 },
+    desc: r => `Start every run with ${r || 1} random relic${(r || 1) > 1 ? 's' : ''} (relics last the whole run).`, apply: (M, r) => { M.relicCache = r; } });
+  node({ id: 'pad_serve', branch: 'paddle', kind: 'unlock', name: 'Perfect Serve', max: 1, base: 140, growth: 2, req: { pad_perfect: 1 },
+    desc: () => 'The first paddle rebound of every level is always a perfect hit.', apply: (M, r) => { M.servePerfect = r > 0; } });
+  node({ id: 'ec_combo', branch: 'economy', kind: 'cap', name: 'Combo Keeper', base: 40, growth: 1.35, req: { ec_points: 1 },
+    desc: r => r <= 5 ? `Combos last +${(r * .6).toFixed(1)} s longer before breaking (cap +3 s).` : `+3 s (capped). Extra ranks: +${(r - 5) * 2}% points.`,
+    apply: (M, r) => { M.comboTime += Math.min(r, 5) * .6; M.points *= 1 + Math.max(0, r - 5) * .02; } });
+  // ---------- Keystones: big, rule-changing unlocks gated by your deepest level ----------
+  const ks = o => node(Object.assign({ branch: 'keystones', kind: 'unlock', max: 1, growth: 2.5 }, o));
+  ks({ id: 'ks_vault', name: 'Pickup Vault', minBest: 6, base: 1500, desc: () => 'Timed good pickups last until the level ends.', apply: (M, r) => { M.pickupVault = r > 0; } });
+  ks({ id: 'ks_relic', name: 'Relic Hunter', minBest: 8, base: 3000, max: 2, desc: r => `Relics drop ${1 + (r || 1)}× as often, and every boss gives +${r || 1} extra relic.`, apply: (M, r) => { M.relicFind += .0025 * r; M.bossRelics = r; } });
+  ks({ id: 'ks_twin', name: 'Twin Core', minBest: 10, base: 6000, desc: () => 'Every serve has a second main ball at 70% power.', apply: (M, r) => { M.twinCore = r > 0; } });
+  ks({ id: 'ks_carto', name: 'Cartographer', minBest: 12, base: 4000, desc: () => 'One more route option between levels, and events show their name in advance.', apply: (M, r) => { M.routeExtra = r; } });
+  ks({ id: 'ks_heirloom', name: 'Heirloom', minBest: 14, base: 8000, max: 3, desc: r => `Start every run with ${r || 1} random upgrade${(r || 1) > 1 ? 's' : ''} at rank 2.`, apply: (M, r) => { M.heirloom = r; } });
+  ks({ id: 'ks_overload', name: 'Overload', minBest: 18, base: 25000, desc: () => 'Energy capacity ×2 and abilities cost 25% less energy.', apply: (M, r) => { if (r) { M.overload = true; M.energyCap *= 2; } } });
+  ks({ id: 'ks_evolab', name: 'Evolution Lab', minBest: 20, base: 30000, desc: () => 'Evolutions need both upgrades at rank 2 instead of 3.', apply: (M, r) => { if (r) M.evoRank = 2; } });
+  ks({ id: 'ks_momentum', name: 'Momentum Core', minBest: 25, base: 80000, max: 3, growth: 2.2,
+    desc: r => `All damage +${r || 1}% for every level reached this run, up to +200% (reached at level ${Math.ceil(200 / (r || 1))}).`, apply: (M, r) => { M.momentum = .01 * r; } });
+  ks({ id: 'ks_bossbreak', name: 'Boss Breaker', minBest: 30, base: 60000, max: 5, desc: r => `Bosses and elites take +${40 * (r || 1)}% damage.`, apply: (M, r) => { M.bossDmg *= 1 + .4 * r; } });
+  ks({ id: 'ks_insight', name: 'Deep Insight', minBest: 40, base: 200000, desc: () => 'Every 5th level grants an extra upgrade pick.', apply: (M, r) => { M.insight = r > 0; } });
   cross('x_netshock', 'Shield Shockwaves', 1000, { def_net: 2, dem_blast: 5 }, 'Safety-net bounces release a shockwave into the wall.', 'netShock');
   cross('x_critelem', 'Elemental Criticals', 1500, { imp_crit: 5, el_fire: 3 }, 'Critical hits apply one of your owned statuses to the target.', 'critElem');
   cross('x_perfturret', 'Kinetic Turrets', 1200, { pad_perfect: 3, au_turret: 1 }, 'Perfect rebounds make every turret fire an extra volley.', 'perfTurret');
@@ -237,7 +258,7 @@ IB.Meta = (() => {
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: .25,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
-      cross: {}, abilities: [], mastery: {}, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0 };
+      cross: {}, abilities: [], mastery: {}, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
   /** Aggregate owned ranks into the stats a run uses. */
   function compute(ranks) {
@@ -248,13 +269,14 @@ IB.Meta = (() => {
   }
   const COST = .6;   // global price scale: faster permanent progress
   const cost = (n, r) => Math.ceil(n.base * COST * n.growth ** r);
-  function available(n, ranks) {
+  function available(n, ranks, best = Infinity) {
+    if (n.minBest && best < n.minBest) return false;
     if (!n.req) return true;
     return Object.entries(n.req).every(([k, v]) => (ranks[k] || 0) >= v);
   }
   /** Buy up to `count` ranks (Infinity = max affordable). Returns ranks bought. Mutates save. */
   function buy(save, id, count = 1) {
-    const n = byId[id]; if (!n || !available(n, save.ranks)) return 0;
+    const n = byId[id]; if (!n || !available(n, save.ranks, save.stats ? save.stats.bestLevel || 0 : Infinity)) return 0;
     let bought = 0;
     while (bought < count) {
       const r = save.ranks[id] || 0;

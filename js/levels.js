@@ -87,7 +87,7 @@ IB.Levels = (() => {
   // health exponent grows slightly faster with depth (quadratic term): it always overtakes a build's polynomial growth eventually
   const unitLog = n => (n - 1) * Math.log(C.scale.hpGrowth) + C.scale.hpQuad * (n - 1) ** 2 + Math.log(1 + C.scale.hpLinear * (n - 1));
   const unit = n => Math.exp(unitLog(n));   // brick health unit (real size); combat stores health relative to it
-  const reward = n => Math.exp(Math.min(667, (n - 1) * Math.log(C.scale.rewardGrowth) + C.scale.rewardQuad * (n - 1) ** 2));   // points per ordinary brick
+  const reward = n => C.scale.rewardBase * Math.exp(Math.min(667, (n - 1) * Math.log(C.scale.rewardGrowth) + C.scale.rewardQuad * (n - 1) ** 2));   // points per ordinary brick
   const brickCount = n => 20 + 4 * (n - 1);
   const cols = n => Math.min(C.grid.maxCols, C.grid.minCols + Math.floor((n - 1) / 3));
   const PATTERNS = {

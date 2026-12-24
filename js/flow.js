@@ -10,6 +10,8 @@ IB.Flow = (() => {
     R.freeDrafts = Math.floor((startAt - 1) / 3);
     R.level = startAt - 1;
     save.stats.runs = (save.stats.runs || 0) + 1;
+    for (let i = 0; i < (R.M.relicCache || 0); i++) { let id = IB.Relics.roll(R), g = 0; while (IB.Relics.byId[id].instant && g++ < 9) id = IB.Relics.roll(R); IB.Relics.add(R, id); }
+    if (R.M.heirloom) { const pool = IB.U.shuffle(U.list.filter(u => !R.upg[u.id] && (!u.needs || u.needs(R))).map(u => u.id), R.rng); for (const id of pool.slice(0, R.M.heirloom)) S.addUpgrade(R, id, 2, true); }
     if (R.M.starterPick) { R.phase = 'starter'; R.cards = U.draft(R, 3).filter(c => c.kind !== 'evo').slice(0, 3); if (R.cards.length) return R; }
     return afterStarter(R);
   }
@@ -23,7 +25,8 @@ IB.Flow = (() => {
     if (R.phase !== 'level') return;
     const info = R.levelInfo;
     let n = info.treasure ? 0 : 1;
-    if (info.kind === 'boss') n = 2;
+    if (info.kind === 'boss') { n = 2; for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }
+    if (R.M.insight && R.level % 5 === 0 && n > 0) n++;
     if (R.bonusDraft && info.kind === 'siege') { n += R.bonusDraft; R.bonusDraft = 0; }
     R.extraChoice = info.elite ? 1 : 0;
     R.draftsLeft = n; R.afterDraft = 'route';
@@ -52,7 +55,7 @@ IB.Flow = (() => {
     const c = R.cards && R.cards[i]; if (!c || !R.M.reserve || R.reserved || c.reserved) return false;
     R.reserved = c; R.cards.splice(i, 1); return true;
   }
-  function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); }
+  function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); if (R.M.routeExtra) for (const o of R.routes) if (o.kind === 'event') o.event = Rt.rollEvent(R).id; }
   function chooseRoute(R, i) {
     const o = R.routes && R.routes[i]; if (!o || R.phase !== 'route') return false;
     R.routes = null;
@@ -61,9 +64,11 @@ IB.Flow = (() => {
     if (o.kind === 'merchant') R.stop.items = Rt.merchant(R);
     if (o.kind === 'recovery') R.stop.opts = Rt.recovery(R);
     if (o.kind === 'vault') R.stop.opts = Rt.vault(R);
-    if (o.kind === 'event') { const e = Rt.rollEvent(R); R.stop.event = e.id; R.stop.opts = e.choices(R); }
+    if (o.kind === 'event') { const e = o.event ? Rt.EVENTS.find(x => x.id === o.event) || Rt.rollEvent(R) : Rt.rollEvent(R); R.stop.event = e.id; R.stop.opts = withRelic(R, e); }
     return true;
   }
+  /** Every event also offers one free relic, so an event is a real alternative to an elite. */
+  function withRelic(R, e) { const o = e.choices(R); if (e.id !== 'reliquary') { const id = IB.Relics.roll(R); o.push({ label: 'Take the relic', relic: id, gain: `${IB.Relics.byId[id].name}: ${IB.Relics.byId[id].text} (whole run)`, apply: R => IB.Relics.add(R, id) }); } return o; }
   function stopChoose(R, i) {
     const st = R.stop; if (!st || !st.opts) return false; const o = st.opts[i]; if (!o || (o.can && !o.can(R))) return false;
     o.apply(R); st.chosen = true; return leaveStop(R);
@@ -91,7 +96,7 @@ IB.Flow = (() => {
     save.run = null;
     return pts;
   }
-  return { start, pickStarter, onClear, pickCard, skipDraft, reroll, banish, reserve, chooseRoute, stopChoose, leaveStop, finish, toRoute };
+  return { start, pickStarter, onClear, pickCard, skipDraft, reroll, banish, reserve, chooseRoute, stopChoose, leaveStop, finish, toRoute, withRelic };
 })();
 
 IB.Save = (() => {
@@ -139,7 +144,7 @@ IB.Save = (() => {
       banished: R.banished, reserved: R.reserved, rerolls: R.rerolls, banishes: R.banishes, stats: R.stats, flawless: R.flawless, streak: R.streak || 0, fragments: R.fragments,
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
-      challenge: R.challenge || null, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0 };
+      challenge: R.challenge || null, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
     if (R.phase === 'level' && R.levelInfo) {
       snap.kind = R.levelInfo.kind; snap.time = R.time.t; snap.levelPoints = R.levelPoints; snap.lifeLost = R.lifeLostThisLevel;
       snap.bricks = R.bricks.map(b => { const o = {}; for (const k of BKEYS) o[k] = b[k]; if (b.st) o.st = Object.assign({}, b.st); return o; });
@@ -154,7 +159,7 @@ IB.Save = (() => {
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
       bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
       cards: snap.cards, routes: snap.routes, draftsLeft: snap.draftsLeft, afterDraft: snap.afterDraft, extraChoice: snap.extraChoice,
-      secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart });
+      secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
     if (R.curses.includes('adapt')) R.curseAdapt = true;
     IB.Sim.rebuildHooks(R);
     R.level = snap.level; R.phase = snap.phase;
@@ -169,7 +174,7 @@ IB.Save = (() => {
       R.stop = { kind: snap.stop.kind, then: snap.stop.then, items: snap.stop.items };
       if (snap.stop.kind === 'recovery') R.stop.opts = IB.Route.recovery(R);
       if (snap.stop.kind === 'vault') R.stop.opts = IB.Route.vault(R);
-      if (snap.stop.kind === 'event') { const e = IB.Route.rollEvent(R); R.stop.event = e.id; R.stop.opts = e.choices(R); }
+      if (snap.stop.kind === 'event') { const e = IB.Route.rollEvent(R); R.stop.event = e.id; R.stop.opts = IB.Flow.withRelic(R, e); }
     } else if (snap.phase === 'starter' || snap.phase === 'draft' || snap.phase === 'route') { if (!R.cards && snap.phase !== 'route') R.cards = IB.Upgrades.draft(R); if (snap.phase === 'route' && !R.routes) R.routes = IB.Route.options(R); }
     else { R.phase = 'level'; R.level = snap.level - 1; IB.Sim.startLevel(R, snap.level, 'battle'); }
     return R;

@@ -45,7 +45,9 @@ IB.U = (() => {
     return m.toFixed(2) + 'e' + e;
   }
   /** Display a level-relative value v (hp/damage) whose real size is v·e^scaleLog. */
-  const fmtS = (v, scaleLog = 0) => v > 0 ? (scaleLog < 600 ? fmt(Math.ceil(v * Math.exp(scaleLog) - 1e-9)) : fmtL(Math.log(v) + scaleLog)) : '0';
+  /** Brick health text: one decimal below 10 (so every hit visibly lowers it), whole/compact numbers above. */
+  const fmtS = (v, scaleLog = 0) => { if (!(v > 0)) return '0'; if (scaleLog >= 600) return fmtL(Math.log(v) + scaleLog); const x = v * Math.exp(scaleLog);
+    return x < 10 ? String(Math.ceil(x * 10 - 1e-9) / 10) : fmt(Math.ceil(x - 1e-9)); };
   const logAdd = (a, b) => a === -Infinity ? b : b === -Infinity ? a : Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b)));
   return { clamp, lerp, dist2, mulberry32, fmt, fmtL, fmtS, logAdd, pct, pick, shuffle, weightedPick, capped, overflow };
 })();
@@ -78,7 +80,7 @@ IB.CFG = {
     { name: 'Dangerous', at: 1.6, col: '#e07b3c' }, { name: 'Overdrive', at: 2.2, col: '#d8492f' },
     { name: 'Critical', at: 3.2, col: '#b32626' }] },
   // Endless scaling (tuned by tests/balance.js)
-  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0005, rewardGrowth: 1.06, rewardQuad: .0001, bossEvery: 10 },
+  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .001, rewardBase: 1.3, rewardGrowth: 1.045, rewardQuad: .00003, bossEvery: 10 },
 };
 
 /** Speed curve helpers, shared by sim, HUD and tests. */

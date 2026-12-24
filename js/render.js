@@ -220,6 +220,8 @@ IB.Render = (() => {
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(16,11,7,.9)'; ctx.strokeText(s, tx, ty);
       ctx.fillStyle = t.bounty ? '#f3d27a' : '#f3e9d2'; ctx.fillText(s, tx, ty);
     }
+    // health bar: only once damaged, so the wall stays clean
+    if (!t.boss && t.hp < t.maxHp && w > 20) { const f = Math.max(0, t.hp / t.maxHp); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x + 4, y + h - 4, w - 8, 3); ctx.fillStyle = f > .5 ? '#8fc488' : f > .25 ? '#e9b44f' : '#e2675b'; ctx.fillRect(x + 4, y + h - 4, (w - 8) * f, 3); }
   }
   function drawRole(R, t, x, y, w, h) {
     ctx.save();
@@ -353,7 +355,11 @@ IB.Render = (() => {
     for (const k of R.pickups) {
       const p = IB.Pickups.byId[k.id]; const x = k.x, y = k.y, bob = Math.sin(R.realT * 6 + k.x) * 1.5;
       ctx.save(); ctx.translate(0, bob);
-      if (p.good) {
+      if (p.relic) {   // gold hexagon: lasts the whole run
+        const hex = (r, ox = 0, oy = 0) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; ctx.lineTo(x + ox + Math.cos(a) * r, y + oy + Math.sin(a) * r); } ctx.closePath(); };
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; hex(19, 2, 3); ctx.fill(); ctx.shadowColor = 'rgba(233,180,79,.8)'; ctx.shadowBlur = 12;
+        ctx.fillStyle = '#3b2f14'; hex(18); ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#e9b44f'; ctx.lineWidth = 3; ctx.stroke(); drawIcon('p_' + k.id, x, y, 18, '#f6d68a');
+      } else if (p.good) {
         ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x + 2, y + 3, 17, 0, 7); ctx.fill();
         const g = ctx.createRadialGradient(x - 5, y - 6, 2, x, y, 17); g.addColorStop(0, '#f4f7ef'); g.addColorStop(1, '#9fb89a'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
         ctx.strokeStyle = '#3f6e3b'; ctx.lineWidth = 3; ctx.stroke(); drawIcon('p_' + k.id, x, y, 20, '#20351f');
@@ -363,7 +369,7 @@ IB.Render = (() => {
         ctx.strokeStyle = '#e07060'; ctx.lineWidth = 2; ctx.stroke(); drawIcon('p_' + k.id, x, y, 17, '#ffd8cf');
       }
       const lab = p.name; ctx.font = '700 13px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,8,10,.85)'; ctx.strokeText((p.good ? '+ ' : '− ') + lab, x, y - 28); ctx.fillStyle = p.good ? '#c9eec2' : '#ffb3a6'; ctx.fillText((p.good ? '+ ' : '− ') + lab, x, y - 28);
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,8,10,.85)'; const pre = p.relic ? '★ ' : p.good ? '+ ' : '− '; ctx.strokeText(pre + lab, x, y - 28); ctx.fillStyle = p.relic ? '#f6d68a' : p.good ? '#c9eec2' : '#ffb3a6'; ctx.fillText(pre + lab, x, y - 28);
       ctx.restore();
     }
   }
