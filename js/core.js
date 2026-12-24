@@ -66,7 +66,7 @@ IB.CFG = {
   step: 1 / 120,                         // fixed physics step in real seconds
   field: { top: 96, side: 26, gap: 5, brickH: 28 },
   grid: { minCols: 10, maxCols: 18, minRows: 3, maxRows: 10 },
-  paddle: { w: 150, h: 16, y: 742, keySpeed: 1250, dashDist: 300, dashTime: .12 },
+  paddle: { w: 150, h: 16, y: 742, keySpeed: 1500, dashDist: 300, dashTime: .12 },
   ball: { r: 8, speed: 520, maxR: 22 },
   serve: { y: 500, dropMult: .7, variance: .14 },
   lives: 3, maxLives: 9,

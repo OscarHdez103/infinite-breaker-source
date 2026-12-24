@@ -148,11 +148,11 @@ async def full_flow(b):
     longest = await ev("Math.max(...[...document.querySelectorAll('#ovPanel .card .sh')].map(e => e.textContent.length))"); check(ctx, 'card summaries are short', longest <= 60, longest)
     n0 = await ev('IBGame.R.rerolls'); await pg.click('button[data-act=reroll]'); await pg.wait_for_timeout(80)
     check(ctx, 'reroll', await ev('IBGame.R.rerolls') == n0 - 1)
-    await pg.click('button[data-act=banish]'); await pg.click('#ovPanel .card[data-i="0"]'); await pg.wait_for_timeout(80)
+    await pg.click('button[data-act=banish]'); await pg.click('#ovPanel .card[data-i="0"] h3'); await pg.wait_for_timeout(80)
     check(ctx, 'banish', await ev('Object.keys(IBGame.R.banished).length') == 1)
     if await ev("!!document.querySelector('button[data-act=reserve]')"):
         await pg.click('button[data-act=reserve]'); await pg.wait_for_timeout(80); check(ctx, 'reserve', await ev('!!IBGame.R.reserved'))
-    picks = await ev('Object.keys(IBGame.R.upg).length'); await pg.click('#ovPanel .card[data-act=pick]'); await pg.wait_for_timeout(150)
+    picks = await ev('Object.keys(IBGame.R.upg).length'); await pg.click('#ovPanel .card[data-act=pick] h3'); await pg.wait_for_timeout(150)
     check(ctx, 'pick a card', await ev('Object.keys(IBGame.R.upg).length') >= picks and await ev("IBGame.R.phase === 'route'"))
     await ev("IB.Sim.addUpgrade(IBGame.R, 'combustion', 2); IB.Sim.addUpgrade(IBGame.R, 'frost', 1); IB.UI.showOverlay('route')")
     check(ctx, 'route screen shows the build', await ev("document.querySelectorAll('#ovPanel .mini .ic').length >= 2"))
@@ -254,7 +254,16 @@ async def mobile(b):
     await pg.tap('button[data-act=newRun]'); await pg.wait_for_timeout(300)
     box = await (await pg.query_selector('#cv')).bounding_box(); await pg.touchscreen.tap(box['x'] + box['width'] * .3, box['y'] + box['height'] * .8); await pg.wait_for_timeout(300)
     check(ctx, 'tap launches', await pg.evaluate("IBGame.R.state === 'play'"))
-    check(ctx, 'tap moves the paddle toward the touch', abs(await pg.evaluate('IBGame.R.paddle.x') - 1280 * .3) < 60, await pg.evaluate('IBGame.R.paddle.x'))
+    check(ctx, 'trackpad mode: a tap does not jump the paddle under the finger', abs(await pg.evaluate('IBGame.R.paddle.x') - 640) < 5, await pg.evaluate('IBGame.R.paddle.x'))
+    pad = await (await pg.query_selector('#tpad')).bounding_box(); check(ctx, 'touch pad sits below the arena', pad and pad['y'] >= box['y'] + box['height'] - 1 and pad['height'] >= 100, pad)
+    cdp = await c.new_cdp_session(pg); x, y = pad['x'] + pad['width'] * .6, pad['y'] + pad['height'] / 2; x0 = await pg.evaluate('IBGame.R.paddle.x')
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for i in range(8): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x - 6 * (i + 1), 'y': y}]}); await pg.wait_for_timeout(25)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(80)
+    x1 = await pg.evaluate('IBGame.R.paddle.x'); check(ctx, 'dragging on the pad moves the paddle the same way', x1 < x0 - 100, f'{x0:.0f} → {x1:.0f}')
+    await pg.evaluate("IBGame.save.settings.touchMode = 'direct'"); await pg.touchscreen.tap(box['x'] + box['width'] * .8, box['y'] + box['height'] * .5); await pg.wait_for_timeout(300)
+    check(ctx, 'direct mode: paddle follows the finger', abs(await pg.evaluate('IBGame.R.paddle.x') - 1280 * .8) < 60, await pg.evaluate('IBGame.R.paddle.x'))
+    await pg.evaluate("IBGame.save.settings.touchMode = 'pad'")
     await pg.tap('#pauseBtn'); await pg.wait_for_timeout(100); check(ctx, 'pause button works', await pg.evaluate('IBGame.paused'))
     await pg.tap('button[data-act=resume]'); await pg.wait_for_timeout(100); check(ctx, 'resume by tap', not await pg.evaluate('IBGame.paused'))
     await pg.screenshot(path=os.path.join(SHOTS, 'narrow.png'))
@@ -293,11 +302,24 @@ async def short_screen(b):
     await pg.screenshot(path=os.path.join(SHOTS, 'short.png'))
     check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await c.close()
 
+async def dev_link(b):
+    ctx = 'developer link'
+    pg, errs = await new_page(b); ev = pg.evaluate
+    await pg.goto(GAME); await pg.wait_for_timeout(400); await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(900)
+    check(ctx, 'cheat button hidden without the passphrase', await ev("getComputedStyle(document.getElementById('cheatBtn')).display === 'none'"))
+    await pg.goto(GAME + '?dev=wrong'); await pg.wait_for_timeout(900); check(ctx, 'wrong ?dev= does not unlock', not await ev("IB.Cheats.unlocked(IBGame.save)"))
+    await pg.goto(GAME + '?dev=brick-wizard-2026'); await pg.wait_for_timeout(1200)
+    check(ctx, '?dev=<passphrase> unlocks and shows the 🛠 button', await ev("IB.Cheats.unlocked(IBGame.save) && getComputedStyle(document.getElementById('cheatBtn')).display !== 'none'"))
+    check(ctx, 'passphrase is removed from the address bar', 'dev=' not in await ev('location.href'))
+    await pg.click('#cheatBtn'); await pg.wait_for_timeout(150); check(ctx, '🛠 opens the cheat menu', await ev("IBGame.fullOpen === 'cheats'"))
+    check(ctx, 'no page or console errors', not errs, '; '.join(errs[:3]))
+    await pg.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         for fn in [full_flow(b), frame_ctx(b, 'sandbox-strict', 'allow-scripts', False), frame_ctx(b, 'sandbox-lock', 'allow-scripts allow-same-origin allow-pointer-lock', False),
-                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b)]:
+                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b)]:
             try: await fn
             except Exception as e: check('crash', 'context crashed', False, ' '.join(str(e).splitlines()[:6]))
         await b.close()

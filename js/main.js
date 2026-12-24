@@ -40,7 +40,7 @@
   };
   G.openBuild = () => { if (!G.R || G.mode === 'menu' || G.fullOpen) return; if (G.mode === 'play' && !G.paused) pause(); UI.setBack(UI.curOv()); UI.showOverlay('build'); };
   G.openHelp = () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('help'); };
-  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { startLevel: challenge ? 1 : lvl, challenge }); G.paused = false; enterPhase(); lockMouse(); };
+  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.paused = false; enterPhase(); lockMouse(); };
   G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
   G.pickCard = i => { if (F.pickCard(G.R, i)) enterPhase(); };
   G.pickStarter = i => { F.pickStarter(G.R, i); enterPhase(); };
@@ -113,24 +113,67 @@
     if (k === 'Space') { inp.launch = true; inp.hold = true; }
     if (k === 'KeyQ') inp.ability[0] = true; if (k === 'KeyE') inp.ability[1] = true; if (k === 'KeyR') inp.ability[2] = true;
     if (k === 'KeyT') inp.bank = true;
-    if (k === 'KeyF') inp.steer = true;
+    if (k === 'KeyF') { inp.steer = true; inp.steerKey = true; }
     IB.Audio.ensure();
   });
-  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') inp.hold = false; if (e.code === 'KeyF') inp.steer = false; });
-  function readDir() { const l = keys.has('ArrowLeft') || keys.has('KeyA'), r = keys.has('ArrowRight') || keys.has('KeyD'); inp.dir = (r ? 1 : 0) - (l ? 1 : 0); }
-  cv.addEventListener('pointermove', e => {
-    if (G.mode !== 'play' || G.paused) return;
-    if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (C.W / r.width); inp.mouseX = null; }
-    else inp.mouseX = toField(e);
-  });
-  cv.addEventListener('pointerdown', e => {
+  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') inp.hold = false; if (e.code === 'KeyF') { inp.steer = false; inp.steerKey = false; } });
+  /* Keyboard: A/D or arrows. Taps nudge precisely, holding accelerates to full speed; hold ↓ / S / Ctrl for fine control. */
+  function readDir() {
+    const l = keys.has('ArrowLeft') || keys.has('KeyA'), r = keys.has('ArrowRight') || keys.has('KeyD');
+    const kd = (r ? 1 : 0) - (l ? 1 : 0), fine = keys.has('ArrowDown') || keys.has('KeyS') || keys.has('ControlLeft') || keys.has('ControlRight');
+    const gp = pollPad();
+    if (gp && gp.x) { inp.dir = gp.x; inp.analog = true; inp.fine = gp.fine; }
+    else { inp.dir = kd || (gp ? gp.dpad : 0); inp.analog = false; inp.fine = fine || (gp && gp.fine); }
+  }
+  /* ---------- gamepad (standard mapping): left stick analog (precise), d-pad like keys, A launch / hold, X Y B = abilities,
+     LB/RB dash, LT fine control, RT steer, Start pause, Back/View = build. In menus the d-pad moves focus and A clicks. ---------- */
+  const padPrev = {};
+  function pollPad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : []; let g = null; for (const p of pads) if (p && p.connected) { g = p; break; } if (!g) return null;
+    const btn = i => !!(g.buttons[i] && g.buttons[i].pressed), press = i => { const b = btn(i), was = padPrev[i]; padPrev[i] = b; return b && !was; };
+    const dz = G.save.settings.padDeadzone ?? .15, ax = g.axes[0] || 0, mag = Math.abs(ax) < dz ? 0 : (Math.abs(ax) - dz) / (1 - dz);
+    const x = Math.sign(ax) * mag ** 1.6;   // response curve: small tilts are very precise
+    const out = { x, dpad: (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0), fine: (g.buttons[6] && g.buttons[6].value > .3) };
+    if (G.mode === 'play' && !G.paused && !G.tipOpen && !G.fullOpen) {
+      if (press(0)) inp.launch = true; inp.hold = btn(0) || inp.holdTouch || inp.holdMouse || keys.has('Space');
+      if (press(2)) inp.ability[0] = true; if (press(3)) inp.ability[1] = true; if (press(1)) inp.ability[2] = true;
+      if (press(4)) inp.dash = -1; if (press(5)) inp.dash = 1; inp.steer = (g.buttons[7] && g.buttons[7].value > .3) || inp.steerKey;
+      if (press(9)) pause(); if (press(8)) G.openBuild();
+    } else {   // menus: d-pad / stick move focus, A clicks, B or Start goes back
+      const nav = press(12) || press(14) ? -1 : press(13) || press(15) ? 1 : 0;
+      if (nav) { const els = [...document.querySelectorAll('#full:not([hidden]) button:not([disabled]), #ov:not([hidden]) button:not([disabled]), #ov:not([hidden]) .card[role=button], #tip:not([hidden]) button')]; if (els.length) { const i = els.indexOf(document.activeElement); els[(i + nav + els.length) % els.length].focus(); } }
+      if (press(0) && document.activeElement && document.activeElement.click) document.activeElement.click();
+      if (press(1) || press(9)) { if (G.tipOpen) G.closeTip(); else if (G.fullOpen) UI.closeFull(); else if (G.paused) G.resume(); }
+      press(2); press(3); press(4); press(5); press(8);
+    }
+    return out;
+  }
+  addEventListener('gamepadconnected', () => UI.toast('Controller connected: left stick moves (tilt a little for precision), A launches, X/Y/B abilities, LB/RB dash, LT fine control.'));
+  /* ---------- pointer: mouse moves directly; touch is a trackpad by default — drag anywhere (finger below the paddle,
+     or on the touch pad under the arena) and the paddle follows the drag, so your finger never hides it. A quick tap launches. ---------- */
+  const touch = { id: null, x: 0, t: 0, moved: 0 };
+  function touchStart(e) {
     IB.Audio.ensure();
     if (G.mode !== 'play' || G.paused || G.tipOpen) return;
-    if (e.pointerType === 'mouse') { if (e.button === 2) { inp.steer = true; return; } lockMouse(); }
-    if (!mouse.locked) inp.mouseX = toField(e);
-    inp.launch = true; inp.hold = true;
-  });
-  addEventListener('pointerup', e => { inp.hold = false; if (e.button === 2) inp.steer = false; });
+    if (e.pointerType === 'mouse') { if (e.button === 2) { inp.steer = true; return; } lockMouse(); if (!mouse.locked) inp.mouseX = toField(e); inp.launch = true; inp.hold = true; inp.holdMouse = true; return; }
+    e.preventDefault(); touch.id = e.pointerId; touch.x = e.clientX; touch.t = performance.now(); touch.moved = 0; inp.holdTouch = true; inp.hold = true;
+    if (G.save.settings.touchMode === 'direct') { inp.mouseX = toField(e); inp.launch = true; }
+  }
+  function touchMove(e) {
+    if (G.mode !== 'play' || G.paused) return;
+    if (e.pointerType === 'mouse') { if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (C.W / r.width); inp.mouseX = null; } else if (e.currentTarget === cv) inp.mouseX = toField(e); return; }
+    if (e.pointerId !== touch.id) return; e.preventDefault();
+    if (G.save.settings.touchMode === 'direct') { inp.mouseX = toField(e); return; }
+    const r = cv.getBoundingClientRect(), dx = (e.clientX - touch.x) * (C.W / r.width) * (G.save.settings.touchSens || 1.7);
+    touch.x = e.clientX; touch.moved += Math.abs(dx); inp.mouseDX += dx; inp.mouseX = null;
+  }
+  function touchEnd(e) {
+    if (e.pointerType === 'mouse') { inp.hold = false; inp.holdMouse = false; if (e.button === 2) inp.steer = false; return; }
+    if (e.pointerId !== touch.id) return; touch.id = null; inp.holdTouch = false; inp.hold = false;
+    if (G.save.settings.touchMode !== 'direct' && performance.now() - touch.t < 260 && touch.moved < 30 && G.mode === 'play' && !G.paused) inp.launch = true;   // tap = launch
+  }
+  for (const el of [cv, document.getElementById('tpad')]) { if (!el) continue; el.addEventListener('pointerdown', touchStart); el.addEventListener('pointermove', touchMove); }
+  addEventListener('pointerup', touchEnd); addEventListener('pointercancel', touchEnd);
   cv.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('blur', () => { keys.clear(); inp.hold = false; inp.steer = false; pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); G.saveRun(); } });
@@ -151,7 +194,7 @@
         else { acc = Math.min(acc + dt, C.step * 12); while (acc >= C.step) { S.step(R, C.step, inp); acc -= C.step; } }
         if (R.state === 'clear' && R.phase === 'level' && G.clearAt && now - G.clearAt > 1100) { G.clearAt = 0; F.onClear(R); enterPhase(); }
         autosave += dt; if (autosave > 5) { autosave = 0; G.saveRun(); }
-      }
+      } else pollPad();
       IB.Render.draw(G.R && G.mode !== 'menu' ? G.R : G.demo(), 1, G.paused ? 0 : dt);
       hudT += dt; if (hudT > .1 && G.R) { hudT = 0; UI.hud(G.R); }
       G.frames++;
@@ -159,6 +202,11 @@
   }
   let demoR = null;
   G.demo = () => { if (!demoR) { try { demoR = IB.Sim.newRun(IB.Save.fresh(), { seed: 12 }); IB.Sim.startLevel(demoR, 14, 'battle'); demoR.balls = []; } catch (e) { demoR = null; } } return demoR; };
+  /* Developer access: ?dev=<passphrase> in the address unlocks the cheat menu on this device (then the parameter is removed). */
+  try { const q = new URLSearchParams(location.search), d = q.get('dev') || (location.hash.match(/dev=([^&]+)/) || [])[1];
+    if (d) { if (IB.Cheats.tryUnlock(G.save, decodeURIComponent(d))) { G.persist(); setTimeout(() => UI.toast('Cheat menu unlocked on this device: press ` or the 🛠 button.'), 400); } q.delete('dev'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch (e) {}
+  document.getElementById('cheatBtn').addEventListener('click', () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('cheats'); });
+  setInterval(() => { const b = document.getElementById('cheatBtn'), on = IB.Cheats.unlocked(G.save); if (b.hidden === on) b.hidden = !on; }, 700);
   UI.showOverlay('menu');
   requestAnimationFrame(frame);
 })();

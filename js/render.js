@@ -16,7 +16,7 @@ IB.Render = (() => {
     relay: { a: '#5a5e62', b: '#383b3e', speck: '#b0643a', edge: '#1c1d1f' }, boss: { a: '#5b5048', b: '#2f2823', speck: '#6e6258', edge: '#15110e' },
   };
   let cv, ctx, scale = 1, dpr = 1, bg = null, sprites = new Map(), cracks = new Map(), settings = { fx: 1, shake: 1, reducedMotion: false, numbers: true };
-  const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], shake: 0 };
+  const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], chunks: [], motes: [], sweep: 0, flash: 0, combo: null, shake: 0 };
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); }
   function setSettings(s) { settings = Object.assign(settings, s); }
   function resize(w, h) {
@@ -111,7 +111,16 @@ IB.Render = (() => {
     Bus.on('palette', () => { if (cv && cv.width > 2) bg = buildBg(); });
     Bus.on('pickupText', e => floatText(e.x, e.y, e.text, e.good ? IB.Theme.get().ui.good : IB.Theme.get().ui.danger));
     Bus.on('dmg', ev => { if (ev.direct || ev.crit || ev.amt > ev.t.maxHp * .25) num(ev.x, ev.y, ev.amt, ev.crit); if (ev.direct) particles(ev.x, ev.y, matCol(ev.t), 3, 120, .35, 2.5); });
-    Bus.on('kill', ev => { const t = ev.t; particles(t.x + t.w / 2, t.y + t.h / 2, matCol(t), 12, 220, .8, 4); if (t.boss && t.role === 'core') { shake(16); ring(t.x + t.w / 2, t.y + t.h / 2, 400, PAL.brass, 4, .9); } });
+    Bus.on('kill', ev => { const t = ev.t; particles(t.x + t.w / 2, t.y + t.h / 2, matCol(t), 8, 220, .8, 4);
+      if (!settings.reducedMotion && fx.chunks.length < 140) { const n = t.boss ? 10 : 4; for (let i = 0; i < n; i++) fx.chunks.push({ x: t.x + Math.random() * t.w, y: t.y + Math.random() * t.h, vx: (Math.random() - .5) * 260, vy: -80 - Math.random() * 220,
+        w: 6 + Math.random() * Math.min(18, t.w / 4), h: 4 + Math.random() * Math.min(9, t.h / 3), rot: Math.random() * 6, vr: (Math.random() - .5) * 14, col: matCol(t), life: 1.3, max: 1.3 }); }
+      if (t.boss && t.role === 'core') { shake(16); ring(t.x + t.w / 2, t.y + t.h / 2, 400, PAL.brass, 4, .9); fx.flash = .35; } });
+    Bus.on('levelClear', () => { if (settings.reducedMotion) return; fx.sweep = 1; const ui = IB.Theme.get().ui;
+      for (let i = 0; i < 40; i++) fx.chunks.push({ x: Math.random() * C.W, y: C.H + 10, vx: (Math.random() - .5) * 200, vy: -500 - Math.random() * 500, w: 5 + Math.random() * 6, h: 3 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - .5) * 18,
+        col: [ui.acc, ui.accL, ui.good, ui.warn][i % 4], life: 1.8, max: 1.8 }); });
+    Bus.on('wave', () => { fx.wave = 1; });
+    Bus.on('cloud', () => { fx.cloud = 1.2; });
+    Bus.on('comboMilestone', e => { fx.combo = { n: e.n, life: 1.6, max: 1.6 }; });
     Bus.on('blast', b => { ring(b.x, b.y, b.rad, b.type === 'shock' ? 'rgba(232,220,160,.8)' : 'rgba(224,150,70,.85)', b.type === 'shock' ? 1.5 : 3); if (b.type !== 'shock') { particles(b.x, b.y, '#d98a3a', 8, 200, .45, 3, 200); shake(3); } });
     Bus.on('band', onBand);
     Bus.on('tremor', e => { for (const [x, y] of e.row) fx.arcs.push({ x1: e.x, y1: e.y, x2: x, y2: y, life: .16, max: .16, col: 'rgba(200,170,120,.8)' }); cap(fx.arcs, 60); });
@@ -136,6 +145,12 @@ IB.Render = (() => {
     for (const a of [fx.rings, fx.arcs, fx.nums, fx.texts]) for (const r of a) r.life -= dt;
     fx.rings = fx.rings.filter(r => r.life > 0); fx.arcs = fx.arcs.filter(r => r.life > 0); fx.nums = fx.nums.filter(r => r.life > 0); fx.texts = fx.texts.filter(r => r.life > 0);
     fx.shake = Math.max(0, fx.shake - dt * 40);
+    for (const c of fx.chunks) { c.life -= dt; c.vy += 900 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; if (c.y > C.H - 6 && c.vy > 0) { c.y = C.H - 6; c.vy *= -.35; c.vx *= .7; c.vr *= .5; } }
+    fx.chunks = fx.chunks.filter(c => c.life > 0);
+    if (fx.sweep > 0) fx.sweep = Math.max(0, fx.sweep - dt * 1.4); if (fx.wave > 0) fx.wave = Math.max(0, fx.wave - dt * 1.6); if (fx.cloud > 0) fx.cloud -= dt; if (fx.flash > 0) fx.flash = Math.max(0, fx.flash - dt); if (fx.combo && (fx.combo.life -= dt) <= 0) fx.combo = null;
+    // ambient motes: slow dust drifting up through the arena
+    if (fx.motes.length < (settings.reducedMotion ? 0 : 34)) fx.motes.push({ x: Math.random() * C.W, y: C.H + Math.random() * 40, vy: -8 - Math.random() * 18, ph: Math.random() * 6, r: .8 + Math.random() * 1.6 });
+    for (const m of fx.motes) { m.y += m.vy * dt; m.ph += dt; m.x += Math.sin(m.ph) * 6 * dt; } fx.motes = fx.motes.filter(m => m.y > -10);
   }
 
   /* ---------------- main draw ---------------- */
@@ -147,6 +162,7 @@ IB.Render = (() => {
     ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
     if (!R) return;
     scaleLog = R.scaleLog || 0;
+    { const ac = IB.Theme.get().ui.accL; ctx.fillStyle = ac; for (const m of fx.motes) { ctx.globalAlpha = .08 + .06 * Math.sin(m.ph * 2); ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
     drawZones(R, 'under');
     if (R.boss) drawBossArt(R);
     drawLinks(R);
@@ -169,6 +185,7 @@ IB.Render = (() => {
       const y = t.y - (1 - k) * 50; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,10,12,.85)'; ctx.strokeText(t.text, t.x, y); ctx.fillStyle = t.col; ctx.fillText(t.text, t.x, y); }
     ctx.globalAlpha = 1;
     if (R.boss) drawBossBar(R);
+    drawOverlayFx();
     drawPressure(R, rdt);
   }
   function drawLinks(R) {
@@ -308,6 +325,8 @@ IB.Render = (() => {
     if (R.upg.combustion && b.main && !settings.reducedMotion) { ctx.fillStyle = 'rgba(224,120,47,.55)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x - b.vx * .012 * (i + 1) + (Math.random() - .5) * 4, y - b.vy * .012 * (i + 1), r * (.6 - i * .15), 0, 7); ctx.fill(); } }
     if (R.upg.frost && b.main) { ctx.strokeStyle = 'rgba(200,225,235,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.stroke(); }
     if (R.upg.chain && b.main && Math.random() < .3) { ctx.strokeStyle = 'rgba(232,220,160,.8)'; ctx.lineWidth = 1; ctx.beginPath(); const a = Math.random() * 7; ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7)); ctx.stroke(); }
+    const ne = b.main ? Object.keys(R.evo).length : 0;
+    if (ne && !settings.reducedMotion) { const t0 = performance.now() / 600; for (let i = 0; i < Math.min(8, ne); i++) { const a = t0 + i * Math.PI * 2 / Math.min(8, ne); ctx.fillStyle = 'rgba(199,132,82,.85)'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7), 1.8, 0, 7); ctx.fill(); } }
     if (b.ghost || b.phased) { ctx.strokeStyle = 'rgba(220,214,200,.7)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     if (b.energized > 0 || b.charge > 0 || b.next > 1.4) { ctx.strokeStyle = 'rgba(240,200,120,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 7); ctx.stroke(); }
     if (b.pierce > 0 && b.main) { ctx.fillStyle = '#c4934a'; ctx.beginPath(); ctx.moveTo(x, y - r - 6); ctx.lineTo(x - 3, y - r - 1); ctx.lineTo(x + 3, y - r - 1); ctx.fill(); }
@@ -413,7 +432,23 @@ IB.Render = (() => {
     }
     if (layer === 'over' && R.time.slowT > 0) { ctx.fillStyle = 'rgba(169,196,207,.08)'; ctx.fillRect(0, 0, C.W, C.H); }
   }
+  function drawChunks() {
+    for (const c of fx.chunks) { ctx.globalAlpha = Math.min(1, c.life / c.max * 2); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.col; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-c.w / 2, c.h / 2 - 1.5, c.w, 1.5); ctx.restore(); }
+    ctx.globalAlpha = 1;
+  }
+  function drawOverlayFx() {
+    if (fx.sweep > 0) { const y = C.H * fx.sweep, g = ctx.createLinearGradient(0, y - 90, 0, y + 10); const ac = IB.Theme.get().ui.accL; g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.85, ac); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = .35 * Math.min(1, fx.sweep * 3); ctx.fillStyle = g; ctx.fillRect(0, y - 90, C.W, 100); ctx.globalAlpha = 1; }
+    if (fx.wave > 0) { const y = C.H * fx.wave, g = ctx.createLinearGradient(0, y, 0, y + 70); g.addColorStop(0, 'rgba(120,180,210,.55)'); g.addColorStop(1, 'rgba(120,180,210,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, y, C.W, 70); ctx.strokeStyle = 'rgba(200,235,250,.8)'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = 0; x <= C.W; x += 20) ctx.lineTo(x, y + Math.sin(x / 40 + fx.wave * 20) * 5); ctx.stroke(); }
+    if (fx.cloud > 0) { ctx.globalAlpha = Math.min(1, fx.cloud) * .5; ctx.fillStyle = '#3a3f4a'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(120 + i * 130, 26 + (i % 2) * 10, 90, 26, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+    if (fx.flash > 0) { ctx.fillStyle = `rgba(255,245,225,${fx.flash * .9})`; ctx.fillRect(0, 0, C.W, C.H); }
+    if (fx.combo) { const k = fx.combo.life / fx.combo.max, s = 1 + Math.max(0, k - .8) * 2.5; ctx.save(); ctx.translate(30, 92); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, k * 2);
+      ctx.font = '800 30px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,8,10,.8)'; ctx.strokeText(`COMBO ×${fx.combo.n}`, 0, 0); ctx.fillStyle = IB.Theme.get().ui.warn; ctx.fillText(`COMBO ×${fx.combo.n}`, 0, 0); ctx.restore(); ctx.globalAlpha = 1; }
+  }
   function drawFx() {
+    drawChunks();
     for (const p of fx.parts) { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .7); ctx.restore(); }
     ctx.globalAlpha = 1;
     for (const r of fx.rings) { const k = 1 - r.life / r.max; ctx.strokeStyle = r.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = r.w; ctx.beginPath(); ctx.arc(r.x, r.y, r.rad * (.3 + .7 * k), 0, 7); ctx.stroke(); }

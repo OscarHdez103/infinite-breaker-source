@@ -35,6 +35,9 @@ IB.Sim = (() => {
       const el = IB.U.shuffle(IB.Upgrades.list.filter(u => u.cat === 'status' && u.element).map(u => u.id), R.rng);
       for (let i = 0; i < M.primer && i < el.length; i++) if (!R.upg[el[i]]) addUpgrade(R, el[i], 1, true);
     }
+    // Pressure tier (optional difficulty): tougher bricks for more points; mastery: permanent per-family damage
+    R.pressure = Math.max(0, Math.min(10, opts.pressure || 0)); if (R.pressure >= 8) R.lives = Math.max(1, R.lives - 1);
+    R.mastery = {}; for (const id in (save.mastery || {})) { const lv = masteryLevel(save.mastery[id]); if (lv) R.mastery[id] = lv; }
     if (opts.challenge && IB.Challenges.byId[opts.challenge]) { R.challenge = opts.challenge; const ch = IB.Challenges.byId[R.challenge]; if (ch.start) ch.start(R); }
     rebuildHooks(R);
     return R;
@@ -49,6 +52,7 @@ IB.Sim = (() => {
     for (const id of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[id]; if (d) add(d, () => 1); }
     for (const id of R.curses) { const d = IB.Curses.byId[id]; if (d) add(d, () => 1); }
     for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.hooks) { const c = IB.Relics.effective(id, R.relics[id]); add(d, () => c); } }
+    if (R.pressure) { const k = R.pressure; add({ hooks: { mods(R2, c, m) { m.pointBonus += .35 * k; if (k >= 2) m.pickupBad *= 1.5; if (k >= 4) m.escal *= 1.15; } } }, () => 1); }
     { const ov = IB.Relics.overflow(R); if (ov) add({ hooks: { mods(R2, c, m) { m.dmg *= 1 + .03 * c; } } }, () => ov); }
     if (R.challenge) { const d = IB.Challenges.byId[R.challenge]; if (d) add(d, () => 1); }
     for (const t of R.temp) { const d = IB.Pickups.byId[t.id]; if (d && d.hooks) add(d, () => 1); }
@@ -78,10 +82,13 @@ IB.Sim = (() => {
   }
 
   /* ---------------- levels ---------------- */
+  /** Family mastery: ranks owned at the end of runs build XP; each level = +3% of that upgrade's damage (max 10). */
+  const masteryLevel = xp => Math.min(10, Math.floor(Math.sqrt((xp || 0) / 6)));
   function startLevel(R, n, kind) {
     R.level = n; R.state = 'serve';
     const info = IB.Levels.build(R, n, kind || R.nextLevel.kind || 'battle');
     R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
+    if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0;
     IB.Status.clear(); R.hash.clear();
     R.time.t = 0; R.time.mult = 1; R.time.band = 0; R.time.grace = R.M.grace; R.time.k = C.speed.k * (info.escal || 1);
@@ -158,6 +165,7 @@ IB.Sim = (() => {
     if (t.boss || t.elite) amt *= M.bossDmg;
     if (M.momentum) amt *= 1 + Math.min(2, M.momentum * R.level);
     if (o.src && R.synCount && R.synCount[o.src]) amt *= 1 + .1 * R.synCount[o.src];
+    if (o.src && R.mastery && R.mastery[o.src]) amt *= 1 + .03 * R.mastery[o.src];
     const st = t.st;
     if (st) amt *= IB.Status.vulnerability(R, t);
     if (t.shieldedBy && t.shieldedBy.alive) amt *= .15;
@@ -218,6 +226,7 @@ IB.Sim = (() => {
     R.scrap += (t.scrapVal ?? .18) * R.M.scrap * R.mod.scrap;
     gainEnergy(R, 1);
     R.stats.kills++; R.combo++; R.comboT = 3.5 + R.M.comboTime; R.bestCombo = Math.max(R.bestCombo, R.combo);
+    if (R.combo === 10 || R.combo === 25 || R.combo === 50 || (R.combo >= 100 && R.combo % 100 === 0)) IB.Bus.emit('comboMilestone', { n: R.combo });
     if (!t.boss && !t.noDrop) maybeDrop(R, t);
     if (type && type.onDeath) type.onDeath(R, t, ev);
     if (t.onDeath) t.onDeath(R, t, ev);
@@ -338,8 +347,15 @@ IB.Sim = (() => {
     const inv = R.temp.some(e => e.id === 'inverted');
     if (inv && inp.mouseX != null) inp.mouseX = C.W - inp.mouseX;
     if (inv && inp.mouseDX) inp.mouseDX = -inp.mouseDX;
-    if (inp.dir) { target = p.x + (inv ? -inp.dir : inp.dir) * sp * dt; inp.mouseX = null; }
-    else if (inp.mouseX != null) target = p.x + (inp.mouseX - p.x) * Math.min(1, dt * (p.sluggish > 0 ? 8 : 30));
+    if (inp.dir) {
+      // Keys ramp from a precise crawl (taps nudge a few pixels) to full speed over ~0.3 s; a gamepad stick is analog.
+      let k;
+      if (inp.analog) k = inp.dir;
+      else { const d = Math.sign(inp.dir); p.keyT = p.keyDir === d ? (p.keyT || 0) + dt : 0; p.keyDir = d; const ramp = Math.min(1, p.keyT / .3); k = d * (.18 + .82 * ramp * ramp); }
+      if (inp.fine) k *= .3;
+      target = p.x + (inv ? -k : k) * sp * dt; inp.mouseX = null;
+    } else if (inp.mouseX != null) target = p.x + (inp.mouseX - p.x) * Math.min(1, dt * (p.sluggish > 0 ? 8 : 30));
+    if (!inp.dir) p.keyT = 0;
     if (inp.mouseDX) { target += inp.mouseDX * (p.sluggish > 0 ? .5 : 1); inp.mouseDX = 0; }
     if (p.dashT > 0) { p.dashT -= dt; target = p.x + p.dashDir * (C.paddle.dashDist / C.paddle.dashTime) * dt; }
     if (p.dashCd > 0) p.dashCd -= dt;
@@ -452,6 +468,7 @@ IB.Sim = (() => {
     T.t += realDt;
     const k = T.k * (1 - R.M.escDamp) * R.mod.escal;
     if (R.cheatFreeze) T.t = 0;
+    if (R.cheatEnergy) R.energy = R.M.energyCap + (R.mod.energyCap || 0);
     T.mult = IB.Speed.multAt(T.t, k, T.grace + (R.mod.grace || 0)); T.kEff = k; T.gEff = T.grace + (R.mod.grace || 0);
     const bi = IB.Speed.bandIndex(T.mult);
     if (bi !== T.band) { const up = bi > T.band; T.band = bi; IB.Bus.emit('band', { band: bi, up }); if (up) run(R, 'band', bi); }
@@ -617,7 +634,7 @@ IB.Sim = (() => {
     R.finalPoints = pts;
     IB.Bus.emit('runOver', { R });
   }
-  return { newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
+  return { masteryLevel, newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
     addUpgrade, removeUpgrade, rebuildHooks, recomputeMods, run, gainEnergy, dropPickup, hostile, relieve, steerBall, ballSpeed, endRun, loseLife,
     clearLevel, rebuildHash, tryDash, levelCleared, childProc };
 })();

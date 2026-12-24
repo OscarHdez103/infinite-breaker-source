@@ -663,6 +663,25 @@ IB.Upgrades = (() => {
       for (const b of R.balls) { if (!b.main || b.stuck || b.held) continue; for (const t of S.near(R, b.x, b.y, b.r + rad).slice(0, 4)) { S.damage(R, t, b.power * k, { type: 'fire', src: 'comet', depth: 1, proc: .25 }); if (R.upg.combustion) St.apply(R, t, 'heat', 6, { src: 'comet' }); } } },
       kill(R, r, ev) { if (R.evo.supernova && ev.src === 'comet' && !ev.deep) S.areaDamage(R, ev.x, ev.y, 70, .5 + r * .1, { type: 'explosion', src: 'comet', depth: ev.depth + 1, proc: .2, exclude: ev.t, max: 6 }); } } });
 
+  fam({ id: 'thunderhead', name: 'Thunderhead', cat: 'status', tags: ['shock', 'status'], syn: ['chain', 'capnet', 'conductor'],
+    text: 'Every few kills, a storm cloud strikes random bricks.',
+    desc: r => `Every ${Math.max(5, 12 - (r >> 1))} kills a storm cloud strikes ${3 + Math.floor(r / 2)} random bricks for ${pct(.6 + r * .15)} ball damage each.`,
+    hooks: { kill(R, r, ev) { if (ev.deep) return; R.counters.storm = (R.counters.storm || 0) + 1; if (R.counters.storm < Math.max(5, 12 - (r >> 1))) return; R.counters.storm = 0;
+      const n = 3 + Math.floor(r / 2), live = R.bricks.filter(b => b.alive && !b.phaseOff); IB.Bus.emit('cloud', {});
+      for (let i = 0; i < n; i++) S.later(R, .08 * i, () => { const t = IB.U.pick(live.filter(b => b.alive), R.rng); if (!t) return; IB.Bus.emit('arc', { x1: cx(t) + (R.rng() - .5) * 60, y1: 0, x2: cx(t), y2: cy(t), col: 'rgba(225,230,255,.95)' });
+        S.damage(R, t, .6 + r * .15, { type: 'shock', src: 'thunderhead', depth: 1, proc: .4 });
+        if (R.evo.tempest) for (const n2 of S.near(R, cx(t), cy(t), 90, t).slice(0, 2)) { IB.Bus.emit('arc', { x1: cx(t), y1: cy(t), x2: cx(n2), y2: cy(n2) }); S.damage(R, n2, (.6 + r * .15) * .6, { type: 'shock', src: 'tempest', depth: 2, proc: .2 }); } }); } } });
+  fam({ id: 'bloodpact', name: 'Blood Pact', cat: 'build', tags: ['risk'], syn: ['lastball', 'compensation', 'reconstruct'],
+    text: 'Each missing life makes you hit harder.',
+    desc: r => `Direct hits deal +${Math.round((.2 + r * .06) * 100)}% damage for every life below your starting lives.`,
+    hooks: { preHit(R, r, ev) { const miss = Math.max(0, R.M.lives - R.lives); if (miss) ev.raw *= 1 + miss * (.2 + r * .06) * (R.evo.martyr && R.lives <= 1 ? 2 : 1); } } });
+  fam({ id: 'tidal', name: 'Tidal Wave', cat: 'destruction', tags: ['area'], syn: ['shockwave', 'combo', 'resonance'],
+    text: 'Every 25 kills, a wave washes up the arena.',
+    desc: r => `Every ${Math.max(12, 25 - r)} kills a wave rises from the floor and hits up to 30 bricks for ${pct(.4 + r * .1)} ball damage each.`,
+    hooks: { kill(R, r, ev) { if (ev.deep) return; R.counters.tide = (R.counters.tide || 0) + 1; const need = Math.max(12, 25 - r) / (R.evo.tsunami ? 2 : 1); if (R.counters.tide < need) return; R.counters.tide = 0;
+      IB.Bus.emit('wave', {}); const hit = R.bricks.filter(b => b.alive).sort((a, b) => b.y - a.y).slice(0, 30);
+      hit.forEach((b, i) => S.later(R, .02 * i, () => { if (b.alive) S.damage(R, b, (.4 + r * .1) * (R.evo.tsunami ? 1.5 : 1), { type: 'impact', src: 'tidal', depth: 1, proc: .25 }); })); } } });
+
   /* ============ EVOLUTIONS ============ */
   const EVO = [
     { id: 'railgun', name: 'Precision Railgun', needs: ['magnet', 'charge'], text: 'Released captured balls become rail shots: enormous pierce budget and double charge.' },
@@ -708,6 +727,9 @@ IB.Upgrades = (() => {
       hooks: { damage(R, r, ev) { if (ev.src === 'mines' && ev.depth < 3 && R.rng() < .34) S.burstFragments(R, ev.x, ev.y, 3, .5 + r * .1, 'clustermines'); } } },
     { id: 'blizzard', name: 'Blizzard', needs: ['frost', 'shockwave'], text: 'Shockwave rings add 35 chill to every brick they hit.',
       hooks: { damage(R, r, ev) { if (ev.src === 'shockwave' && ev.t.alive) St.apply(R, ev.t, 'chill', 35, { src: 'blizzard' }); } } },
+    { id: 'tempest', name: 'Tempest', needs: ['thunderhead', 'chain'], text: 'Every storm strike arcs on to 2 nearby bricks.' },
+    { id: 'tsunami', name: 'Tsunami', needs: ['tidal', 'shockwave'], text: 'Waves come twice as often and hit 50% harder.' },
+    { id: 'martyr', name: 'Martyr', needs: ['bloodpact', 'lastball'], text: 'On your last life, Blood Pact counts double.' },
     { id: 'goldrush', name: 'Gold Rush', needs: ['bounty', 'executioner'], text: 'Executed bricks pay as if they were bounties (×4 points).',
       hooks: { kill(R, r, ev) { if (ev.src === 'executioner' && !ev.t.bounty) R.points += IB.Levels.reward(R.level) * 3 * R.M.points * R.mod.points; } } },
   ];

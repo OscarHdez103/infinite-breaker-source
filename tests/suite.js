@@ -99,7 +99,7 @@ for (const u of IB.Upgrades.list) t(`family ${u.id}: rank 1, 10 and 40 play with
   return out.join(' ');
 });
 t('every damage-dealing family actually deals damage under its own name', () => {
-  const dealers = ['rowbreak', 'sentry', 'keen', 'comet', 'magma', 'orbitals', 'fragmentation', 'memory', 'chain', 'collapse', 'overkill', 'charges', 'shockwave', 'debris', 'cleave', 'resonance', 'combustion', 'frost', 'poison', 'timing', 'battery', 'excess', 'combo', 'turret', 'drone', 'artillery', 'forge', 'delayed', 'recursion', 'tether', 'parry', 'reflect', 'mines'];
+  const dealers = ['thunderhead', 'tidal', 'rowbreak', 'sentry', 'keen', 'comet', 'magma', 'orbitals', 'fragmentation', 'memory', 'chain', 'collapse', 'overkill', 'charges', 'shockwave', 'debris', 'cleave', 'resonance', 'combustion', 'frost', 'poison', 'timing', 'battery', 'excess', 'combo', 'turret', 'drone', 'artillery', 'forge', 'delayed', 'recursion', 'tether', 'parry', 'reflect', 'mines'];
   const miss = dealers.slice();
   for (const id of dealers) for (const seed of [21, 22, 23]) {   // a few layouts: some formations simply don't suit a family
     const R = run(freshSave({ imp_dmg: 5, def_shield: 3 }), id === 'combo' ? 4 : 9, 'battle', { seed }); if (id === 'tether') S.addUpgrade(R, 'replication', 8); if (id === 'recursion') S.addUpgrade(R, 'chain', 6); if (id === 'magma') S.addUpgrade(R, 'combustion', 8); if (id === 'keen') R.M.critChance = .5; if (id === 'reflect') S.addUpgrade(R, 'absorption', 3);
@@ -385,6 +385,30 @@ t('glossary: every term links, and texts with terms stay valid HTML', () => {
   for (const k of ['direct hit', 'armor', 'ghost ball', 'shard', 'perfect', 'heat']) ok(g.includes(`g:${k}"`), 'missing ' + k);
   ok((g.match(/<span/g) || []).length === (g.match(/<\/span>/g) || []).length, 'unbalanced');
   for (const k in IB.Cards.GLOSS) ok(IB.Cards.GLOSS[k][1].length < 200, 'long gloss ' + k);
+});
+
+/* ---------------- controls, Pressure, mastery ---------------- */
+t('keyboard: taps nudge precisely, holding ramps to full speed, fine mode is slow', () => {
+  const R = run(freshSave(), 3); R.state = 'play'; const inp = { dir: 1, mouseX: null, mouseDX: 0, ability: [false, false, false] };
+  const p = R.paddle; p.x = 300; S.step(R, C.step, inp); const tap = p.x - 300;
+  for (let i = 0; i < 60; i++) S.step(R, C.step, inp); const x0 = p.x; S.step(R, C.step, inp); const full = p.x - x0;
+  inp.fine = true; const x1 = p.x; S.step(R, C.step, inp); const fine = p.x - x1;
+  inp.fine = false; inp.analog = true; inp.dir = .1; const x2 = p.x; S.step(R, C.step, inp); const stick = p.x - x2;
+  ok(tap > 0 && tap < full * .3, `tap ${tap} vs full ${full}`); ok(fine < full * .4 && fine > 0, 'fine ' + fine); ok(Math.abs(stick - full * .1) < full * .02, 'analog ' + stick);
+  return `per step: tap ${tap.toFixed(1)}px, full ${full.toFixed(1)}px, fine ${fine.toFixed(1)}px`;
+});
+t('Pressure tiers: tougher bricks, more points, unlocked by reaching level 15', () => {
+  const s = freshSave(); const R0 = IB.Flow.start(s, { seed: 3 }), R2 = IB.Flow.start(s, { seed: 3, pressure: 2 });
+  ok(Math.abs(R2.bricks[0].maxHp / R0.bricks[0].maxHp - 1.69) < .01, 'hp ×1.69'); ok(R2.mod.pointBonus - R0.mod.pointBonus > .69, 'points');
+  ok(!s.pressureBest, 'locked at start'); R0.level = 15; S.endRun(R0); IB.Flow.finish(s, R0); ok(s.pressureBest === 1 && R0.pressureUnlocked === 1, 'tier 1 unlocked');
+  const snap = IB.Save.snapshot(R2); ok(IB.Save.restore(s, snap).pressure === 2, 'pressure survives save');
+});
+t('mastery: owning upgrades at run end builds permanent per-family damage', () => {
+  const s = freshSave(); const R = IB.Flow.start(s, { seed: 3 }); S.addUpgrade(R, 'chain', 6); R.level = 5; S.endRun(R); IB.Flow.finish(s, R);
+  ok(s.mastery.chain === 6 && IB.Sim.masteryLevel(6) === 1, 'xp ' + s.mastery.chain);
+  const R2 = run(s, 4); ok(R2.mastery.chain === 1, 'mastery level in run'); const b = R2.bricks.find(x => x.alive); b.hp = b.maxHp = 1e9;
+  const R3 = run(freshSave(), 4); const b3 = R3.bricks.find(x => x.alive); b3.hp = b3.maxHp = 1e9;
+  const e2 = S.damage(R2, b, 1, { type: 'shock', src: 'chain', noProc: true }), e3 = S.damage(R3, b3, 1, { type: 'shock', src: 'chain', noProc: true }); ok(Math.abs(e2.amt / e3.amt - 1.03) < .005, 'ratio ' + e2.amt / e3.amt);
 });
 
 /* ---------------- report ---------------- */

@@ -74,7 +74,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .fxc i{position:absolute;left:0;bottom:0;height:2px;background:currentColor;opacity:.7}
 /* overlays */
 .ov{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 84%,transparent);padding:14px;overflow:auto}
-.ov[hidden],.full[hidden],.tip[hidden],.tt[hidden]{display:none}
+.ov[hidden],.full[hidden],.tip[hidden],.tt[hidden],.hb[hidden]{display:none}
 .panel{background:var(--panel);border:1px solid var(--edge2);border-radius:16px;padding:18px 20px;max-width:1120px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .panel h2{font-size:clamp(22px,2.6vw,32px);margin-bottom:4px}
 .lead{color:var(--mute);margin:0 0 12px;max-width:72ch}
@@ -100,7 +100,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .mini .ic{--s:30px}
 .gain{color:var(--good);font-size:14px}.cost{color:var(--danger);font-size:14px}
 .gain::before{content:"+ ";font-weight:700}.cost::before{content:"− ";font-weight:700}
-.full{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.full{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .full>header{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--edge);flex-wrap:wrap;background:var(--bg2)}
 .full>header h2{font-size:24px;margin-right:auto}
 .body{flex:1;overflow:auto;padding:14px 18px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start}
@@ -194,6 +194,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .ov.inspect{background:transparent;pointer-events:none;place-items:start center}.ov.inspect .panel{pointer-events:auto;max-width:640px;padding:10px 14px}
 .cheat{display:grid;gap:10px;max-width:860px}.cheat select,.cheat input{min-height:36px;background:var(--bg);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:0 8px;font:15px "Barlow Semi Condensed",sans-serif}
 .more2 summary{cursor:pointer;color:var(--mute);font-size:13px}.more2 p{margin:4px 0 0;font-size:14px;color:var(--ink)}
+.press{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--edge);border-radius:10px;padding:6px 10px}.press b{font-size:20px;min-width:20px;text-align:center}.press small{color:var(--mute);flex-basis:100%}
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
 .chal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .chal .tile{gap:8px}.tiers{display:flex;gap:6px;flex-wrap:wrap}.tiers span{font-size:13px;border:1px solid var(--edge2);border-radius:6px;padding:1px 8px;color:var(--mute)}.tiers span.ok{border-color:var(--good);color:var(--good)}
@@ -215,6 +216,39 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
   .hcard{grid-template-columns:80px 1fr}
 }
 @media (max-width:760px) and (orientation:portrait){.rot{display:block}}
+/* ---------- touch devices: a drag pad under (or beside) the arena so the finger never hides the paddle ---------- */
+.tpad{display:none;touch-action:none;user-select:none;-webkit-user-select:none;border:1px dashed var(--edge2);border-radius:14px;background:repeating-linear-gradient(90deg,transparent 0 38px,color-mix(in srgb,var(--edge) 55%,transparent) 38px 40px),var(--panel);
+  align-items:center;justify-content:center;color:var(--mute);font-size:14px;min-height:110px}
+.tpad.on{border-color:var(--acc);color:var(--ink)}
+@media (pointer:coarse){
+  .tpad{display:flex}
+  .hb{min-width:44px}.ab{min-height:48px}
+  canvas{cursor:default}
+  .ov{position:fixed;z-index:30;padding:8px}
+  .card{padding:10px 12px}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+  .tt{max-width:min(320px,92vw)}
+}
+@media (pointer:coarse) and (max-width:900px), (pointer:coarse) and (max-height:620px){
+  .body{grid-template-columns:1fr;padding:10px}
+  .tabs{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;position:static;padding-bottom:4px;scrollbar-width:thin;min-height:50px}
+  .tabs button{flex:none;min-height:40px;white-space:nowrap}.tabs button small{display:none}
+  .full>header{padding:8px 12px}.full>header h2{font-size:20px}
+  .ws{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
+}
+@media (pointer:coarse) and (max-width:620px){ .ws{grid-template-columns:1fr} }
+@media (pointer:coarse) and (max-width:760px){
+  .app{height:auto;min-height:100dvh;align-items:stretch}.cab{min-height:calc(100dvh - 8px);grid-template-rows:auto auto auto 1fr auto}
+  .tpad{min-height:140px}
+  .hud .hg:nth-child(5){display:none}
+}
+@media (pointer:coarse) and (max-height:620px) and (min-width:560px){
+  .cab{--w:min(calc(100vw - 226px),calc((100dvh - 50px) * 1.6));width:calc(var(--w) + 206px);grid-template-columns:var(--w) 200px;grid-template-rows:auto 1fr auto}
+  .hud{grid-column:1/-1;height:36px}.hg{padding:0 8px}.hg b{font-size:16px}.hb{height:36px}.hb .lab{display:none}.speed>span,.speed small,.hg.lvl small,.hud .hg:nth-child(5){display:none}
+  .lower{grid-column:2;grid-row:2;height:auto;grid-template-columns:1fr;align-content:start}.abil{flex-direction:column}.ab{height:44px}.strip{flex-wrap:wrap;min-height:44px}.res{flex-wrap:wrap}.rs{flex:1;min-width:56px}
+  .tpad{grid-column:2;grid-row:3;min-height:96px}
+  .stage{grid-column:1;grid-row:2/span 2}
+  .rot{display:none}
+}
 @media(prefers-reduced-motion:reduce){.speed.pulse b{animation:none}.card:hover{transform:none}}
 </style>
 </head>
@@ -230,6 +264,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
       <button class="hb" id="buildBtn" type="button" data-tt="build" aria-label="Your build (B)"><span id="buildIco"></span><span class="lab">Build</span></button>
       <button class="hb" id="helpBtn" type="button" title="How to play" aria-label="How to play">?</button>
       <button class="hb" id="fsBtn" type="button" title="Fullscreen" aria-label="Fullscreen">&#x26F6;</button>
+      <button class="hb" id="cheatBtn" type="button" title="Cheat menu" aria-label="Cheat menu" hidden>🛠</button>
       <button class="hb" id="pauseBtn" type="button" aria-label="Pause" title="Pause (Esc)" style="font-weight:700">II</button>
     </header>
     <div class="stage" id="stage">
@@ -244,6 +279,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
       <div class="strip" id="strip" role="button" tabindex="0" aria-label="Your build — open details"></div>
       <div class="res" id="res"></div>
     </footer>
+    <div class="tpad" id="tpad" aria-label="Touch pad: drag to move the paddle, tap to launch"><span>Drag here to move · tap to launch</span></div>
     <div class="rot">Turn your phone sideways for a bigger arena.</div>
   </div>
 </div>

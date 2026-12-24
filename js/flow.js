@@ -92,6 +92,10 @@ IB.Flow = (() => {
     s.playTime = (s.playTime || 0) + R.realT; s.bestCombo = Math.max(s.bestCombo || 0, R.bestCombo);
     s.maxHitL = Math.max(s.maxHitL ?? -Infinity, R.stats.maxHitL);
     R.tiersWon = IB.Challenges.record(save, R);
+    // mastery XP and Pressure unlocks
+    R.masteryUps = []; save.mastery = save.mastery || {};
+    for (const id in R.upg) { const before = S.masteryLevel(save.mastery[id]); save.mastery[id] = (save.mastery[id] || 0) + R.upg[id]; if (S.masteryLevel(save.mastery[id]) > before) R.masteryUps.push(id); }
+    if (R.level >= 15 && (R.pressure || 0) >= (save.pressureBest || 0) && !R.challenge && (save.pressureBest || 0) < 10) { save.pressureBest = (R.pressure || 0) + 1; R.pressureUnlocked = save.pressureBest; }
     save.history = (save.history || []).concat([{ level: R.level, points: pts, build: Object.keys(R.upg).length, at: Date.now(), challenge: R.challenge || null }]).slice(-30);
     save.run = null;
     return pts;
@@ -104,7 +108,7 @@ IB.Save = (() => {
   let mem = null, storageOk = true;
   function fresh() {
     return { v: VERSION, points: 0, ranks: {}, stats: { runs: 0, bestLevel: 0, bestPoints: 0, totalPoints: 0, spent: 0, kills: 0, bosses: 0, playTime: 0 },
-      discovered: {}, settings: { master: .7, sfx: .8, fx: 1, shake: 1, reducedMotion: false, numbers: true, mouseCapture: true, palette: 'nightfall', tips: true }, tips: {}, challenges: {}, loadout: [], run: null, history: [] };
+      discovered: {}, settings: { master: .7, sfx: .8, fx: 1, shake: 1, reducedMotion: false, numbers: true, mouseCapture: true, palette: 'nightfall', tips: true, touchMode: 'pad', touchSens: 1.7, padDeadzone: .15 }, tips: {}, challenges: {}, mastery: {}, pressureBest: 0, loadout: [], run: null, history: [] };
   }
   /** Validate & upgrade any older/partial save. Never throws away permanent progress. */
   function normalize(o) {
@@ -114,7 +118,7 @@ IB.Save = (() => {
     s.v = VERSION; s.points = Number.isFinite(+s.points) ? Math.max(0, +s.points) : 0;
     s.ranks = s.ranks && typeof s.ranks === 'object' ? s.ranks : {};
     for (const k of Object.keys(s.ranks)) { const n = IB.Meta.byId[k]; const r = Math.floor(+s.ranks[k] || 0); if (!n || r <= 0) delete s.ranks[k]; else s.ranks[k] = Math.min(r, n.max); }
-    s.stats = Object.assign(fresh().stats, s.stats || {}); s.settings = Object.assign(fresh().settings, s.settings || {}); s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {}; s.challenges = s.challenges && typeof s.challenges === 'object' ? s.challenges : {};
+    s.stats = Object.assign(fresh().stats, s.stats || {}); s.settings = Object.assign(fresh().settings, s.settings || {}); s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {}; s.challenges = s.challenges && typeof s.challenges === 'object' ? s.challenges : {}; s.mastery = s.mastery && typeof s.mastery === 'object' ? s.mastery : {}; s.pressureBest = +s.pressureBest || 0;
     s.discovered = s.discovered || {}; s.loadout = Array.isArray(s.loadout) ? s.loadout : [];
     return s;
   }
@@ -144,7 +148,7 @@ IB.Save = (() => {
       banished: R.banished, reserved: R.reserved, rerolls: R.rerolls, banishes: R.banishes, stats: R.stats, flawless: R.flawless, streak: R.streak || 0, fragments: R.fragments,
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
-      challenge: R.challenge || null, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
+      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
     if (R.phase === 'level' && R.levelInfo) {
       snap.kind = R.levelInfo.kind; snap.time = R.time.t; snap.levelPoints = R.levelPoints; snap.lifeLost = R.lifeLostThisLevel;
       snap.bricks = R.bricks.map(b => { const o = {}; for (const k of BKEYS) o[k] = b[k]; if (b.st) o.st = Object.assign({}, b.st); return o; });
@@ -153,7 +157,7 @@ IB.Save = (() => {
     return JSON.parse(JSON.stringify(snap));
   }
   function restore(save, snap) {
-    const R = IB.Sim.newRun(save, { seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined });
+    const R = IB.Sim.newRun(save, { seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
     for (const id of Object.keys(R.upg)) delete R.upg[id];
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,

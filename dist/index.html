@@ -74,7 +74,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .fxc i{position:absolute;left:0;bottom:0;height:2px;background:currentColor;opacity:.7}
 /* overlays */
 .ov{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 84%,transparent);padding:14px;overflow:auto}
-.ov[hidden],.full[hidden],.tip[hidden],.tt[hidden]{display:none}
+.ov[hidden],.full[hidden],.tip[hidden],.tt[hidden],.hb[hidden]{display:none}
 .panel{background:var(--panel);border:1px solid var(--edge2);border-radius:16px;padding:18px 20px;max-width:1120px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .panel h2{font-size:clamp(22px,2.6vw,32px);margin-bottom:4px}
 .lead{color:var(--mute);margin:0 0 12px;max-width:72ch}
@@ -100,7 +100,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .mini .ic{--s:30px}
 .gain{color:var(--good);font-size:14px}.cost{color:var(--danger);font-size:14px}
 .gain::before{content:"+ ";font-weight:700}.cost::before{content:"− ";font-weight:700}
-.full{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.full{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .full>header{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--edge);flex-wrap:wrap;background:var(--bg2)}
 .full>header h2{font-size:24px;margin-right:auto}
 .body{flex:1;overflow:auto;padding:14px 18px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start}
@@ -194,6 +194,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .ov.inspect{background:transparent;pointer-events:none;place-items:start center}.ov.inspect .panel{pointer-events:auto;max-width:640px;padding:10px 14px}
 .cheat{display:grid;gap:10px;max-width:860px}.cheat select,.cheat input{min-height:36px;background:var(--bg);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:0 8px;font:15px "Barlow Semi Condensed",sans-serif}
 .more2 summary{cursor:pointer;color:var(--mute);font-size:13px}.more2 p{margin:4px 0 0;font-size:14px;color:var(--ink)}
+.press{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--edge);border-radius:10px;padding:6px 10px}.press b{font-size:20px;min-width:20px;text-align:center}.press small{color:var(--mute);flex-basis:100%}
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
 .chal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .chal .tile{gap:8px}.tiers{display:flex;gap:6px;flex-wrap:wrap}.tiers span{font-size:13px;border:1px solid var(--edge2);border-radius:6px;padding:1px 8px;color:var(--mute)}.tiers span.ok{border-color:var(--good);color:var(--good)}
@@ -215,6 +216,39 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
   .hcard{grid-template-columns:80px 1fr}
 }
 @media (max-width:760px) and (orientation:portrait){.rot{display:block}}
+/* ---------- touch devices: a drag pad under (or beside) the arena so the finger never hides the paddle ---------- */
+.tpad{display:none;touch-action:none;user-select:none;-webkit-user-select:none;border:1px dashed var(--edge2);border-radius:14px;background:repeating-linear-gradient(90deg,transparent 0 38px,color-mix(in srgb,var(--edge) 55%,transparent) 38px 40px),var(--panel);
+  align-items:center;justify-content:center;color:var(--mute);font-size:14px;min-height:110px}
+.tpad.on{border-color:var(--acc);color:var(--ink)}
+@media (pointer:coarse){
+  .tpad{display:flex}
+  .hb{min-width:44px}.ab{min-height:48px}
+  canvas{cursor:default}
+  .ov{position:fixed;z-index:30;padding:8px}
+  .card{padding:10px 12px}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+  .tt{max-width:min(320px,92vw)}
+}
+@media (pointer:coarse) and (max-width:900px), (pointer:coarse) and (max-height:620px){
+  .body{grid-template-columns:1fr;padding:10px}
+  .tabs{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;position:static;padding-bottom:4px;scrollbar-width:thin;min-height:50px}
+  .tabs button{flex:none;min-height:40px;white-space:nowrap}.tabs button small{display:none}
+  .full>header{padding:8px 12px}.full>header h2{font-size:20px}
+  .ws{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
+}
+@media (pointer:coarse) and (max-width:620px){ .ws{grid-template-columns:1fr} }
+@media (pointer:coarse) and (max-width:760px){
+  .app{height:auto;min-height:100dvh;align-items:stretch}.cab{min-height:calc(100dvh - 8px);grid-template-rows:auto auto auto 1fr auto}
+  .tpad{min-height:140px}
+  .hud .hg:nth-child(5){display:none}
+}
+@media (pointer:coarse) and (max-height:620px) and (min-width:560px){
+  .cab{--w:min(calc(100vw - 226px),calc((100dvh - 50px) * 1.6));width:calc(var(--w) + 206px);grid-template-columns:var(--w) 200px;grid-template-rows:auto 1fr auto}
+  .hud{grid-column:1/-1;height:36px}.hg{padding:0 8px}.hg b{font-size:16px}.hb{height:36px}.hb .lab{display:none}.speed>span,.speed small,.hg.lvl small,.hud .hg:nth-child(5){display:none}
+  .lower{grid-column:2;grid-row:2;height:auto;grid-template-columns:1fr;align-content:start}.abil{flex-direction:column}.ab{height:44px}.strip{flex-wrap:wrap;min-height:44px}.res{flex-wrap:wrap}.rs{flex:1;min-width:56px}
+  .tpad{grid-column:2;grid-row:3;min-height:96px}
+  .stage{grid-column:1;grid-row:2/span 2}
+  .rot{display:none}
+}
 @media(prefers-reduced-motion:reduce){.speed.pulse b{animation:none}.card:hover{transform:none}}
 </style>
 </head>
@@ -230,6 +264,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
       <button class="hb" id="buildBtn" type="button" data-tt="build" aria-label="Your build (B)"><span id="buildIco"></span><span class="lab">Build</span></button>
       <button class="hb" id="helpBtn" type="button" title="How to play" aria-label="How to play">?</button>
       <button class="hb" id="fsBtn" type="button" title="Fullscreen" aria-label="Fullscreen">&#x26F6;</button>
+      <button class="hb" id="cheatBtn" type="button" title="Cheat menu" aria-label="Cheat menu" hidden>🛠</button>
       <button class="hb" id="pauseBtn" type="button" aria-label="Pause" title="Pause (Esc)" style="font-weight:700">II</button>
     </header>
     <div class="stage" id="stage">
@@ -244,6 +279,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
       <div class="strip" id="strip" role="button" tabindex="0" aria-label="Your build — open details"></div>
       <div class="res" id="res"></div>
     </footer>
+    <div class="tpad" id="tpad" aria-label="Touch pad: drag to move the paddle, tap to launch"><span>Drag here to move · tap to launch</span></div>
     <div class="rot">Turn your phone sideways for a bigger arena.</div>
   </div>
 </div>
@@ -319,7 +355,7 @@ IB.CFG = {
   step: 1 / 120,                         // fixed physics step in real seconds
   field: { top: 96, side: 26, gap: 5, brickH: 28 },
   grid: { minCols: 10, maxCols: 18, minRows: 3, maxRows: 10 },
-  paddle: { w: 150, h: 16, y: 742, keySpeed: 1250, dashDist: 300, dashTime: .12 },
+  paddle: { w: 150, h: 16, y: 742, keySpeed: 1500, dashDist: 300, dashTime: .12 },
   ball: { r: 8, speed: 520, maxR: 22 },
   serve: { y: 500, dropMult: .7, variance: .14 },
   lives: 3, maxLives: 9,
@@ -734,6 +770,9 @@ IB.Sim = (() => {
       const el = IB.U.shuffle(IB.Upgrades.list.filter(u => u.cat === 'status' && u.element).map(u => u.id), R.rng);
       for (let i = 0; i < M.primer && i < el.length; i++) if (!R.upg[el[i]]) addUpgrade(R, el[i], 1, true);
     }
+    // Pressure tier (optional difficulty): tougher bricks for more points; mastery: permanent per-family damage
+    R.pressure = Math.max(0, Math.min(10, opts.pressure || 0)); if (R.pressure >= 8) R.lives = Math.max(1, R.lives - 1);
+    R.mastery = {}; for (const id in (save.mastery || {})) { const lv = masteryLevel(save.mastery[id]); if (lv) R.mastery[id] = lv; }
     if (opts.challenge && IB.Challenges.byId[opts.challenge]) { R.challenge = opts.challenge; const ch = IB.Challenges.byId[R.challenge]; if (ch.start) ch.start(R); }
     rebuildHooks(R);
     return R;
@@ -748,6 +787,7 @@ IB.Sim = (() => {
     for (const id of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[id]; if (d) add(d, () => 1); }
     for (const id of R.curses) { const d = IB.Curses.byId[id]; if (d) add(d, () => 1); }
     for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.hooks) { const c = IB.Relics.effective(id, R.relics[id]); add(d, () => c); } }
+    if (R.pressure) { const k = R.pressure; add({ hooks: { mods(R2, c, m) { m.pointBonus += .35 * k; if (k >= 2) m.pickupBad *= 1.5; if (k >= 4) m.escal *= 1.15; } } }, () => 1); }
     { const ov = IB.Relics.overflow(R); if (ov) add({ hooks: { mods(R2, c, m) { m.dmg *= 1 + .03 * c; } } }, () => ov); }
     if (R.challenge) { const d = IB.Challenges.byId[R.challenge]; if (d) add(d, () => 1); }
     for (const t of R.temp) { const d = IB.Pickups.byId[t.id]; if (d && d.hooks) add(d, () => 1); }
@@ -777,10 +817,13 @@ IB.Sim = (() => {
   }
 
   /* ---------------- levels ---------------- */
+  /** Family mastery: ranks owned at the end of runs build XP; each level = +3% of that upgrade's damage (max 10). */
+  const masteryLevel = xp => Math.min(10, Math.floor(Math.sqrt((xp || 0) / 6)));
   function startLevel(R, n, kind) {
     R.level = n; R.state = 'serve';
     const info = IB.Levels.build(R, n, kind || R.nextLevel.kind || 'battle');
     R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
+    if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0;
     IB.Status.clear(); R.hash.clear();
     R.time.t = 0; R.time.mult = 1; R.time.band = 0; R.time.grace = R.M.grace; R.time.k = C.speed.k * (info.escal || 1);
@@ -857,6 +900,7 @@ IB.Sim = (() => {
     if (t.boss || t.elite) amt *= M.bossDmg;
     if (M.momentum) amt *= 1 + Math.min(2, M.momentum * R.level);
     if (o.src && R.synCount && R.synCount[o.src]) amt *= 1 + .1 * R.synCount[o.src];
+    if (o.src && R.mastery && R.mastery[o.src]) amt *= 1 + .03 * R.mastery[o.src];
     const st = t.st;
     if (st) amt *= IB.Status.vulnerability(R, t);
     if (t.shieldedBy && t.shieldedBy.alive) amt *= .15;
@@ -917,6 +961,7 @@ IB.Sim = (() => {
     R.scrap += (t.scrapVal ?? .18) * R.M.scrap * R.mod.scrap;
     gainEnergy(R, 1);
     R.stats.kills++; R.combo++; R.comboT = 3.5 + R.M.comboTime; R.bestCombo = Math.max(R.bestCombo, R.combo);
+    if (R.combo === 10 || R.combo === 25 || R.combo === 50 || (R.combo >= 100 && R.combo % 100 === 0)) IB.Bus.emit('comboMilestone', { n: R.combo });
     if (!t.boss && !t.noDrop) maybeDrop(R, t);
     if (type && type.onDeath) type.onDeath(R, t, ev);
     if (t.onDeath) t.onDeath(R, t, ev);
@@ -1037,8 +1082,15 @@ IB.Sim = (() => {
     const inv = R.temp.some(e => e.id === 'inverted');
     if (inv && inp.mouseX != null) inp.mouseX = C.W - inp.mouseX;
     if (inv && inp.mouseDX) inp.mouseDX = -inp.mouseDX;
-    if (inp.dir) { target = p.x + (inv ? -inp.dir : inp.dir) * sp * dt; inp.mouseX = null; }
-    else if (inp.mouseX != null) target = p.x + (inp.mouseX - p.x) * Math.min(1, dt * (p.sluggish > 0 ? 8 : 30));
+    if (inp.dir) {
+      // Keys ramp from a precise crawl (taps nudge a few pixels) to full speed over ~0.3 s; a gamepad stick is analog.
+      let k;
+      if (inp.analog) k = inp.dir;
+      else { const d = Math.sign(inp.dir); p.keyT = p.keyDir === d ? (p.keyT || 0) + dt : 0; p.keyDir = d; const ramp = Math.min(1, p.keyT / .3); k = d * (.18 + .82 * ramp * ramp); }
+      if (inp.fine) k *= .3;
+      target = p.x + (inv ? -k : k) * sp * dt; inp.mouseX = null;
+    } else if (inp.mouseX != null) target = p.x + (inp.mouseX - p.x) * Math.min(1, dt * (p.sluggish > 0 ? 8 : 30));
+    if (!inp.dir) p.keyT = 0;
     if (inp.mouseDX) { target += inp.mouseDX * (p.sluggish > 0 ? .5 : 1); inp.mouseDX = 0; }
     if (p.dashT > 0) { p.dashT -= dt; target = p.x + p.dashDir * (C.paddle.dashDist / C.paddle.dashTime) * dt; }
     if (p.dashCd > 0) p.dashCd -= dt;
@@ -1151,6 +1203,7 @@ IB.Sim = (() => {
     T.t += realDt;
     const k = T.k * (1 - R.M.escDamp) * R.mod.escal;
     if (R.cheatFreeze) T.t = 0;
+    if (R.cheatEnergy) R.energy = R.M.energyCap + (R.mod.energyCap || 0);
     T.mult = IB.Speed.multAt(T.t, k, T.grace + (R.mod.grace || 0)); T.kEff = k; T.gEff = T.grace + (R.mod.grace || 0);
     const bi = IB.Speed.bandIndex(T.mult);
     if (bi !== T.band) { const up = bi > T.band; T.band = bi; IB.Bus.emit('band', { band: bi, up }); if (up) run(R, 'band', bi); }
@@ -1316,7 +1369,7 @@ IB.Sim = (() => {
     R.finalPoints = pts;
     IB.Bus.emit('runOver', { R });
   }
-  return { newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
+  return { masteryLevel, newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
     addUpgrade, removeUpgrade, rebuildHooks, recomputeMods, run, gainEnergy, dropPickup, hostile, relieve, steerBall, ballSpeed, endRun, loseLife,
     clearLevel, rebuildHash, tryDash, levelCleared, childProc };
 })();
@@ -2088,6 +2141,25 @@ IB.Upgrades = (() => {
       for (const b of R.balls) { if (!b.main || b.stuck || b.held) continue; for (const t of S.near(R, b.x, b.y, b.r + rad).slice(0, 4)) { S.damage(R, t, b.power * k, { type: 'fire', src: 'comet', depth: 1, proc: .25 }); if (R.upg.combustion) St.apply(R, t, 'heat', 6, { src: 'comet' }); } } },
       kill(R, r, ev) { if (R.evo.supernova && ev.src === 'comet' && !ev.deep) S.areaDamage(R, ev.x, ev.y, 70, .5 + r * .1, { type: 'explosion', src: 'comet', depth: ev.depth + 1, proc: .2, exclude: ev.t, max: 6 }); } } });
 
+  fam({ id: 'thunderhead', name: 'Thunderhead', cat: 'status', tags: ['shock', 'status'], syn: ['chain', 'capnet', 'conductor'],
+    text: 'Every few kills, a storm cloud strikes random bricks.',
+    desc: r => `Every ${Math.max(5, 12 - (r >> 1))} kills a storm cloud strikes ${3 + Math.floor(r / 2)} random bricks for ${pct(.6 + r * .15)} ball damage each.`,
+    hooks: { kill(R, r, ev) { if (ev.deep) return; R.counters.storm = (R.counters.storm || 0) + 1; if (R.counters.storm < Math.max(5, 12 - (r >> 1))) return; R.counters.storm = 0;
+      const n = 3 + Math.floor(r / 2), live = R.bricks.filter(b => b.alive && !b.phaseOff); IB.Bus.emit('cloud', {});
+      for (let i = 0; i < n; i++) S.later(R, .08 * i, () => { const t = IB.U.pick(live.filter(b => b.alive), R.rng); if (!t) return; IB.Bus.emit('arc', { x1: cx(t) + (R.rng() - .5) * 60, y1: 0, x2: cx(t), y2: cy(t), col: 'rgba(225,230,255,.95)' });
+        S.damage(R, t, .6 + r * .15, { type: 'shock', src: 'thunderhead', depth: 1, proc: .4 });
+        if (R.evo.tempest) for (const n2 of S.near(R, cx(t), cy(t), 90, t).slice(0, 2)) { IB.Bus.emit('arc', { x1: cx(t), y1: cy(t), x2: cx(n2), y2: cy(n2) }); S.damage(R, n2, (.6 + r * .15) * .6, { type: 'shock', src: 'tempest', depth: 2, proc: .2 }); } }); } } });
+  fam({ id: 'bloodpact', name: 'Blood Pact', cat: 'build', tags: ['risk'], syn: ['lastball', 'compensation', 'reconstruct'],
+    text: 'Each missing life makes you hit harder.',
+    desc: r => `Direct hits deal +${Math.round((.2 + r * .06) * 100)}% damage for every life below your starting lives.`,
+    hooks: { preHit(R, r, ev) { const miss = Math.max(0, R.M.lives - R.lives); if (miss) ev.raw *= 1 + miss * (.2 + r * .06) * (R.evo.martyr && R.lives <= 1 ? 2 : 1); } } });
+  fam({ id: 'tidal', name: 'Tidal Wave', cat: 'destruction', tags: ['area'], syn: ['shockwave', 'combo', 'resonance'],
+    text: 'Every 25 kills, a wave washes up the arena.',
+    desc: r => `Every ${Math.max(12, 25 - r)} kills a wave rises from the floor and hits up to 30 bricks for ${pct(.4 + r * .1)} ball damage each.`,
+    hooks: { kill(R, r, ev) { if (ev.deep) return; R.counters.tide = (R.counters.tide || 0) + 1; const need = Math.max(12, 25 - r) / (R.evo.tsunami ? 2 : 1); if (R.counters.tide < need) return; R.counters.tide = 0;
+      IB.Bus.emit('wave', {}); const hit = R.bricks.filter(b => b.alive).sort((a, b) => b.y - a.y).slice(0, 30);
+      hit.forEach((b, i) => S.later(R, .02 * i, () => { if (b.alive) S.damage(R, b, (.4 + r * .1) * (R.evo.tsunami ? 1.5 : 1), { type: 'impact', src: 'tidal', depth: 1, proc: .25 }); })); } } });
+
   /* ============ EVOLUTIONS ============ */
   const EVO = [
     { id: 'railgun', name: 'Precision Railgun', needs: ['magnet', 'charge'], text: 'Released captured balls become rail shots: enormous pierce budget and double charge.' },
@@ -2133,6 +2205,9 @@ IB.Upgrades = (() => {
       hooks: { damage(R, r, ev) { if (ev.src === 'mines' && ev.depth < 3 && R.rng() < .34) S.burstFragments(R, ev.x, ev.y, 3, .5 + r * .1, 'clustermines'); } } },
     { id: 'blizzard', name: 'Blizzard', needs: ['frost', 'shockwave'], text: 'Shockwave rings add 35 chill to every brick they hit.',
       hooks: { damage(R, r, ev) { if (ev.src === 'shockwave' && ev.t.alive) St.apply(R, ev.t, 'chill', 35, { src: 'blizzard' }); } } },
+    { id: 'tempest', name: 'Tempest', needs: ['thunderhead', 'chain'], text: 'Every storm strike arcs on to 2 nearby bricks.' },
+    { id: 'tsunami', name: 'Tsunami', needs: ['tidal', 'shockwave'], text: 'Waves come twice as often and hit 50% harder.' },
+    { id: 'martyr', name: 'Martyr', needs: ['bloodpact', 'lastball'], text: 'On your last life, Blood Pact counts double.' },
     { id: 'goldrush', name: 'Gold Rush', needs: ['bounty', 'executioner'], text: 'Executed bricks pay as if they were bounties (×4 points).',
       hooks: { kill(R, r, ev) { if (ev.src === 'executioner' && !ev.t.bounty) R.points += IB.Levels.reward(R.level) * 3 * R.M.points * R.mod.points; } } },
   ];
@@ -3029,6 +3104,10 @@ IB.Flow = (() => {
     s.playTime = (s.playTime || 0) + R.realT; s.bestCombo = Math.max(s.bestCombo || 0, R.bestCombo);
     s.maxHitL = Math.max(s.maxHitL ?? -Infinity, R.stats.maxHitL);
     R.tiersWon = IB.Challenges.record(save, R);
+    // mastery XP and Pressure unlocks
+    R.masteryUps = []; save.mastery = save.mastery || {};
+    for (const id in R.upg) { const before = S.masteryLevel(save.mastery[id]); save.mastery[id] = (save.mastery[id] || 0) + R.upg[id]; if (S.masteryLevel(save.mastery[id]) > before) R.masteryUps.push(id); }
+    if (R.level >= 15 && (R.pressure || 0) >= (save.pressureBest || 0) && !R.challenge && (save.pressureBest || 0) < 10) { save.pressureBest = (R.pressure || 0) + 1; R.pressureUnlocked = save.pressureBest; }
     save.history = (save.history || []).concat([{ level: R.level, points: pts, build: Object.keys(R.upg).length, at: Date.now(), challenge: R.challenge || null }]).slice(-30);
     save.run = null;
     return pts;
@@ -3041,7 +3120,7 @@ IB.Save = (() => {
   let mem = null, storageOk = true;
   function fresh() {
     return { v: VERSION, points: 0, ranks: {}, stats: { runs: 0, bestLevel: 0, bestPoints: 0, totalPoints: 0, spent: 0, kills: 0, bosses: 0, playTime: 0 },
-      discovered: {}, settings: { master: .7, sfx: .8, fx: 1, shake: 1, reducedMotion: false, numbers: true, mouseCapture: true, palette: 'nightfall', tips: true }, tips: {}, challenges: {}, loadout: [], run: null, history: [] };
+      discovered: {}, settings: { master: .7, sfx: .8, fx: 1, shake: 1, reducedMotion: false, numbers: true, mouseCapture: true, palette: 'nightfall', tips: true, touchMode: 'pad', touchSens: 1.7, padDeadzone: .15 }, tips: {}, challenges: {}, mastery: {}, pressureBest: 0, loadout: [], run: null, history: [] };
   }
   /** Validate & upgrade any older/partial save. Never throws away permanent progress. */
   function normalize(o) {
@@ -3051,7 +3130,7 @@ IB.Save = (() => {
     s.v = VERSION; s.points = Number.isFinite(+s.points) ? Math.max(0, +s.points) : 0;
     s.ranks = s.ranks && typeof s.ranks === 'object' ? s.ranks : {};
     for (const k of Object.keys(s.ranks)) { const n = IB.Meta.byId[k]; const r = Math.floor(+s.ranks[k] || 0); if (!n || r <= 0) delete s.ranks[k]; else s.ranks[k] = Math.min(r, n.max); }
-    s.stats = Object.assign(fresh().stats, s.stats || {}); s.settings = Object.assign(fresh().settings, s.settings || {}); s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {}; s.challenges = s.challenges && typeof s.challenges === 'object' ? s.challenges : {};
+    s.stats = Object.assign(fresh().stats, s.stats || {}); s.settings = Object.assign(fresh().settings, s.settings || {}); s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {}; s.challenges = s.challenges && typeof s.challenges === 'object' ? s.challenges : {}; s.mastery = s.mastery && typeof s.mastery === 'object' ? s.mastery : {}; s.pressureBest = +s.pressureBest || 0;
     s.discovered = s.discovered || {}; s.loadout = Array.isArray(s.loadout) ? s.loadout : [];
     return s;
   }
@@ -3081,7 +3160,7 @@ IB.Save = (() => {
       banished: R.banished, reserved: R.reserved, rerolls: R.rerolls, banishes: R.banishes, stats: R.stats, flawless: R.flawless, streak: R.streak || 0, fragments: R.fragments,
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
-      challenge: R.challenge || null, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
+      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
     if (R.phase === 'level' && R.levelInfo) {
       snap.kind = R.levelInfo.kind; snap.time = R.time.t; snap.levelPoints = R.levelPoints; snap.lifeLost = R.lifeLostThisLevel;
       snap.bricks = R.bricks.map(b => { const o = {}; for (const k of BKEYS) o[k] = b[k]; if (b.st) o.st = Object.assign({}, b.st); return o; });
@@ -3090,7 +3169,7 @@ IB.Save = (() => {
     return JSON.parse(JSON.stringify(snap));
   }
   function restore(save, snap) {
-    const R = IB.Sim.newRun(save, { seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined });
+    const R = IB.Sim.newRun(save, { seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
     for (const id of Object.keys(R.upg)) delete R.upg[id];
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
@@ -3373,6 +3452,9 @@ IB.Cards = (() => {
     record: [l(4, 20, 4, 14), l(10, 20, 10, 10), l(16, 20, 16, 6), star(19, 4, 3, 5)], second: ['M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', l(12, 9, 12, 14), l(9.5, 11.5, 14.5, 11.5)],
     potion: [pg(10, 3, 14, 3, 14, 8, 18, 12, 18, 20, 6, 20, 6, 12, 10, 8), l(6, 14, 18, 14)], trophy: ['M7 4h10v5a5 5 0 0 1-10 0z', 'M7 6H4a3 3 0 0 0 3 4', 'M17 6h3a3 3 0 0 1-3 4', l(12, 14, 12, 18), l(8, 20, 16, 20)],
   });
+  I.thunderhead = ['M6 13a4 4 0 0 1 1-7.9A5 5 0 0 1 17 6a3.5 3.5 0 0 1 1 7z', bolt(12, 17, .45)];
+  I.bloodpact = [drop(12, 12, 1), l(9, 13, 15, 13)];
+  I.tidal = ['M2 16q3-3 6 0t6 0t6 0', 'M2 20q3-3 6 0t6 0t6 0', 'M5 10q4-6 10-2'];
   I.relic = [pg(12, 2, 20.7, 7, 20.7, 17, 12, 22, 3.3, 17, 3.3, 7), star(12, 12, 4.5, 5)];
   I.keystones = [pg(12, 3, 20, 9, 17, 20, 7, 20, 4, 9), l(12, 3, 12, 20)];
   /* ---- clearer one-liners (kept short; glossary terms are underlined in the game and explained on hover) ---- */
@@ -3448,6 +3530,8 @@ IB.Cards = (() => {
     'ability': ['Abilities', 'Active powers on Q / E / R. Unlock them in the Workshop → Abilities, equip them there, use them with energy.'],
     'pickup': ['Pickups', 'Things that fall from bricks. Green round = good, red spiky = hazard, gold hexagon = relic.'],
     'echo': ['Echo', 'A copy that repeats an effect at reduced strength.'],
+    'mastery': ['Mastery', 'Permanent per-upgrade levels. Owning an upgrade at the end of a run earns XP equal to its rank; each level gives it +3% damage (max 10).'],
+    'pressure': ['Pressure', 'Optional difficulty tiers chosen in the menu: tougher bricks for many more points. Reach level 15 to unlock the next one.'],
     'tremor': ['Tremor', 'A shock along a brick row that damages each brick in it.'],
   };
   const GL_KEYS = Object.keys(GLOSS).sort((a, b) => b.length - a.length);
@@ -3570,6 +3654,9 @@ IB.Cards = (() => {
     keen: r => [['Crit chance', '+' + Math.round(mn(.4, .05 + r * .015) * 100) + '%'], ['Crit damage', '+' + r * 8 + '%'], ['Slash', pct(.4 + r * .05)]],
     livewire: r => [['At full energy', '+' + Math.round((.3 + r * .12) * 100) + '% dmg']],
     comet: r => [['Burn radius', 24 + r * 2 + ' px'], ['Burn', pct(.15 + r * .05) + ' × speed']],
+    thunderhead: r => [['Every', `${mx(5, 12 - (r >> 1))} kills`], ['Strikes', 3 + Math.floor(r / 2)], ['Strike damage', pct(.6 + r * .15)]],
+    bloodpact: r => [['Per missing life', '+' + Math.round((.2 + r * .06) * 100) + '% direct']],
+    tidal: r => [['Every', `${mx(12, 25 - r)} kills`], ['Bricks hit', 'up to 30'], ['Wave damage', pct(.4 + r * .1)]],
     adaptive: r => [['Per repeat hit', '+' + pct(.2 + r * .1)], ['Max', 5]],
   };
   const SHORT = {
@@ -3592,6 +3679,7 @@ IB.Cards = (() => {
     compensation: 'Lost balls empower the rest.', streak: 'Flawless levels stack power.', reconstruct: 'Hard clears rebuild lives.', absorption: 'Plating absorbs shots.', reflect: 'Absorbed shots fire back.',
     bounty: 'Gilded bricks pay big.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
     recursion: 'Chain effects echo.', adaptive: 'Repeated hits ramp up.',
+    thunderhead: 'Kills summon lightning strikes.', bloodpact: 'Fewer lives = harder hits.', tidal: 'Kills build waves that sweep the wall.',
     rowbreak: 'Hits shake the whole row.', charm: 'More good pickups; catches fire shards.', sentry: 'Wall guns shoot bricks.', magma: 'Burning bricks drip lava below.',
     permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy = harder hits.', comet: 'Main ball scorches what it passes.',
   };
@@ -3693,7 +3781,7 @@ IB.Render = (() => {
     relay: { a: '#5a5e62', b: '#383b3e', speck: '#b0643a', edge: '#1c1d1f' }, boss: { a: '#5b5048', b: '#2f2823', speck: '#6e6258', edge: '#15110e' },
   };
   let cv, ctx, scale = 1, dpr = 1, bg = null, sprites = new Map(), cracks = new Map(), settings = { fx: 1, shake: 1, reducedMotion: false, numbers: true };
-  const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], shake: 0 };
+  const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], chunks: [], motes: [], sweep: 0, flash: 0, combo: null, shake: 0 };
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); }
   function setSettings(s) { settings = Object.assign(settings, s); }
   function resize(w, h) {
@@ -3788,7 +3876,16 @@ IB.Render = (() => {
     Bus.on('palette', () => { if (cv && cv.width > 2) bg = buildBg(); });
     Bus.on('pickupText', e => floatText(e.x, e.y, e.text, e.good ? IB.Theme.get().ui.good : IB.Theme.get().ui.danger));
     Bus.on('dmg', ev => { if (ev.direct || ev.crit || ev.amt > ev.t.maxHp * .25) num(ev.x, ev.y, ev.amt, ev.crit); if (ev.direct) particles(ev.x, ev.y, matCol(ev.t), 3, 120, .35, 2.5); });
-    Bus.on('kill', ev => { const t = ev.t; particles(t.x + t.w / 2, t.y + t.h / 2, matCol(t), 12, 220, .8, 4); if (t.boss && t.role === 'core') { shake(16); ring(t.x + t.w / 2, t.y + t.h / 2, 400, PAL.brass, 4, .9); } });
+    Bus.on('kill', ev => { const t = ev.t; particles(t.x + t.w / 2, t.y + t.h / 2, matCol(t), 8, 220, .8, 4);
+      if (!settings.reducedMotion && fx.chunks.length < 140) { const n = t.boss ? 10 : 4; for (let i = 0; i < n; i++) fx.chunks.push({ x: t.x + Math.random() * t.w, y: t.y + Math.random() * t.h, vx: (Math.random() - .5) * 260, vy: -80 - Math.random() * 220,
+        w: 6 + Math.random() * Math.min(18, t.w / 4), h: 4 + Math.random() * Math.min(9, t.h / 3), rot: Math.random() * 6, vr: (Math.random() - .5) * 14, col: matCol(t), life: 1.3, max: 1.3 }); }
+      if (t.boss && t.role === 'core') { shake(16); ring(t.x + t.w / 2, t.y + t.h / 2, 400, PAL.brass, 4, .9); fx.flash = .35; } });
+    Bus.on('levelClear', () => { if (settings.reducedMotion) return; fx.sweep = 1; const ui = IB.Theme.get().ui;
+      for (let i = 0; i < 40; i++) fx.chunks.push({ x: Math.random() * C.W, y: C.H + 10, vx: (Math.random() - .5) * 200, vy: -500 - Math.random() * 500, w: 5 + Math.random() * 6, h: 3 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - .5) * 18,
+        col: [ui.acc, ui.accL, ui.good, ui.warn][i % 4], life: 1.8, max: 1.8 }); });
+    Bus.on('wave', () => { fx.wave = 1; });
+    Bus.on('cloud', () => { fx.cloud = 1.2; });
+    Bus.on('comboMilestone', e => { fx.combo = { n: e.n, life: 1.6, max: 1.6 }; });
     Bus.on('blast', b => { ring(b.x, b.y, b.rad, b.type === 'shock' ? 'rgba(232,220,160,.8)' : 'rgba(224,150,70,.85)', b.type === 'shock' ? 1.5 : 3); if (b.type !== 'shock') { particles(b.x, b.y, '#d98a3a', 8, 200, .45, 3, 200); shake(3); } });
     Bus.on('band', onBand);
     Bus.on('tremor', e => { for (const [x, y] of e.row) fx.arcs.push({ x1: e.x, y1: e.y, x2: x, y2: y, life: .16, max: .16, col: 'rgba(200,170,120,.8)' }); cap(fx.arcs, 60); });
@@ -3813,6 +3910,12 @@ IB.Render = (() => {
     for (const a of [fx.rings, fx.arcs, fx.nums, fx.texts]) for (const r of a) r.life -= dt;
     fx.rings = fx.rings.filter(r => r.life > 0); fx.arcs = fx.arcs.filter(r => r.life > 0); fx.nums = fx.nums.filter(r => r.life > 0); fx.texts = fx.texts.filter(r => r.life > 0);
     fx.shake = Math.max(0, fx.shake - dt * 40);
+    for (const c of fx.chunks) { c.life -= dt; c.vy += 900 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt; if (c.y > C.H - 6 && c.vy > 0) { c.y = C.H - 6; c.vy *= -.35; c.vx *= .7; c.vr *= .5; } }
+    fx.chunks = fx.chunks.filter(c => c.life > 0);
+    if (fx.sweep > 0) fx.sweep = Math.max(0, fx.sweep - dt * 1.4); if (fx.wave > 0) fx.wave = Math.max(0, fx.wave - dt * 1.6); if (fx.cloud > 0) fx.cloud -= dt; if (fx.flash > 0) fx.flash = Math.max(0, fx.flash - dt); if (fx.combo && (fx.combo.life -= dt) <= 0) fx.combo = null;
+    // ambient motes: slow dust drifting up through the arena
+    if (fx.motes.length < (settings.reducedMotion ? 0 : 34)) fx.motes.push({ x: Math.random() * C.W, y: C.H + Math.random() * 40, vy: -8 - Math.random() * 18, ph: Math.random() * 6, r: .8 + Math.random() * 1.6 });
+    for (const m of fx.motes) { m.y += m.vy * dt; m.ph += dt; m.x += Math.sin(m.ph) * 6 * dt; } fx.motes = fx.motes.filter(m => m.y > -10);
   }
 
   /* ---------------- main draw ---------------- */
@@ -3824,6 +3927,7 @@ IB.Render = (() => {
     ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
     if (!R) return;
     scaleLog = R.scaleLog || 0;
+    { const ac = IB.Theme.get().ui.accL; ctx.fillStyle = ac; for (const m of fx.motes) { ctx.globalAlpha = .08 + .06 * Math.sin(m.ph * 2); ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
     drawZones(R, 'under');
     if (R.boss) drawBossArt(R);
     drawLinks(R);
@@ -3846,6 +3950,7 @@ IB.Render = (() => {
       const y = t.y - (1 - k) * 50; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,10,12,.85)'; ctx.strokeText(t.text, t.x, y); ctx.fillStyle = t.col; ctx.fillText(t.text, t.x, y); }
     ctx.globalAlpha = 1;
     if (R.boss) drawBossBar(R);
+    drawOverlayFx();
     drawPressure(R, rdt);
   }
   function drawLinks(R) {
@@ -3985,6 +4090,8 @@ IB.Render = (() => {
     if (R.upg.combustion && b.main && !settings.reducedMotion) { ctx.fillStyle = 'rgba(224,120,47,.55)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x - b.vx * .012 * (i + 1) + (Math.random() - .5) * 4, y - b.vy * .012 * (i + 1), r * (.6 - i * .15), 0, 7); ctx.fill(); } }
     if (R.upg.frost && b.main) { ctx.strokeStyle = 'rgba(200,225,235,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.stroke(); }
     if (R.upg.chain && b.main && Math.random() < .3) { ctx.strokeStyle = 'rgba(232,220,160,.8)'; ctx.lineWidth = 1; ctx.beginPath(); const a = Math.random() * 7; ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7)); ctx.stroke(); }
+    const ne = b.main ? Object.keys(R.evo).length : 0;
+    if (ne && !settings.reducedMotion) { const t0 = performance.now() / 600; for (let i = 0; i < Math.min(8, ne); i++) { const a = t0 + i * Math.PI * 2 / Math.min(8, ne); ctx.fillStyle = 'rgba(199,132,82,.85)'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7), 1.8, 0, 7); ctx.fill(); } }
     if (b.ghost || b.phased) { ctx.strokeStyle = 'rgba(220,214,200,.7)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     if (b.energized > 0 || b.charge > 0 || b.next > 1.4) { ctx.strokeStyle = 'rgba(240,200,120,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 7); ctx.stroke(); }
     if (b.pierce > 0 && b.main) { ctx.fillStyle = '#c4934a'; ctx.beginPath(); ctx.moveTo(x, y - r - 6); ctx.lineTo(x - 3, y - r - 1); ctx.lineTo(x + 3, y - r - 1); ctx.fill(); }
@@ -4090,7 +4197,23 @@ IB.Render = (() => {
     }
     if (layer === 'over' && R.time.slowT > 0) { ctx.fillStyle = 'rgba(169,196,207,.08)'; ctx.fillRect(0, 0, C.W, C.H); }
   }
+  function drawChunks() {
+    for (const c of fx.chunks) { ctx.globalAlpha = Math.min(1, c.life / c.max * 2); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.col; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-c.w / 2, c.h / 2 - 1.5, c.w, 1.5); ctx.restore(); }
+    ctx.globalAlpha = 1;
+  }
+  function drawOverlayFx() {
+    if (fx.sweep > 0) { const y = C.H * fx.sweep, g = ctx.createLinearGradient(0, y - 90, 0, y + 10); const ac = IB.Theme.get().ui.accL; g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.85, ac); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = .35 * Math.min(1, fx.sweep * 3); ctx.fillStyle = g; ctx.fillRect(0, y - 90, C.W, 100); ctx.globalAlpha = 1; }
+    if (fx.wave > 0) { const y = C.H * fx.wave, g = ctx.createLinearGradient(0, y, 0, y + 70); g.addColorStop(0, 'rgba(120,180,210,.55)'); g.addColorStop(1, 'rgba(120,180,210,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, y, C.W, 70); ctx.strokeStyle = 'rgba(200,235,250,.8)'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = 0; x <= C.W; x += 20) ctx.lineTo(x, y + Math.sin(x / 40 + fx.wave * 20) * 5); ctx.stroke(); }
+    if (fx.cloud > 0) { ctx.globalAlpha = Math.min(1, fx.cloud) * .5; ctx.fillStyle = '#3a3f4a'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(120 + i * 130, 26 + (i % 2) * 10, 90, 26, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+    if (fx.flash > 0) { ctx.fillStyle = `rgba(255,245,225,${fx.flash * .9})`; ctx.fillRect(0, 0, C.W, C.H); }
+    if (fx.combo) { const k = fx.combo.life / fx.combo.max, s = 1 + Math.max(0, k - .8) * 2.5; ctx.save(); ctx.translate(30, 92); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, k * 2);
+      ctx.font = '800 30px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,8,10,.8)'; ctx.strokeText(`COMBO ×${fx.combo.n}`, 0, 0); ctx.fillStyle = IB.Theme.get().ui.warn; ctx.fillText(`COMBO ×${fx.combo.n}`, 0, 0); ctx.restore(); ctx.globalAlpha = 1; }
+  }
   function drawFx() {
+    drawChunks();
     for (const p of fx.parts) { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .7); ctx.restore(); }
     ctx.globalAlpha = 1;
     for (const r of fx.rings) { const k = 1 - r.life / r.max; ctx.strokeStyle = r.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = r.w; ctx.beginPath(); ctx.arc(r.x, r.y, r.rad * (.3 + .7 * k), 0, 7); ctx.stroke(); }
@@ -4244,14 +4367,19 @@ IB.UI = (() => {
     $('buildIco').innerHTML = svg('cards', 18);
     // tooltips
     document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tt]'); if (el && e.pointerType !== 'touch') showTT(el); else if (!el) hideTT(); });
-    document.addEventListener('pointerdown', e => { if (curOv === 'inspect' && e.target.id === 'cv') return inspectAt(e); hideTT(); });
+    document.addEventListener('pointerdown', e => { if (curOv === 'inspect' && e.target.id === 'cv') return inspectAt(e); hideTT();
+      // touch has no hover: tapping a term, HUD readout or icon shows its explanation for a few seconds
+      if (e.pointerType !== 'mouse') { const el = e.target.closest && e.target.closest('[data-tt]'); if (el && !el.closest('#abil') && el.id !== 'buildBtn') { showTT(el); clearTimeout(touchTT); touchTT = setTimeout(hideTT, 4500); } } });
     $('cv').addEventListener('pointermove', inspectAt);
   }
   function onInput(e) {
     const k = e.target.dataset.set; if (!k) return;
     const s = G.save.settings; s[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; G.applySettings(); G.persist();
   }
+  let touchTT = 0, lastPtr = 'mouse';
+  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; }, true);
   function onAct(e) {
+    if (lastPtr !== 'mouse' && e.target.closest && e.target.closest('.term')) { e.preventDefault(); e.stopPropagation(); showTT(e.target.closest('.term')); return; }   // a term inside a card explains itself instead of picking the card
     const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
     const a = el.dataset.act, i = el.dataset.i != null ? +el.dataset.i : null, id = el.dataset.id;
     const R = G.R;
@@ -4295,6 +4423,8 @@ IB.UI = (() => {
       case 'leave': G.leaveStop(); break;
       case 'palette': G.save.settings.palette = id; G.applySettings(); G.persist(); showFull('settings', true); break;
       case 'resetTips': G.save.tips = {}; G.persist(); toast('Tips will show again.'); break;
+      case 'press': G.pressure = Math.max(0, Math.min(G.save.pressureBest || 0, (G.pressure || 0) + i)); showOverlay('menu'); break;
+      case 'touchMode': G.save.settings.touchMode = id; G.persist(); showFull('settings', true); break;
       case 'tipOk': G.closeTip(el.dataset.off === '1'); break;
       case 'export': { const t = $('exp'); t.value = IB.Save.exportStr(G.save); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('Save code copied.'), () => toast('Save code ready — copy it from the box.')); } catch (er) { toast('Save code ready — copy it from the box.'); } break; }
       case 'import': { try { const s = IB.Save.importStr($('imp').value); if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = `Replace current progress with this save (${fmt(s.points)} points, ${Object.keys(s.ranks).length} upgrades)?`; return; } G.replaceSave(s); toast('Save imported.'); showFull('settings'); } catch (er) { toast(er.message); } break; }
@@ -4314,6 +4444,12 @@ IB.UI = (() => {
       case 'resetnodes': s.ranks = {}; break;
       case 'challenges': for (const ch of IB.Challenges.list) (s.challenges ||= {})[ch.id] = 30; break;
       case 'tips': s.tips = {}; break;
+      case 'setpoints': s.points = Math.max(0, +val('chPts') || 0); break;
+      case 'node': { const n = M.byId[val('chNode')]; if (n) { const r = Math.max(0, Math.min(n.max, +val('chNodeR') || 0)); if (r) s.ranks[n.id] = r; else delete s.ranks[n.id]; } break; }
+      case 'keystones': for (const n of M.nodes) if (n.branch === 'keystones') s.ranks[n.id] = n.max === Infinity ? 3 : n.max; s.stats.bestLevel = Math.max(s.stats.bestLevel || 0, 40); break;
+      case 'abilities': for (const n of M.nodes) if (n.ability && n.kind === 'unlock') s.ranks[n.id] = 1; s.ranks.en_slots = Math.max(s.ranks.en_slots || 0, 2); break;
+      case 'codex': for (const u of U.list) s.discovered[u.id] = true; for (const e of U.evos) s.discovered['evo:' + e.id] = true; for (const r of IB.Relics.list) s.discovered['relic:' + r.id] = true; for (const c of IB.Curses.list) s.discovered['curse:' + c.id] = true; for (const k of IB.Bosses.ORDER) s.discovered['boss:' + k] = true; break;
+      case 'pressure': s.pressureBest = Math.max(s.pressureBest || 0, 10); s.stats.bestLevel = Math.max(s.stats.bestLevel || 0, 100); break;
     }
     if (R && !R.runOver) switch (c) {
       case 'upg': if (val('chUpg')) IB.Sim.addUpgrade(R, val('chUpg'), +(val('chRank') || 1)); break;
@@ -4326,6 +4462,12 @@ IB.UI = (() => {
       case 'energy': R.energy = R.M.energyCap + (R.mod.energyCap || 0); for (const a of R.abilities) a.cd = 0; break;
       case 'scrap': R.scrap += 100; break;
       case 'clear': if (R.phase === 'level') for (const b of R.bricks) if (b.alive) IB.Sim.damage(R, b, 1e300, { type: 'impact', final: true, noProc: true }); break;
+      case 'allrelics': for (const r of IB.Relics.list) if (!r.instant) IB.Relics.add(R, r.id); break;
+      case 'setlives': R.lives = Math.max(1, Math.min(IB.CFG.maxLives, +val('chLives') || 3)); break;
+      case 'infenergy': R.cheatEnergy = !R.cheatEnergy; break;
+      case 'band': R.time.t = Math.log(IB.CFG.speed.bands[+v].at) / Math.max(1e-6, R.time.kEff || IB.CFG.speed.k) + (R.time.gEff || 0) + .01; break;
+      case 'allupg': for (const u of U.list) if (!u.needs || u.needs(R)) IB.Sim.addUpgrade(R, u.id, 1, true); IB.Sim.rebuildHooks(R); break;
+      case 'boss': if (R.phase === 'level') { const nb = Math.ceil((R.level + 1) / 10) * 10; R.level = nb - 1; IB.Sim.startLevel(R, nb, 'boss'); } break;
       case 'jump': if (R.phase === 'level') { R.level = Math.max(1, +val('chLevel') || R.level) - 1; IB.Sim.startLevel(R, R.level + 1, 'battle'); } break;
     }
     G.persist(); if (R) { G.saveRun(); hud(R); } toast('Cheat applied: ' + c); showFull('cheats', true);
@@ -4441,6 +4583,7 @@ IB.UI = (() => {
           ${run ? `<button class="primary" data-act="continue">Continue · level ${run.level}</button>` : ''}
           <button class="${run ? '' : 'primary'}" data-act="newRun" data-lvl="1">${run ? 'New run (ends current)' : 'New run'}</button>
           ${starts.map(l => `<button data-act="newRun" data-lvl="${l}">Start at level ${l}</button>`).join('')}
+          ${(s.pressureBest || 0) > 0 ? pressureRow(s) : ''}
           <button data-act="shop">${svg('hammer', 18)} Workshop</button>
           <button data-act="challenges">${svg('trophy', 18)} Challenges${IB.Challenges.list.some(c => IB.Challenges.unlocked(s, c)) ? '' : ' (reach level 6)'}</button>
           <div class="row"><button data-act="help">How to play</button><button data-act="codex">Codex</button><button data-act="records">Records</button><button data-act="settings">Settings</button>${IB.Cheats.unlocked(s) ? '<button data-act="cheats">Cheats</button>' : ''}</div>
@@ -4488,6 +4631,8 @@ IB.UI = (() => {
       const ch = R.challenge && IB.Challenges.byId[R.challenge];
       return `<h2>Run over — level ${R.level}</h2><p class="lead">Your points are banked for the Workshop.${ch ? ` Challenge: ${esc(ch.name)}.` : ''}</p>
         ${R.recordBonus ? `<p class="gain">New record! One-off bonus: ${fmt(R.recordBonus)} points</p>` : ''}
+        ${R.pressureUnlocked ? `<p class="gain">Pressure tier ${R.pressureUnlocked} unlocked — pick it in the menu for tougher bricks and +${35 * R.pressureUnlocked}% points.</p>` : ''}
+        ${R.masteryUps && R.masteryUps.length ? `<p class="gain">Mastery up: ${R.masteryUps.map(k => `${esc(U.byId[k].name)} M${IB.Sim.masteryLevel(G.save.mastery[k])}`).join(', ')} (each level +3% of its damage, forever)</p>` : ''}
         ${R.tiersWon && R.tiersWon.length ? `<p class="gain">Challenge goal${R.tiersWon.length > 1 ? 's' : ''} reached (level ${R.tiersWon.join(', ')}): ${esc(ch.reward.text)} forever</p>` : ''}
         <div class="stat"><div><span>Points earned</span><b>${fmt(d.pts)}</b></div><div><span>Bank</span><b>${fmt(G.save.points)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div>
           <div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL)}</b></div><div><span>Best combo</span><b>${R.bestCombo}</b></div><div><span>Top speed</span><b>×${s.maxSpeed.toFixed(2)}</b></div>
@@ -4497,6 +4642,10 @@ IB.UI = (() => {
         <div class="row end" style="margin-top:12px"><button data-act="menu">Main menu</button><button data-act="summaryShop">Workshop</button><button class="primary" data-act="newRun" data-lvl="1">New run</button></div>`;
     },
   };
+  const PRESSURE_TXT = k => [`Bricks ×${(1.3 ** k).toFixed(2)} health`, `+${35 * k}% points`].concat(k >= 2 ? ['Hazards ×1.5'] : [], k >= 4 ? ['Speed rises 15% faster'] : [], k >= 6 ? ['+1 armor plate on every brick'] : [], k >= 8 ? ['−1 starting life'] : []);
+  function pressureRow(s) { const k = Math.min(G.pressure || 0, s.pressureBest || 0);
+    return `<div class="press"><span>${svg('gauge', 18)} Pressure</span><button class="small" data-act="press" data-i="-1" ${k > 0 ? '' : 'disabled'}>−</button><b>${k}</b><button class="small" data-act="press" data-i="1" ${k < (s.pressureBest || 0) ? '' : 'disabled'}>+</button>
+      <small>${k ? PRESSURE_TXT(k).join(' · ') : 'Normal difficulty'} — reach level 15 to unlock the next tier (max ${s.pressureBest}/10)</small></div>`; }
   const miniBuild = R => Object.keys(R.upg).length ? `<div class="mini">${buildStrip(R, 28)}<button class="small" data-act="build">Full build</button></div>` : '';
   function srcName(k) { return U.byId[k]?.name || U.evoById[k]?.name || IB.Abilities.byId[k]?.name || ({ ball: 'Main ball', secondary: 'Extra balls', keg: 'Powder kegs', support: 'Support collapse', overflow: 'Overflow damage', fieldturret: 'Field turret', net: 'Safety net', relay: 'Relays', glacier: 'Frozen Prism', demolition: 'Demolition Engine', grid: 'Electrical Grid', recursion: 'Recursive Echo', poison: 'Poison', combustion: 'Combustion', catalyst: 'Reaction Catalyst', transmute: 'Elemental Transmutation', pickup: 'Pickups' })[k] || k; }
   /* ---------- build screen ---------- */
@@ -4544,7 +4693,10 @@ IB.UI = (() => {
       if (!own2.length) body += `<p class="lead">You have not unlocked any ability yet. Open the Workshop from the main menu → Abilities.</p>`;
     }
     if (buildTab === 'curses') body = R.curses.length ? `<div class="grid">${R.curses.map(c => `<div class="tile"><div class="top">${curseIc(34)}<div><h3>${esc(IB.Curses.byId[c].name)}</h3><p>${gl(IB.Curses.byId[c].text)}</p></div></div><span class="gain">+${Math.round(IB.Curses.byId[c].pts * 100)}% points</span></div>`).join('')}</div>` : '<p class="lead">No curses. Some events and challenges add them; each one also adds points.</p>';
-    if (buildTab === 'perm') body = `<p class="lead">Permanent bonuses from the Workshop, challenges and keystones.</p><div class="row">${permSummary(R.M)}</div>`;
+    if (buildTab === 'perm') { const ms = Object.entries(R.mastery || {}).sort((a, b) => b[1] - a[1]);
+      body = `<p class="lead">Permanent bonuses from the Workshop, challenges and keystones.${R.pressure ? ` Pressure tier ${R.pressure}: ${PRESSURE_TXT(R.pressure).join(' · ')}.` : ''}</p><div class="row">${permSummary(R.M)}</div>
+        <div class="grp">Mastery <i></i></div><p class="lead">${gl('Every run, each upgrade you own earns mastery XP equal to its rank. Each mastery level gives that upgrade +3% damage forever (max 10).')}</p>
+        ${ms.length ? `<div class="row">${ms.map(([k, l]) => `<div class="syn" data-tt="u:${k}">${famIc(k, 24)} ${esc(U.byId[k].name)} <b style="color:var(--warn)">M${l}</b></div>`).join('')}</div>` : '<p class="lead">No mastery yet — finish a run.</p>'}`; }
     return `<div class="row sb"><h2>Your build</h2><div class="row">${back}</div></div>
       <p class="lead" style="margin-bottom:8px">${own.length} upgrades · ${ranks} ranks · ${syn.length} synergies · ${Object.keys(R.evo).length} evolutions · ${relN} relics${R.challenge ? ' · challenge: ' + esc(IB.Challenges.byId[R.challenge].name) : ''}</p>
       <div class="btabs">${tabs.map(([k, n, ic]) => `<button class="${k === buildTab ? 'on' : ''}" data-act="btab" data-id="${k}">${svg(ic, 16)} ${n}</button>`).join('')}</div>${body}`;
@@ -4579,7 +4731,7 @@ IB.UI = (() => {
     const u = U.byId[c.id], col = TH.CAT[u.cat], works = U.interacts(R, u), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
     const evo = U.evos.filter(e => e.needs.includes(u.id) && !R.evo[e.id]);
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
-      <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
+      <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
       ${stats(u.id, info.rank, info.to)}
       <details class="more2" onclick="event.stopPropagation()"><summary>Exact effect</summary><p>${gl(u.desc(Math.max(1, info.to)))}</p></details>
@@ -4662,7 +4814,8 @@ IB.UI = (() => {
     synergy: `<svg viewBox="0 0 120 120" width="100%"><circle cx="40" cy="60" r="24" fill="color-mix(in srgb,#c9714a 35%,transparent)" stroke="#c9714a" stroke-width="3"/><circle cx="80" cy="60" r="24" fill="color-mix(in srgb,#9b7cc0 35%,transparent)" stroke="#9b7cc0" stroke-width="3"/><path d="M60 50v20M50 60h20" stroke="var(--ink)" stroke-width="3"/></svg>`,
   };
   const HELP = [
-    ['serve', 'Controls', ['Move: mouse, touch, or <kbd>A</kbd><kbd>D</kbd>.', 'Drop the ball / launch: <kbd>Space</kbd> or click.', 'Abilities: <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> · Dash: <kbd>Shift</kbd> · Build: <kbd>B</kbd> · Pause: <kbd>Esc</kbd>.']],
+    ['serve', 'Controls', ['Mouse: the paddle follows it. Click / <kbd>Space</kbd> launches.', 'Touch: drag anywhere — on the pad under the arena or below the paddle — the paddle follows your drag without your finger covering it. Tap to launch.',
+      'Keys <kbd>A</kbd><kbd>D</kbd> / arrows: taps nudge, holding accelerates; hold <kbd>↓</kbd> for precision. A controller works too (left stick).', 'Abilities: <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> · Dash: <kbd>Shift</kbd> · Build: <kbd>B</kbd> · Pause: <kbd>Esc</kbd>.']],
     ['paddle', 'Perfect hits', ['The light band in the middle of the paddle is the perfect zone.', 'A perfect rebound makes the next brick hit stronger (×1.5) and gives energy.', 'Edges send the ball sideways.']],
     ['pickups', 'Falling pickups', ['Bricks sometimes drop things. Each shows its name.', 'Green round capsules help — catch them.', 'Red spiky stars are hazards — dodge them.', 'Early levels drop more of them.']],
     ['speed', 'Game speed', ['Every level starts calm at ×1.00.', 'The longer it takes, the faster everything gets.', 'From Accelerated on, a gauge in the top-right corner shows the band and the time to the next one; the side walls glow at Dangerous and above.', 'It resets each level and when you lose a life.']],
@@ -4679,6 +4832,7 @@ IB.UI = (() => {
     ['abil', 'Abilities (Q / E / R)', ['Unlock them in the Workshop → Abilities branch, then equip them there (or in Your build → Abilities).', 'They cost energy and have a cooldown.', 'The button pops and glows the moment you can afford one — no need to watch the energy bar.']],
     ['relic', 'Relics', ['Gold hexagon pickups that last the whole run and stack.', 'Every boss gives one; events always offer one; merchants sell them.']],
     ['bricklegend', 'What is on a brick?', ['The number is its health (decimals below 10). Grey plates are armor: −60% direct damage while any remain.', 'Pause → Inspect bricks, then hover any brick to see everything on it.']],
+    ['speed', 'Pressure & mastery', ['Reach level 15 to unlock Pressure tiers (menu): tougher bricks for +35% points per tier.', 'Mastery: every upgrade you own at the end of a run earns XP; each mastery level gives it +3% damage forever.']],
     ['trophy', 'Challenges', ['Special runs with fixed rules (from level 6 in the menu).', 'Reach level 8 / 16 / 28 once for a permanent reward each.', 'Records also pay: the first time you reach every 5th level you get a bonus.']],
   ];
   const helpCard = ([art, title, lines]) => `<div class="hcard"><div class="art">${ART[art]}</div><div><h3>${title}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div></div>`;
@@ -4740,7 +4894,14 @@ IB.UI = (() => {
         <div class="row"><select id="chEvo">${opt(U.evos.map(e => [e.id, e.name]))}</select>${b('evo', 'Give evolution')}</div>
         <div class="row"><select id="chRelic">${opt(IB.Relics.list.map(r => [r.id, r.name]))}</select>${b('relic', 'Give relic')}<select id="chPick">${opt(IB.Pickups.list.filter(p => !p.relic).map(p => [p.id, (p.good ? '+ ' : '− ') + p.name]))}</select>${b('pickup', 'Apply pickup')}</div>
         <div class="row">${b('lives', '+3 lives')}${b('energy', 'Full energy, reset cooldowns')}${b('scrap', '+100 scrap')}${b('god', R && R.god ? 'God mode: ON' : 'God mode: off')}${b('freeze', R && R.cheatFreeze ? 'Freeze speed: ON' : 'Freeze speed: off')}${b('clear', 'Clear this level')}</div>
-        <div class="row"><input id="chLevel" type="number" min="1" value="${R ? R.level + 10 : 10}" style="width:100px">${b('jump', 'Jump to level')}</div></section></div>`;
+        <div class="row"><input id="chLevel" type="number" min="1" value="${R ? R.level + 10 : 10}" style="width:100px">${b('jump', 'Jump to level')}${b('boss', 'Go to next boss')}</div>
+        <div class="row"><input id="chLives" type="number" min="1" max="9" value="${R ? R.lives : 3}" style="width:80px">${b('setlives', 'Set lives')}${b('infenergy', R && R.cheatEnergy ? 'Infinite energy: ON' : 'Infinite energy: off')}${b('allrelics', 'Every relic')}${b('allupg', 'Every upgrade +1')}</div>
+        <div class="row">Set speed band: ${IB.CFG.speed.bands.map((x, i) => b('band', x.name, i)).join('')}</div>
+        <h3>Workshop & save</h3>
+        <div class="row"><input id="chPts" type="number" min="0" value="${Math.floor(s.points)}" style="width:160px">${b('setpoints', 'Set points')}</div>
+        <div class="row"><select id="chNode">${opt(M.nodes.map(n => [n.id, `${M.BRANCHES.find(x => x.id === n.branch)?.name || n.branch}: ${n.name}`]))}</select><input id="chNodeR" type="number" min="0" value="10" style="width:90px">${b('node', 'Set node rank')}</div>
+        <div class="row">${b('keystones', 'Unlock all keystones')}${b('abilities', 'Unlock all abilities')}${b('codex', 'Reveal the whole Codex')}${b('pressure', 'Unlock all Pressure tiers')}</div>
+        <p class="lead">Open this menu with <kbd>\`</kbd>, the 🛠 button in the top bar, or the Cheats button in the menu / pause screen. On another device, unlock by opening the game with <code>?dev=YOUR-PASSPHRASE</code> at the end of the address.</p></section></div>`;
     },
     challenges() {
       const s = G.save, C = IB.Challenges;
@@ -4801,6 +4962,10 @@ IB.UI = (() => {
         <h3>Audio</h3>${rng('master', 'Master volume', 0, 1, .05)}${rng('sfx', 'Effects volume', 0, 1, .05)}<div><button data-act="audioTest">Test sound</button></div>
         <h3>Visuals</h3>${rng('fx', 'Effects intensity', .2, 1, .1)}${rng('shake', 'Screen shake', 0, 1, .1)}${chk('reducedMotion', 'Reduced motion')}${chk('numbers', 'Damage numbers')}
         <h3>Controls</h3>${chk('mouseCapture', 'Capture the mouse while playing (Esc releases it)')}
+        <label>Touch control<span class="row"><button class="small ${s.touchMode !== 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="pad">Trackpad drag (finger never covers the paddle)</button><button class="small ${s.touchMode === 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="direct">Paddle follows finger</button></span></label>
+        ${rng('touchSens', 'Trackpad sensitivity', .6, 3.5, .1)}
+        ${rng('padDeadzone', 'Controller stick dead zone', .05, .4, .01)}
+        <p class="lead" style="margin:0">Keyboard: <kbd>A</kbd>/<kbd>D</kbd> or arrows — a tap nudges a few pixels, holding speeds up to full speed; hold <kbd>↓</kbd>, <kbd>S</kbd> or <kbd>Ctrl</kbd> for slow, precise movement. Controller: left stick (small tilt = precise), A launch, X/Y/B abilities, LB/RB dash, LT precise, RT steer, Start pause.</p>
         <h3>Save</h3><p class="lead">Progress saves automatically${IB.Save.storageOk ? ' in this browser.' : ', but this frame cannot store data: export a code to keep it.'}</p>
         <div><button data-act="export">Export save code</button></div><textarea id="exp" readonly aria-label="Exported save code" placeholder="Your save code appears here."></textarea>
         <textarea id="imp" aria-label="Save code to import" placeholder="Paste a save code here to import it."></textarea><div><button data-act="import">Import save code</button></div>
@@ -4905,7 +5070,7 @@ IB.UI = (() => {
   };
   G.openBuild = () => { if (!G.R || G.mode === 'menu' || G.fullOpen) return; if (G.mode === 'play' && !G.paused) pause(); UI.setBack(UI.curOv()); UI.showOverlay('build'); };
   G.openHelp = () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('help'); };
-  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { startLevel: challenge ? 1 : lvl, challenge }); G.paused = false; enterPhase(); lockMouse(); };
+  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.paused = false; enterPhase(); lockMouse(); };
   G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
   G.pickCard = i => { if (F.pickCard(G.R, i)) enterPhase(); };
   G.pickStarter = i => { F.pickStarter(G.R, i); enterPhase(); };
@@ -4978,24 +5143,67 @@ IB.UI = (() => {
     if (k === 'Space') { inp.launch = true; inp.hold = true; }
     if (k === 'KeyQ') inp.ability[0] = true; if (k === 'KeyE') inp.ability[1] = true; if (k === 'KeyR') inp.ability[2] = true;
     if (k === 'KeyT') inp.bank = true;
-    if (k === 'KeyF') inp.steer = true;
+    if (k === 'KeyF') { inp.steer = true; inp.steerKey = true; }
     IB.Audio.ensure();
   });
-  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') inp.hold = false; if (e.code === 'KeyF') inp.steer = false; });
-  function readDir() { const l = keys.has('ArrowLeft') || keys.has('KeyA'), r = keys.has('ArrowRight') || keys.has('KeyD'); inp.dir = (r ? 1 : 0) - (l ? 1 : 0); }
-  cv.addEventListener('pointermove', e => {
-    if (G.mode !== 'play' || G.paused) return;
-    if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (C.W / r.width); inp.mouseX = null; }
-    else inp.mouseX = toField(e);
-  });
-  cv.addEventListener('pointerdown', e => {
+  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Space') inp.hold = false; if (e.code === 'KeyF') { inp.steer = false; inp.steerKey = false; } });
+  /* Keyboard: A/D or arrows. Taps nudge precisely, holding accelerates to full speed; hold ↓ / S / Ctrl for fine control. */
+  function readDir() {
+    const l = keys.has('ArrowLeft') || keys.has('KeyA'), r = keys.has('ArrowRight') || keys.has('KeyD');
+    const kd = (r ? 1 : 0) - (l ? 1 : 0), fine = keys.has('ArrowDown') || keys.has('KeyS') || keys.has('ControlLeft') || keys.has('ControlRight');
+    const gp = pollPad();
+    if (gp && gp.x) { inp.dir = gp.x; inp.analog = true; inp.fine = gp.fine; }
+    else { inp.dir = kd || (gp ? gp.dpad : 0); inp.analog = false; inp.fine = fine || (gp && gp.fine); }
+  }
+  /* ---------- gamepad (standard mapping): left stick analog (precise), d-pad like keys, A launch / hold, X Y B = abilities,
+     LB/RB dash, LT fine control, RT steer, Start pause, Back/View = build. In menus the d-pad moves focus and A clicks. ---------- */
+  const padPrev = {};
+  function pollPad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : []; let g = null; for (const p of pads) if (p && p.connected) { g = p; break; } if (!g) return null;
+    const btn = i => !!(g.buttons[i] && g.buttons[i].pressed), press = i => { const b = btn(i), was = padPrev[i]; padPrev[i] = b; return b && !was; };
+    const dz = G.save.settings.padDeadzone ?? .15, ax = g.axes[0] || 0, mag = Math.abs(ax) < dz ? 0 : (Math.abs(ax) - dz) / (1 - dz);
+    const x = Math.sign(ax) * mag ** 1.6;   // response curve: small tilts are very precise
+    const out = { x, dpad: (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0), fine: (g.buttons[6] && g.buttons[6].value > .3) };
+    if (G.mode === 'play' && !G.paused && !G.tipOpen && !G.fullOpen) {
+      if (press(0)) inp.launch = true; inp.hold = btn(0) || inp.holdTouch || inp.holdMouse || keys.has('Space');
+      if (press(2)) inp.ability[0] = true; if (press(3)) inp.ability[1] = true; if (press(1)) inp.ability[2] = true;
+      if (press(4)) inp.dash = -1; if (press(5)) inp.dash = 1; inp.steer = (g.buttons[7] && g.buttons[7].value > .3) || inp.steerKey;
+      if (press(9)) pause(); if (press(8)) G.openBuild();
+    } else {   // menus: d-pad / stick move focus, A clicks, B or Start goes back
+      const nav = press(12) || press(14) ? -1 : press(13) || press(15) ? 1 : 0;
+      if (nav) { const els = [...document.querySelectorAll('#full:not([hidden]) button:not([disabled]), #ov:not([hidden]) button:not([disabled]), #ov:not([hidden]) .card[role=button], #tip:not([hidden]) button')]; if (els.length) { const i = els.indexOf(document.activeElement); els[(i + nav + els.length) % els.length].focus(); } }
+      if (press(0) && document.activeElement && document.activeElement.click) document.activeElement.click();
+      if (press(1) || press(9)) { if (G.tipOpen) G.closeTip(); else if (G.fullOpen) UI.closeFull(); else if (G.paused) G.resume(); }
+      press(2); press(3); press(4); press(5); press(8);
+    }
+    return out;
+  }
+  addEventListener('gamepadconnected', () => UI.toast('Controller connected: left stick moves (tilt a little for precision), A launches, X/Y/B abilities, LB/RB dash, LT fine control.'));
+  /* ---------- pointer: mouse moves directly; touch is a trackpad by default — drag anywhere (finger below the paddle,
+     or on the touch pad under the arena) and the paddle follows the drag, so your finger never hides it. A quick tap launches. ---------- */
+  const touch = { id: null, x: 0, t: 0, moved: 0 };
+  function touchStart(e) {
     IB.Audio.ensure();
     if (G.mode !== 'play' || G.paused || G.tipOpen) return;
-    if (e.pointerType === 'mouse') { if (e.button === 2) { inp.steer = true; return; } lockMouse(); }
-    if (!mouse.locked) inp.mouseX = toField(e);
-    inp.launch = true; inp.hold = true;
-  });
-  addEventListener('pointerup', e => { inp.hold = false; if (e.button === 2) inp.steer = false; });
+    if (e.pointerType === 'mouse') { if (e.button === 2) { inp.steer = true; return; } lockMouse(); if (!mouse.locked) inp.mouseX = toField(e); inp.launch = true; inp.hold = true; inp.holdMouse = true; return; }
+    e.preventDefault(); touch.id = e.pointerId; touch.x = e.clientX; touch.t = performance.now(); touch.moved = 0; inp.holdTouch = true; inp.hold = true;
+    if (G.save.settings.touchMode === 'direct') { inp.mouseX = toField(e); inp.launch = true; }
+  }
+  function touchMove(e) {
+    if (G.mode !== 'play' || G.paused) return;
+    if (e.pointerType === 'mouse') { if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (C.W / r.width); inp.mouseX = null; } else if (e.currentTarget === cv) inp.mouseX = toField(e); return; }
+    if (e.pointerId !== touch.id) return; e.preventDefault();
+    if (G.save.settings.touchMode === 'direct') { inp.mouseX = toField(e); return; }
+    const r = cv.getBoundingClientRect(), dx = (e.clientX - touch.x) * (C.W / r.width) * (G.save.settings.touchSens || 1.7);
+    touch.x = e.clientX; touch.moved += Math.abs(dx); inp.mouseDX += dx; inp.mouseX = null;
+  }
+  function touchEnd(e) {
+    if (e.pointerType === 'mouse') { inp.hold = false; inp.holdMouse = false; if (e.button === 2) inp.steer = false; return; }
+    if (e.pointerId !== touch.id) return; touch.id = null; inp.holdTouch = false; inp.hold = false;
+    if (G.save.settings.touchMode !== 'direct' && performance.now() - touch.t < 260 && touch.moved < 30 && G.mode === 'play' && !G.paused) inp.launch = true;   // tap = launch
+  }
+  for (const el of [cv, document.getElementById('tpad')]) { if (!el) continue; el.addEventListener('pointerdown', touchStart); el.addEventListener('pointermove', touchMove); }
+  addEventListener('pointerup', touchEnd); addEventListener('pointercancel', touchEnd);
   cv.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('blur', () => { keys.clear(); inp.hold = false; inp.steer = false; pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); G.saveRun(); } });
@@ -5016,7 +5224,7 @@ IB.UI = (() => {
         else { acc = Math.min(acc + dt, C.step * 12); while (acc >= C.step) { S.step(R, C.step, inp); acc -= C.step; } }
         if (R.state === 'clear' && R.phase === 'level' && G.clearAt && now - G.clearAt > 1100) { G.clearAt = 0; F.onClear(R); enterPhase(); }
         autosave += dt; if (autosave > 5) { autosave = 0; G.saveRun(); }
-      }
+      } else pollPad();
       IB.Render.draw(G.R && G.mode !== 'menu' ? G.R : G.demo(), 1, G.paused ? 0 : dt);
       hudT += dt; if (hudT > .1 && G.R) { hudT = 0; UI.hud(G.R); }
       G.frames++;
@@ -5024,6 +5232,11 @@ IB.UI = (() => {
   }
   let demoR = null;
   G.demo = () => { if (!demoR) { try { demoR = IB.Sim.newRun(IB.Save.fresh(), { seed: 12 }); IB.Sim.startLevel(demoR, 14, 'battle'); demoR.balls = []; } catch (e) { demoR = null; } } return demoR; };
+  /* Developer access: ?dev=<passphrase> in the address unlocks the cheat menu on this device (then the parameter is removed). */
+  try { const q = new URLSearchParams(location.search), d = q.get('dev') || (location.hash.match(/dev=([^&]+)/) || [])[1];
+    if (d) { if (IB.Cheats.tryUnlock(G.save, decodeURIComponent(d))) { G.persist(); setTimeout(() => UI.toast('Cheat menu unlocked on this device: press ` or the 🛠 button.'), 400); } q.delete('dev'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch (e) {}
+  document.getElementById('cheatBtn').addEventListener('click', () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('cheats'); });
+  setInterval(() => { const b = document.getElementById('cheatBtn'), on = IB.Cheats.unlocked(G.save); if (b.hidden === on) b.hidden = !on; }, 700);
   UI.showOverlay('menu');
   requestAnimationFrame(frame);
 })();

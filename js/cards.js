@@ -155,6 +155,9 @@ IB.Cards = (() => {
     record: [l(4, 20, 4, 14), l(10, 20, 10, 10), l(16, 20, 16, 6), star(19, 4, 3, 5)], second: ['M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', l(12, 9, 12, 14), l(9.5, 11.5, 14.5, 11.5)],
     potion: [pg(10, 3, 14, 3, 14, 8, 18, 12, 18, 20, 6, 20, 6, 12, 10, 8), l(6, 14, 18, 14)], trophy: ['M7 4h10v5a5 5 0 0 1-10 0z', 'M7 6H4a3 3 0 0 0 3 4', 'M17 6h3a3 3 0 0 1-3 4', l(12, 14, 12, 18), l(8, 20, 16, 20)],
   });
+  I.thunderhead = ['M6 13a4 4 0 0 1 1-7.9A5 5 0 0 1 17 6a3.5 3.5 0 0 1 1 7z', bolt(12, 17, .45)];
+  I.bloodpact = [drop(12, 12, 1), l(9, 13, 15, 13)];
+  I.tidal = ['M2 16q3-3 6 0t6 0t6 0', 'M2 20q3-3 6 0t6 0t6 0', 'M5 10q4-6 10-2'];
   I.relic = [pg(12, 2, 20.7, 7, 20.7, 17, 12, 22, 3.3, 17, 3.3, 7), star(12, 12, 4.5, 5)];
   I.keystones = [pg(12, 3, 20, 9, 17, 20, 7, 20, 4, 9), l(12, 3, 12, 20)];
   /* ---- clearer one-liners (kept short; glossary terms are underlined in the game and explained on hover) ---- */
@@ -230,6 +233,8 @@ IB.Cards = (() => {
     'ability': ['Abilities', 'Active powers on Q / E / R. Unlock them in the Workshop → Abilities, equip them there, use them with energy.'],
     'pickup': ['Pickups', 'Things that fall from bricks. Green round = good, red spiky = hazard, gold hexagon = relic.'],
     'echo': ['Echo', 'A copy that repeats an effect at reduced strength.'],
+    'mastery': ['Mastery', 'Permanent per-upgrade levels. Owning an upgrade at the end of a run earns XP equal to its rank; each level gives it +3% damage (max 10).'],
+    'pressure': ['Pressure', 'Optional difficulty tiers chosen in the menu: tougher bricks for many more points. Reach level 15 to unlock the next one.'],
     'tremor': ['Tremor', 'A shock along a brick row that damages each brick in it.'],
   };
   const GL_KEYS = Object.keys(GLOSS).sort((a, b) => b.length - a.length);
@@ -352,6 +357,9 @@ IB.Cards = (() => {
     keen: r => [['Crit chance', '+' + Math.round(mn(.4, .05 + r * .015) * 100) + '%'], ['Crit damage', '+' + r * 8 + '%'], ['Slash', pct(.4 + r * .05)]],
     livewire: r => [['At full energy', '+' + Math.round((.3 + r * .12) * 100) + '% dmg']],
     comet: r => [['Burn radius', 24 + r * 2 + ' px'], ['Burn', pct(.15 + r * .05) + ' × speed']],
+    thunderhead: r => [['Every', `${mx(5, 12 - (r >> 1))} kills`], ['Strikes', 3 + Math.floor(r / 2)], ['Strike damage', pct(.6 + r * .15)]],
+    bloodpact: r => [['Per missing life', '+' + Math.round((.2 + r * .06) * 100) + '% direct']],
+    tidal: r => [['Every', `${mx(12, 25 - r)} kills`], ['Bricks hit', 'up to 30'], ['Wave damage', pct(.4 + r * .1)]],
     adaptive: r => [['Per repeat hit', '+' + pct(.2 + r * .1)], ['Max', 5]],
   };
   const SHORT = {
@@ -374,6 +382,7 @@ IB.Cards = (() => {
     compensation: 'Lost balls empower the rest.', streak: 'Flawless levels stack power.', reconstruct: 'Hard clears rebuild lives.', absorption: 'Plating absorbs shots.', reflect: 'Absorbed shots fire back.',
     bounty: 'Gilded bricks pay big.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
     recursion: 'Chain effects echo.', adaptive: 'Repeated hits ramp up.',
+    thunderhead: 'Kills summon lightning strikes.', bloodpact: 'Fewer lives = harder hits.', tidal: 'Kills build waves that sweep the wall.',
     rowbreak: 'Hits shake the whole row.', charm: 'More good pickups; catches fire shards.', sentry: 'Wall guns shoot bricks.', magma: 'Burning bricks drip lava below.',
     permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy = harder hits.', comet: 'Main ball scorches what it passes.',
   };

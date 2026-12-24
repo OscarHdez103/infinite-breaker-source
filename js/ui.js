@@ -37,14 +37,19 @@ IB.UI = (() => {
     $('buildIco').innerHTML = svg('cards', 18);
     // tooltips
     document.addEventListener('pointerover', e => { const el = e.target.closest && e.target.closest('[data-tt]'); if (el && e.pointerType !== 'touch') showTT(el); else if (!el) hideTT(); });
-    document.addEventListener('pointerdown', e => { if (curOv === 'inspect' && e.target.id === 'cv') return inspectAt(e); hideTT(); });
+    document.addEventListener('pointerdown', e => { if (curOv === 'inspect' && e.target.id === 'cv') return inspectAt(e); hideTT();
+      // touch has no hover: tapping a term, HUD readout or icon shows its explanation for a few seconds
+      if (e.pointerType !== 'mouse') { const el = e.target.closest && e.target.closest('[data-tt]'); if (el && !el.closest('#abil') && el.id !== 'buildBtn') { showTT(el); clearTimeout(touchTT); touchTT = setTimeout(hideTT, 4500); } } });
     $('cv').addEventListener('pointermove', inspectAt);
   }
   function onInput(e) {
     const k = e.target.dataset.set; if (!k) return;
     const s = G.save.settings; s[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; G.applySettings(); G.persist();
   }
+  let touchTT = 0, lastPtr = 'mouse';
+  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; }, true);
   function onAct(e) {
+    if (lastPtr !== 'mouse' && e.target.closest && e.target.closest('.term')) { e.preventDefault(); e.stopPropagation(); showTT(e.target.closest('.term')); return; }   // a term inside a card explains itself instead of picking the card
     const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
     const a = el.dataset.act, i = el.dataset.i != null ? +el.dataset.i : null, id = el.dataset.id;
     const R = G.R;
@@ -88,6 +93,8 @@ IB.UI = (() => {
       case 'leave': G.leaveStop(); break;
       case 'palette': G.save.settings.palette = id; G.applySettings(); G.persist(); showFull('settings', true); break;
       case 'resetTips': G.save.tips = {}; G.persist(); toast('Tips will show again.'); break;
+      case 'press': G.pressure = Math.max(0, Math.min(G.save.pressureBest || 0, (G.pressure || 0) + i)); showOverlay('menu'); break;
+      case 'touchMode': G.save.settings.touchMode = id; G.persist(); showFull('settings', true); break;
       case 'tipOk': G.closeTip(el.dataset.off === '1'); break;
       case 'export': { const t = $('exp'); t.value = IB.Save.exportStr(G.save); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('Save code copied.'), () => toast('Save code ready — copy it from the box.')); } catch (er) { toast('Save code ready — copy it from the box.'); } break; }
       case 'import': { try { const s = IB.Save.importStr($('imp').value); if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = `Replace current progress with this save (${fmt(s.points)} points, ${Object.keys(s.ranks).length} upgrades)?`; return; } G.replaceSave(s); toast('Save imported.'); showFull('settings'); } catch (er) { toast(er.message); } break; }
@@ -107,6 +114,12 @@ IB.UI = (() => {
       case 'resetnodes': s.ranks = {}; break;
       case 'challenges': for (const ch of IB.Challenges.list) (s.challenges ||= {})[ch.id] = 30; break;
       case 'tips': s.tips = {}; break;
+      case 'setpoints': s.points = Math.max(0, +val('chPts') || 0); break;
+      case 'node': { const n = M.byId[val('chNode')]; if (n) { const r = Math.max(0, Math.min(n.max, +val('chNodeR') || 0)); if (r) s.ranks[n.id] = r; else delete s.ranks[n.id]; } break; }
+      case 'keystones': for (const n of M.nodes) if (n.branch === 'keystones') s.ranks[n.id] = n.max === Infinity ? 3 : n.max; s.stats.bestLevel = Math.max(s.stats.bestLevel || 0, 40); break;
+      case 'abilities': for (const n of M.nodes) if (n.ability && n.kind === 'unlock') s.ranks[n.id] = 1; s.ranks.en_slots = Math.max(s.ranks.en_slots || 0, 2); break;
+      case 'codex': for (const u of U.list) s.discovered[u.id] = true; for (const e of U.evos) s.discovered['evo:' + e.id] = true; for (const r of IB.Relics.list) s.discovered['relic:' + r.id] = true; for (const c of IB.Curses.list) s.discovered['curse:' + c.id] = true; for (const k of IB.Bosses.ORDER) s.discovered['boss:' + k] = true; break;
+      case 'pressure': s.pressureBest = Math.max(s.pressureBest || 0, 10); s.stats.bestLevel = Math.max(s.stats.bestLevel || 0, 100); break;
     }
     if (R && !R.runOver) switch (c) {
       case 'upg': if (val('chUpg')) IB.Sim.addUpgrade(R, val('chUpg'), +(val('chRank') || 1)); break;
@@ -119,6 +132,12 @@ IB.UI = (() => {
       case 'energy': R.energy = R.M.energyCap + (R.mod.energyCap || 0); for (const a of R.abilities) a.cd = 0; break;
       case 'scrap': R.scrap += 100; break;
       case 'clear': if (R.phase === 'level') for (const b of R.bricks) if (b.alive) IB.Sim.damage(R, b, 1e300, { type: 'impact', final: true, noProc: true }); break;
+      case 'allrelics': for (const r of IB.Relics.list) if (!r.instant) IB.Relics.add(R, r.id); break;
+      case 'setlives': R.lives = Math.max(1, Math.min(IB.CFG.maxLives, +val('chLives') || 3)); break;
+      case 'infenergy': R.cheatEnergy = !R.cheatEnergy; break;
+      case 'band': R.time.t = Math.log(IB.CFG.speed.bands[+v].at) / Math.max(1e-6, R.time.kEff || IB.CFG.speed.k) + (R.time.gEff || 0) + .01; break;
+      case 'allupg': for (const u of U.list) if (!u.needs || u.needs(R)) IB.Sim.addUpgrade(R, u.id, 1, true); IB.Sim.rebuildHooks(R); break;
+      case 'boss': if (R.phase === 'level') { const nb = Math.ceil((R.level + 1) / 10) * 10; R.level = nb - 1; IB.Sim.startLevel(R, nb, 'boss'); } break;
       case 'jump': if (R.phase === 'level') { R.level = Math.max(1, +val('chLevel') || R.level) - 1; IB.Sim.startLevel(R, R.level + 1, 'battle'); } break;
     }
     G.persist(); if (R) { G.saveRun(); hud(R); } toast('Cheat applied: ' + c); showFull('cheats', true);
@@ -234,6 +253,7 @@ IB.UI = (() => {
           ${run ? `<button class="primary" data-act="continue">Continue · level ${run.level}</button>` : ''}
           <button class="${run ? '' : 'primary'}" data-act="newRun" data-lvl="1">${run ? 'New run (ends current)' : 'New run'}</button>
           ${starts.map(l => `<button data-act="newRun" data-lvl="${l}">Start at level ${l}</button>`).join('')}
+          ${(s.pressureBest || 0) > 0 ? pressureRow(s) : ''}
           <button data-act="shop">${svg('hammer', 18)} Workshop</button>
           <button data-act="challenges">${svg('trophy', 18)} Challenges${IB.Challenges.list.some(c => IB.Challenges.unlocked(s, c)) ? '' : ' (reach level 6)'}</button>
           <div class="row"><button data-act="help">How to play</button><button data-act="codex">Codex</button><button data-act="records">Records</button><button data-act="settings">Settings</button>${IB.Cheats.unlocked(s) ? '<button data-act="cheats">Cheats</button>' : ''}</div>
@@ -281,6 +301,8 @@ IB.UI = (() => {
       const ch = R.challenge && IB.Challenges.byId[R.challenge];
       return `<h2>Run over — level ${R.level}</h2><p class="lead">Your points are banked for the Workshop.${ch ? ` Challenge: ${esc(ch.name)}.` : ''}</p>
         ${R.recordBonus ? `<p class="gain">New record! One-off bonus: ${fmt(R.recordBonus)} points</p>` : ''}
+        ${R.pressureUnlocked ? `<p class="gain">Pressure tier ${R.pressureUnlocked} unlocked — pick it in the menu for tougher bricks and +${35 * R.pressureUnlocked}% points.</p>` : ''}
+        ${R.masteryUps && R.masteryUps.length ? `<p class="gain">Mastery up: ${R.masteryUps.map(k => `${esc(U.byId[k].name)} M${IB.Sim.masteryLevel(G.save.mastery[k])}`).join(', ')} (each level +3% of its damage, forever)</p>` : ''}
         ${R.tiersWon && R.tiersWon.length ? `<p class="gain">Challenge goal${R.tiersWon.length > 1 ? 's' : ''} reached (level ${R.tiersWon.join(', ')}): ${esc(ch.reward.text)} forever</p>` : ''}
         <div class="stat"><div><span>Points earned</span><b>${fmt(d.pts)}</b></div><div><span>Bank</span><b>${fmt(G.save.points)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div>
           <div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL)}</b></div><div><span>Best combo</span><b>${R.bestCombo}</b></div><div><span>Top speed</span><b>×${s.maxSpeed.toFixed(2)}</b></div>
@@ -290,6 +312,10 @@ IB.UI = (() => {
         <div class="row end" style="margin-top:12px"><button data-act="menu">Main menu</button><button data-act="summaryShop">Workshop</button><button class="primary" data-act="newRun" data-lvl="1">New run</button></div>`;
     },
   };
+  const PRESSURE_TXT = k => [`Bricks ×${(1.3 ** k).toFixed(2)} health`, `+${35 * k}% points`].concat(k >= 2 ? ['Hazards ×1.5'] : [], k >= 4 ? ['Speed rises 15% faster'] : [], k >= 6 ? ['+1 armor plate on every brick'] : [], k >= 8 ? ['−1 starting life'] : []);
+  function pressureRow(s) { const k = Math.min(G.pressure || 0, s.pressureBest || 0);
+    return `<div class="press"><span>${svg('gauge', 18)} Pressure</span><button class="small" data-act="press" data-i="-1" ${k > 0 ? '' : 'disabled'}>−</button><b>${k}</b><button class="small" data-act="press" data-i="1" ${k < (s.pressureBest || 0) ? '' : 'disabled'}>+</button>
+      <small>${k ? PRESSURE_TXT(k).join(' · ') : 'Normal difficulty'} — reach level 15 to unlock the next tier (max ${s.pressureBest}/10)</small></div>`; }
   const miniBuild = R => Object.keys(R.upg).length ? `<div class="mini">${buildStrip(R, 28)}<button class="small" data-act="build">Full build</button></div>` : '';
   function srcName(k) { return U.byId[k]?.name || U.evoById[k]?.name || IB.Abilities.byId[k]?.name || ({ ball: 'Main ball', secondary: 'Extra balls', keg: 'Powder kegs', support: 'Support collapse', overflow: 'Overflow damage', fieldturret: 'Field turret', net: 'Safety net', relay: 'Relays', glacier: 'Frozen Prism', demolition: 'Demolition Engine', grid: 'Electrical Grid', recursion: 'Recursive Echo', poison: 'Poison', combustion: 'Combustion', catalyst: 'Reaction Catalyst', transmute: 'Elemental Transmutation', pickup: 'Pickups' })[k] || k; }
   /* ---------- build screen ---------- */
@@ -337,7 +363,10 @@ IB.UI = (() => {
       if (!own2.length) body += `<p class="lead">You have not unlocked any ability yet. Open the Workshop from the main menu → Abilities.</p>`;
     }
     if (buildTab === 'curses') body = R.curses.length ? `<div class="grid">${R.curses.map(c => `<div class="tile"><div class="top">${curseIc(34)}<div><h3>${esc(IB.Curses.byId[c].name)}</h3><p>${gl(IB.Curses.byId[c].text)}</p></div></div><span class="gain">+${Math.round(IB.Curses.byId[c].pts * 100)}% points</span></div>`).join('')}</div>` : '<p class="lead">No curses. Some events and challenges add them; each one also adds points.</p>';
-    if (buildTab === 'perm') body = `<p class="lead">Permanent bonuses from the Workshop, challenges and keystones.</p><div class="row">${permSummary(R.M)}</div>`;
+    if (buildTab === 'perm') { const ms = Object.entries(R.mastery || {}).sort((a, b) => b[1] - a[1]);
+      body = `<p class="lead">Permanent bonuses from the Workshop, challenges and keystones.${R.pressure ? ` Pressure tier ${R.pressure}: ${PRESSURE_TXT(R.pressure).join(' · ')}.` : ''}</p><div class="row">${permSummary(R.M)}</div>
+        <div class="grp">Mastery <i></i></div><p class="lead">${gl('Every run, each upgrade you own earns mastery XP equal to its rank. Each mastery level gives that upgrade +3% damage forever (max 10).')}</p>
+        ${ms.length ? `<div class="row">${ms.map(([k, l]) => `<div class="syn" data-tt="u:${k}">${famIc(k, 24)} ${esc(U.byId[k].name)} <b style="color:var(--warn)">M${l}</b></div>`).join('')}</div>` : '<p class="lead">No mastery yet — finish a run.</p>'}`; }
     return `<div class="row sb"><h2>Your build</h2><div class="row">${back}</div></div>
       <p class="lead" style="margin-bottom:8px">${own.length} upgrades · ${ranks} ranks · ${syn.length} synergies · ${Object.keys(R.evo).length} evolutions · ${relN} relics${R.challenge ? ' · challenge: ' + esc(IB.Challenges.byId[R.challenge].name) : ''}</p>
       <div class="btabs">${tabs.map(([k, n, ic]) => `<button class="${k === buildTab ? 'on' : ''}" data-act="btab" data-id="${k}">${svg(ic, 16)} ${n}</button>`).join('')}</div>${body}`;
@@ -372,7 +401,7 @@ IB.UI = (() => {
     const u = U.byId[c.id], col = TH.CAT[u.cat], works = U.interacts(R, u), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
     const evo = U.evos.filter(e => e.needs.includes(u.id) && !R.evo[e.id]);
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
-      <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
+      <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
       ${stats(u.id, info.rank, info.to)}
       <details class="more2" onclick="event.stopPropagation()"><summary>Exact effect</summary><p>${gl(u.desc(Math.max(1, info.to)))}</p></details>
@@ -455,7 +484,8 @@ IB.UI = (() => {
     synergy: `<svg viewBox="0 0 120 120" width="100%"><circle cx="40" cy="60" r="24" fill="color-mix(in srgb,#c9714a 35%,transparent)" stroke="#c9714a" stroke-width="3"/><circle cx="80" cy="60" r="24" fill="color-mix(in srgb,#9b7cc0 35%,transparent)" stroke="#9b7cc0" stroke-width="3"/><path d="M60 50v20M50 60h20" stroke="var(--ink)" stroke-width="3"/></svg>`,
   };
   const HELP = [
-    ['serve', 'Controls', ['Move: mouse, touch, or <kbd>A</kbd><kbd>D</kbd>.', 'Drop the ball / launch: <kbd>Space</kbd> or click.', 'Abilities: <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> · Dash: <kbd>Shift</kbd> · Build: <kbd>B</kbd> · Pause: <kbd>Esc</kbd>.']],
+    ['serve', 'Controls', ['Mouse: the paddle follows it. Click / <kbd>Space</kbd> launches.', 'Touch: drag anywhere — on the pad under the arena or below the paddle — the paddle follows your drag without your finger covering it. Tap to launch.',
+      'Keys <kbd>A</kbd><kbd>D</kbd> / arrows: taps nudge, holding accelerates; hold <kbd>↓</kbd> for precision. A controller works too (left stick).', 'Abilities: <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> · Dash: <kbd>Shift</kbd> · Build: <kbd>B</kbd> · Pause: <kbd>Esc</kbd>.']],
     ['paddle', 'Perfect hits', ['The light band in the middle of the paddle is the perfect zone.', 'A perfect rebound makes the next brick hit stronger (×1.5) and gives energy.', 'Edges send the ball sideways.']],
     ['pickups', 'Falling pickups', ['Bricks sometimes drop things. Each shows its name.', 'Green round capsules help — catch them.', 'Red spiky stars are hazards — dodge them.', 'Early levels drop more of them.']],
     ['speed', 'Game speed', ['Every level starts calm at ×1.00.', 'The longer it takes, the faster everything gets.', 'From Accelerated on, a gauge in the top-right corner shows the band and the time to the next one; the side walls glow at Dangerous and above.', 'It resets each level and when you lose a life.']],
@@ -472,6 +502,7 @@ IB.UI = (() => {
     ['abil', 'Abilities (Q / E / R)', ['Unlock them in the Workshop → Abilities branch, then equip them there (or in Your build → Abilities).', 'They cost energy and have a cooldown.', 'The button pops and glows the moment you can afford one — no need to watch the energy bar.']],
     ['relic', 'Relics', ['Gold hexagon pickups that last the whole run and stack.', 'Every boss gives one; events always offer one; merchants sell them.']],
     ['bricklegend', 'What is on a brick?', ['The number is its health (decimals below 10). Grey plates are armor: −60% direct damage while any remain.', 'Pause → Inspect bricks, then hover any brick to see everything on it.']],
+    ['speed', 'Pressure & mastery', ['Reach level 15 to unlock Pressure tiers (menu): tougher bricks for +35% points per tier.', 'Mastery: every upgrade you own at the end of a run earns XP; each mastery level gives it +3% damage forever.']],
     ['trophy', 'Challenges', ['Special runs with fixed rules (from level 6 in the menu).', 'Reach level 8 / 16 / 28 once for a permanent reward each.', 'Records also pay: the first time you reach every 5th level you get a bonus.']],
   ];
   const helpCard = ([art, title, lines]) => `<div class="hcard"><div class="art">${ART[art]}</div><div><h3>${title}</h3><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div></div>`;
@@ -533,7 +564,14 @@ IB.UI = (() => {
         <div class="row"><select id="chEvo">${opt(U.evos.map(e => [e.id, e.name]))}</select>${b('evo', 'Give evolution')}</div>
         <div class="row"><select id="chRelic">${opt(IB.Relics.list.map(r => [r.id, r.name]))}</select>${b('relic', 'Give relic')}<select id="chPick">${opt(IB.Pickups.list.filter(p => !p.relic).map(p => [p.id, (p.good ? '+ ' : '− ') + p.name]))}</select>${b('pickup', 'Apply pickup')}</div>
         <div class="row">${b('lives', '+3 lives')}${b('energy', 'Full energy, reset cooldowns')}${b('scrap', '+100 scrap')}${b('god', R && R.god ? 'God mode: ON' : 'God mode: off')}${b('freeze', R && R.cheatFreeze ? 'Freeze speed: ON' : 'Freeze speed: off')}${b('clear', 'Clear this level')}</div>
-        <div class="row"><input id="chLevel" type="number" min="1" value="${R ? R.level + 10 : 10}" style="width:100px">${b('jump', 'Jump to level')}</div></section></div>`;
+        <div class="row"><input id="chLevel" type="number" min="1" value="${R ? R.level + 10 : 10}" style="width:100px">${b('jump', 'Jump to level')}${b('boss', 'Go to next boss')}</div>
+        <div class="row"><input id="chLives" type="number" min="1" max="9" value="${R ? R.lives : 3}" style="width:80px">${b('setlives', 'Set lives')}${b('infenergy', R && R.cheatEnergy ? 'Infinite energy: ON' : 'Infinite energy: off')}${b('allrelics', 'Every relic')}${b('allupg', 'Every upgrade +1')}</div>
+        <div class="row">Set speed band: ${IB.CFG.speed.bands.map((x, i) => b('band', x.name, i)).join('')}</div>
+        <h3>Workshop & save</h3>
+        <div class="row"><input id="chPts" type="number" min="0" value="${Math.floor(s.points)}" style="width:160px">${b('setpoints', 'Set points')}</div>
+        <div class="row"><select id="chNode">${opt(M.nodes.map(n => [n.id, `${M.BRANCHES.find(x => x.id === n.branch)?.name || n.branch}: ${n.name}`]))}</select><input id="chNodeR" type="number" min="0" value="10" style="width:90px">${b('node', 'Set node rank')}</div>
+        <div class="row">${b('keystones', 'Unlock all keystones')}${b('abilities', 'Unlock all abilities')}${b('codex', 'Reveal the whole Codex')}${b('pressure', 'Unlock all Pressure tiers')}</div>
+        <p class="lead">Open this menu with <kbd>\`</kbd>, the 🛠 button in the top bar, or the Cheats button in the menu / pause screen. On another device, unlock by opening the game with <code>?dev=YOUR-PASSPHRASE</code> at the end of the address.</p></section></div>`;
     },
     challenges() {
       const s = G.save, C = IB.Challenges;
@@ -594,6 +632,10 @@ IB.UI = (() => {
         <h3>Audio</h3>${rng('master', 'Master volume', 0, 1, .05)}${rng('sfx', 'Effects volume', 0, 1, .05)}<div><button data-act="audioTest">Test sound</button></div>
         <h3>Visuals</h3>${rng('fx', 'Effects intensity', .2, 1, .1)}${rng('shake', 'Screen shake', 0, 1, .1)}${chk('reducedMotion', 'Reduced motion')}${chk('numbers', 'Damage numbers')}
         <h3>Controls</h3>${chk('mouseCapture', 'Capture the mouse while playing (Esc releases it)')}
+        <label>Touch control<span class="row"><button class="small ${s.touchMode !== 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="pad">Trackpad drag (finger never covers the paddle)</button><button class="small ${s.touchMode === 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="direct">Paddle follows finger</button></span></label>
+        ${rng('touchSens', 'Trackpad sensitivity', .6, 3.5, .1)}
+        ${rng('padDeadzone', 'Controller stick dead zone', .05, .4, .01)}
+        <p class="lead" style="margin:0">Keyboard: <kbd>A</kbd>/<kbd>D</kbd> or arrows — a tap nudges a few pixels, holding speeds up to full speed; hold <kbd>↓</kbd>, <kbd>S</kbd> or <kbd>Ctrl</kbd> for slow, precise movement. Controller: left stick (small tilt = precise), A launch, X/Y/B abilities, LB/RB dash, LT precise, RT steer, Start pause.</p>
         <h3>Save</h3><p class="lead">Progress saves automatically${IB.Save.storageOk ? ' in this browser.' : ', but this frame cannot store data: export a code to keep it.'}</p>
         <div><button data-act="export">Export save code</button></div><textarea id="exp" readonly aria-label="Exported save code" placeholder="Your save code appears here."></textarea>
         <textarea id="imp" aria-label="Save code to import" placeholder="Paste a save code here to import it."></textarea><div><button data-act="import">Import save code</button></div>
