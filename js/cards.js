@@ -163,14 +163,14 @@ IB.Cards = (() => {
   /* ---- clearer one-liners (kept short; glossary terms are underlined in the game and explained on hover) ---- */
   const SHORT2 = {
     replication: 'Every few kills, an extra ball spawns.', pierce: 'Ball passes through bricks it destroys.', elastic: 'Wall bounces power up the next hit.',
-    homing: 'Ball curves gently toward bricks.', orbitals: 'Orbs circle the ball and hit bricks.', fusion: 'Touching balls merge into a stronger one.',
+    homing: 'Ball curves gently toward bricks.', orbitals: 'Orbs circle the ball and hit bricks.', fusion: 'Extra balls attract and merge into bigger ones.',
     fragmentation: 'Big hits spray shards at nearby bricks.', phase: 'Every 5 s the ball passes through bricks.', mass: 'Ball grows heavier with each brick hit.',
     memory: 'Kills send an echo along the ball path.', tether: 'A beam between your balls hurts bricks.', splitter: 'Rebounds split off short-lived ghost balls.',
     monolith: 'One giant, hard-hitting main ball.', swarm: 'Extra small balls that grow with kills.', chain: 'Hits can arc lightning to nearby bricks.',
     collapse: 'Destroyed bricks crush the row above.', overkill: 'Overkill damage jumps to the next brick.', fracture: 'Hits crack bricks; cracks add damage taken.',
-    charges: 'Hits plant charges; full bricks explode.', shockwave: 'Every few hits, a damaging ring expands.', debris: 'Destroyed bricks fling chunks at others.',
+    charges: 'Charges build on bricks, then explode.', shockwave: 'Every few hits, a damaging ring expands.', debris: 'Destroyed bricks fling chunks at others.',
     reservoir: 'Bricks store damage, release it on death.', cleave: 'Hits also strike the brick behind.', resonance: 'Kills pulse damage into damaged bricks.',
-    mark: 'Marked bricks take more; mark jumps on death.', capnet: 'Shock builds charge; full bricks discharge.', conductor: 'Ceiling bounces call lightning strikes.',
+    mark: 'Marked bricks take more; mark jumps on death.', capnet: 'Shock charges bricks until they discharge.', conductor: 'Ceiling bounces call lightning strikes.',
     executioner: 'Instantly destroy low-health bricks.', combustion: 'Hits add heat: burn, then explode.', frost: 'Hits add chill: freeze, then shatter.',
     poison: 'Hits add poison that stacks forever.', corrosion: 'Hits strip armor and weaken bricks.', weakpoint: 'Weak-point reticles: hit them for huge crits.',
     catalyst: 'Statuses on one brick react far harder.', chaos: 'Ball cycles fire, frost, poison, shock.', prism: 'Crystal bricks split your projectiles.',
@@ -181,9 +181,9 @@ IB.Cards = (() => {
     excess: 'Energy beyond the cap fires bolts.', combo: 'Combos pay out damage bursts.', heatsink: 'Heat you apply builds a firestorm.',
     turret: 'A turret on the paddle fires at bricks.', drone: 'A drone shoots down enemy shots.', artillery: 'Shells the densest group of bricks.',
     mines: 'Kills leave mines that blow on contact.', forge: 'Kills build homing missiles.', conversion: 'Destroyed enemies fight for you.',
-    timebank: 'Fast kills bank seconds; T rewinds speed.', overdrive: 'Higher game speed = more damage.', emergency: 'Time slows when a ball is about to fall.',
+    timebank: 'Fast kills bank seconds; T rewinds speed.', overdrive: 'Higher game speed = more damage.', emergency: 'Slow-mo when your last ball would be missed.',
     delayed: 'Hits repeat a second later.', borrowed: 'Speed frozen early, rises faster later.', race: 'Clear fast for bonus points and scrap.',
-    plating: 'New speed bands give nets and absorbs.', overpressure: 'At high speed, hits burst outward.', anchor: 'A lost ball rewinds to safety.',
+    plating: 'New speed bands give nets and absorbs.', overpressure: 'At high speed, hits burst outward.', anchor: 'Your last ball rewinds instead of being lost.',
     net: 'Floor nets bounce falling balls.', lastball: 'Your last ball hits much harder.', compensation: 'Each lost ball powers up the rest.',
     streak: 'Levels without losing a life stack power.', reconstruct: 'Clears give fragments that rebuild lives.', absorption: 'Plating blocks enemy shots.',
     reflect: 'Blocked shots fire back at bricks.', bounty: 'Gilded bricks pay big points.', flawless: 'No-life-lost streaks boost points.',
@@ -295,7 +295,39 @@ IB.Cards = (() => {
     'formation': ['Formation', 'The layout of bricks in a level.'],
     'phase': ['Phasing', 'Passing through bricks without bouncing, while still damaging them.'],
   });
-  const ALIAS = { releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
+  Object.assign(GLOSS, {
+    'trialchip': ['Time Trial (this level)', 'Clear this level before game speed reaches Dangerous (×1.6) to earn +150% of its points.'],
+    'huntchip': ['Hunt (this level)', 'Clear this elite level without losing a life to win the promised relic and +15 scrap.'],
+    'lost ball': ['Lost ball', 'A ball that falls past the paddle (and past any safety net). Losing your last ball costs a life.'],
+    'last ball': ['Last ball', 'Your only ball still in play. When it is lost you lose a life.'],
+    'life': ['Life', 'You start with 3. You lose one when your last ball is lost; at 0 the run ends.'],
+    'clear': ['Clear', 'Finishing a level by destroying every brick (indestructible ones don’t count). Clears lead to the draft and the route choice.'],
+    'fully charged': ['Fully charged', 'A brick holding the maximum number of charges for that upgrade. Reaching it triggers the effect at once.'],
+    'charged': ['Charged', 'Holding stored charge, for example from Detonation Charges, Capacitor Network or a held Charged Rebound.'],
+    'rewind': ['Rewind', 'Moves something back in time: a ball returns to where it was, or the level timer runs back so game speed drops.'],
+    'level timer': ['Level timer', 'Counts real seconds since you served. Game speed rises as it grows; rewinding it lowers the speed again.'],
+    'difficult': ['Difficult clear', 'A clear in the Normal speed band (fast), or of an elite or boss level.'],
+    'indestructible': ['Indestructible', 'Steel bricks that can’t be destroyed and don’t need to be for a clear.'],
+    'gold brick': ['Gold brick', 'Worth extra points when destroyed.'],
+    'fuse brick': ['Fuse brick', 'Explodes when destroyed, damaging its neighbours.'],
+    'strongbox': ['Strongbox', 'A tough brick that always drops a good pickup.'],
+    'hazard': ['Hazard', 'A bad (red) pickup. Dodge it: only catching it with the paddle applies it.'],
+    'timed': ['Timed', 'Lasts for a set number of seconds, shown as a chip at the top of the arena.'],
+    'whole run': ['Whole run', 'Stays until the run ends (unless something removes it).'],
+    'this level': ['This level', 'Ends when the current level is cleared.'],
+    'next level': ['Next level', 'Only affects the level right after this choice.'],
+    'perfect serve': ['Perfect serve', 'A serve released right as the aim needle is centred.'],
+    'reserve': ['Reserve', 'Keep one offered card for a later draft instead of taking it now.'],
+    'merchant': ['Merchant', 'A route stop where you spend scrap on ranks, new upgrades and relics, or sell upgrades.'],
+    'event': ['Event', 'A route stop with a choice. Most options trade something away: a life, a curse, a tougher next level or an upgrade.'],
+    'recovery': ['Recovery', 'A route stop to heal, lift a curse, add nets or refill energy.'],
+    'vault': ['Research vault', 'A route stop offering a new family, +2 ranks or an evolution.'],
+    'paddle speed': ['Paddle speed', 'How fast the paddle moves with keys or a gamepad (the mouse is always direct).'],
+    'slow motion': ['Slow motion', 'Everything in the arena runs slower while your paddle moves at full speed.'],
+    'fusion': ['Fusion', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
+    'fuse': ['Fuse', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
+  });
+  const ALIAS = { 'lost balls': 'lost ball', 'balls lost': 'lost ball', 'ball lost': 'lost ball', clears: 'clear', cleared: 'clear', clearing: 'clear', 'full charge': 'fully charged', 'full charges': 'fully charged', rewinds: 'rewind', rewound: 'rewind', lives: 'life', hazards: 'hazard', fusing: 'fusion', fused: 'fusion', fuses: 'fusion', 'difficult clears': 'difficult', 'gold bricks': 'gold brick', strongboxes: 'strongbox', 'fuse bricks': 'fuse brick', 'level timer': 'level timer', releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
     neighbor: 'neighbour', neighbors: 'neighbour', neighbours: 'neighbour', absorbed: 'absorb', absorbs: 'absorb', absorbing: 'absorb', drafts: 'draft', rings: 'ring',
     'game-seconds': 'game-second', 'game seconds': 'game-second', 'game-s': 'game-second', 'real seconds': 'real second', satellites: 'satellite', storeys: 'storey', escalates: 'escalation',
     telegraphed: 'telegraph', formations: 'formation', phased: 'phase', phasing: 'phase', fragments: 'fragment', statuses: 'status', bolts: 'bolt', projectiles: 'projectile', missiles: 'missile', enemies: 'enemy' };
@@ -391,7 +423,7 @@ IB.Cards = (() => {
     conversion: r => [['Ally lasts', 8 + r * 2 + ' s'], ['Ally shots', pct(.4 + r * .15)]],
     timebank: r => [['Max charges', 2 + (r >> 1)], ['Rewind', 6 + r * 2 + ' s']],
     overdrive: r => [['Per +1.0× speed', '+' + pct(.25 + r * .12) + ' dmg']],
-    emergency: r => [['Slow to', '35%'], ['Lasts', f1(mn(1.6, .6 + r * .1)) + ' s'], ['Cooldown', f1(mx(4, 12 - r * .6)) + ' s']],
+    emergency: r => [['Uses per level', '' + mn(3, 1 + Math.floor(r / 4))], ['Slow-mo', f1(mn(2, 1 + r * .1)) + ' s at 25%'], ['Saved rebound', '×' + f1(2 + r * .2)]],
     delayed: r => [['Repeat', pct(mn(1, .25 + r * .08))], ['Repeats', r > 9 ? 2 : 1]],
     borrowed: r => [['Frozen speed for', mn(40, 10 + r * 4) + ' s'], ['Then escalation', '+25%']],
     race: r => [['Normal-band bonus', '+' + pct(2 * mn(.8, .1 + .08 * Math.sqrt(r))) + ' pts'], ['Scrap', 2 * (4 + 2 * r)]],
@@ -426,7 +458,7 @@ IB.Cards = (() => {
   };
   const SHORT = {
     replication: 'Kills spawn extra balls.', pierce: 'Ball punches through bricks it destroys.', elastic: 'Wall bounces charge the next hit.', homing: 'Ball bends toward targets.',
-    orbitals: 'Satellites orbit the ball.', fusion: 'Touching balls merge.', fragmentation: 'Big hits shed shards.', phase: 'Ball turns ghostly and tears through.',
+    orbitals: 'Satellites orbit the ball.', fusion: 'Extra balls attract and merge.', fragmentation: 'Big hits shed shards.', phase: 'Ball turns ghostly and tears through.',
     mass: 'Ball grows with each brick hit.', memory: 'Kills leave an echo of the ball.', steering: 'Hold F to bend the ball.', tether: 'A damaging line links your balls.',
     gravity: 'Balls pull and aim shards.', splitter: 'Rebounds branch off ghost balls.', monolith: 'One giant main ball.', swarm: 'Many balls that grow.',
     chain: 'Hits arc lightning.', collapse: 'Destroyed bricks crush the ones above.', overkill: 'Excess damage carries on.', fracture: 'Cracks spread and weaken.',
@@ -439,7 +471,7 @@ IB.Cards = (() => {
     parry: 'Bat shots back by moving fast.', bulwark: 'Armoured paddle ends.', barrage: 'Rebounds fire a fan of bolts.', battery: 'Travel charges a blast.', engine: 'Kills fuel abilities.',
     excess: 'Overflow energy fires bolts.', combo: 'Combos pay out bursts.', heatsink: 'Heat erupts as a firestorm.', turret: 'Paddle turret.', drone: 'Drone shoots down shots.',
     artillery: 'Shells the densest cluster.', mines: 'Kills leave mines.', forge: 'Kills forge missiles.', conversion: 'Dead enemies become allies.', timebank: 'Fast kills bank time (T).',
-    overdrive: 'Speed becomes damage.', emergency: 'Time slows before a miss.', delayed: 'Hits repeat a second later.', borrowed: 'Frozen speed early, faster later.', race: 'Fast clears pay out.',
+    overdrive: 'Speed becomes damage.', emergency: 'Slow-mo saves near-misses.', delayed: 'Hits repeat a second later.', borrowed: 'Frozen speed early, faster later.', race: 'Fast clears pay out.',
     plating: 'Speed bands grant protection.', overpressure: 'High speed makes hits burst.', anchor: 'Rewind a lost ball.', net: 'Floor net catches balls.', lastball: 'Last ball hits harder.',
     compensation: 'Lost balls empower the rest.', streak: 'Flawless levels stack power.', reconstruct: 'Hard clears rebuild lives.', absorption: 'Plating absorbs shots.', reflect: 'Absorbed shots fire back.',
     bounty: 'Gilded bricks pay big.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
@@ -505,13 +537,13 @@ IB.Cards = (() => {
   function nodeShort(n) {
     if (NODE[n.id]) return NODE[n.id][0];
     if (n.ability) { const a = IB.Abilities.byId[n.ability]; return n.kind === 'unlock' ? (a.text.split(/(?<=\.)\s/)[0]) : 'Ability strength'; }
-    if (starterFam(n)) return 'Start runs with ' + IB.Upgrades.byId[starterFam(n)].name;
+    if (starterFam(n)) return 'Run upgrade, owned from the start';
     return n.desc(1);
   }
   function nodeValue(n, r) {
     if (NODE[n.id]) return NODE[n.id][1](r);
     if (n.ability && n.kind !== 'unlock') return '×' + f2(1.1 ** r);
-    if (starterFam(n)) return r ? `rank ${r}` : '—';
+    if (starterFam(n)) return `rank ${r || 1} at start`;
     if (n.kind === 'cross' || n.branch === 'cross') return r ? 'Active' : 'Inactive';
     return r ? 'Owned' : '—';
   }

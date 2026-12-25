@@ -353,9 +353,14 @@ t('relics: fall rarely, stack, last the whole run and survive save/restore', () 
   off(); ok(drops > 0 && drops / kills < .02, `relic drop rate ${drops}/${kills}`);
   return `relic drops: ${(drops / kills * 100).toFixed(2)}% of kills`;
 });
-t('every boss pays a relic; every event offers one', () => {
+t('every boss pays a relic; event relics are usually guarded or paid, only sometimes free', () => {
   const R = run(freshSave(), 10, 'boss'); for (const b of R.bricks) b.alive = false; R.phase = 'level'; IB.Flow.onClear(R); ok(Object.keys(R.relics).length >= 1 || R.lives > IB.CFG.lives, 'boss relic');
-  for (const e of IB.Route.EVENTS) { const Q = run(freshSave(), 5); Q.lives = 3; Q.upg = { chain: 3, frost: 2 }; IB.Sim.rebuildHooks(Q); if (!e.ok(Q)) continue; const o = IB.Flow.withRelic(Q, e); ok(o.some(x => x.relic), 'no relic option in ' + e.id); }
+  let withRelic = 0, free = 0, n = 0;
+  for (let s = 1; s <= 300; s++) { const Q = run(freshSave(), 5, 'battle', { seed: s }); Q.lives = 3; Q.upg = { chain: 3, frost: 2 }; IB.Sim.rebuildHooks(Q); const e = IB.Route.rollEvent(Q); if (e.id === 'reliquary') continue; n++;
+    const o = IB.Flow.withRelic(Q, e), r = o.filter(x => x.relic); if (r.length) withRelic++; if (r.some(x => !x.cost)) free++;
+    for (const x of o) { ok(x.label && typeof x.apply === 'function', 'bad option in ' + e.id); if (x.gain) ok(x.gw, `gain without timing in ${e.id}: ${x.label}`); if (x.cost) ok(x.cw, `cost without timing in ${e.id}: ${x.label}`); } }
+  ok(withRelic / n > .6 && withRelic / n < .95, `relic offered ${withRelic}/${n}`); ok(free / n > .1 && free / n < .4, `free relic ${free}/${n}`);
+  return `relic offered in ${Math.round(withRelic / n * 100)}% of events, free in ${Math.round(free / n * 100)}%`;
 });
 t('synergy bonus: each owned partner adds +10% to that upgrade\'s damage', () => {
   const mk = extra => { const R = run(freshSave(), 6, 'battle', { seed: 9 }); S.addUpgrade(R, 'chain', 3); for (const k of extra) S.addUpgrade(R, k, 1); const b = R.bricks.find(x => x.alive); b.hp = b.maxHp = 1e9; return [R, b]; };
@@ -420,6 +425,63 @@ t('mastery: owning upgrades at run end builds permanent per-family damage', () =
   const R2 = run(s, 4); ok(R2.mastery.chain === 1, 'mastery level in run'); const b = R2.bricks.find(x => x.alive); b.hp = b.maxHp = 1e9;
   const R3 = run(freshSave(), 4); const b3 = R3.bricks.find(x => x.alive); b3.hp = b3.maxHp = 1e9;
   const e2 = S.damage(R2, b, 1, { type: 'shock', src: 'chain', noProc: true }), e3 = S.damage(R3, b3, 1, { type: 'shock', src: 'chain', noProc: true }); ok(Math.abs(e2.amt / e3.amt - 1.03) < .005, 'ratio ' + e2.amt / e3.amt);
+});
+
+/* ---------------- events, curses, emergency, fusion, vault ---------------- */
+t('every option of every event applies cleanly; risky events really cost something', () => {
+  let n = 0;
+  for (const e of IB.Route.EVENTS) for (let s = 1; s <= 6; s++) {
+    const mk = () => { const Q = run(freshSave({ def_net: 2 }), 6, 'battle', { seed: s * 7 }); Q.lives = 3; Q.scrap = 30; Q.energy = 60; for (const k of ['chain', 'frost', 'turret']) S.addUpgrade(Q, k, 2); S.rebuildHooks(Q); Q.abilities.push({ id: 'pulse', cd: 0 }); Q.phase = 'stop'; Q.stop = { kind: 'event', then: 'battle' }; return Q; };
+    const P = mk(); if (!e.ok(P)) continue; const opts = e.choices(P);
+    for (let i = 0; i < opts.length; i++) { const Q = mk(); Q.stop.opts = e.choices(Q); const o = Q.stop.opts[i]; if (!o || (o.can && !o.can(Q))) continue;
+      const before = { lives: Q.lives, curses: Q.curses.length, scrap: Q.scrap, upg: JSON.stringify(Q.upg) };
+      IB.Flow.stopChoose(Q, i); n++; ok(Q.phase === 'level' && Q.state === 'serve', `${e.id}/${o.label} did not continue`); finiteRun(Q);
+      if (o.cost && /life/.test(o.cost) && /−1 life/.test(o.cost)) ok(Q.lives === before.lives - 1, `${e.id}: life not taken`);
+      if (o.cost && /^Curse/.test(o.cost) && e.id !== 'wheel') ok(Q.curses.length === before.curses + 1, `${e.id}: curse not applied`);
+      if (o.cw === 'next' && /Elite|siege/.test(o.cost || '')) ok(Q.levelInfo.elite, `${e.id}: next level not elite`); } }
+  return `${n} options applied`;
+});
+t('curses are only offered when they would bite', () => {
+  const R = run(freshSave(), 4); R.abilities = []; R.upg = {}; S.rebuildHooks(R);
+  const ids = IB.Curses.offerable(R).map(c => c.id); for (const k of ['unstable', 'exposed', 'fragile', 'hunger']) ok(!ids.includes(k), k + ' offered without its target');
+  const Q = run(freshSave({ def_net: 2 }), 4); S.addUpgrade(Q, 'replication', 1); Q.abilities.push({ id: 'pulse', cd: 0 }); S.rebuildHooks(Q);
+  const q = IB.Curses.offerable(Q).map(c => c.id); for (const k of ['unstable', 'fragile', 'hunger']) ok(q.includes(k), k + ' missing when relevant');
+});
+t('the Hunt pays only for a clean elite clear', () => {
+  for (const lose of [false, true]) { const R = run(freshSave(), 4); R.hunt = 'steelcore'; R.levelInfo.elite = true; R.lifeLostThisLevel = lose; const sc = R.scrap; R.phase = 'level'; IB.Flow.onClear(R);
+    ok(!R.hunt, 'hunt cleared'); ok(lose ? !R.relics.steelcore && R.scrap === sc : R.relics.steelcore === 1 && R.scrap === sc + 15, 'reward ' + lose); }
+});
+t('Emergency Slowdown fires only on a real miss, a few times per level, and boosts the save', () => {
+  const R = run(freshSave(), 3); S.addUpgrade(R, 'emergency', 1); S.launch(R); R.net.charges = 0; S.rebuildHooks(R); S.startLevel(R, 3, 'battle'); S.launch(R); R.net.charges = 0;
+  ok(R.emg === 1, 'charges ' + R.emg); const b = R.balls[0], p = R.paddle, inp = inp0();
+  // heading straight at the paddle: no trigger
+  b.x = p.x; b.y = p.y - 200; b.vx = 0; b.vy = 600; for (let i = 0; i < 20; i++) S.step(R, C.step, inp); ok(!(R.time.slowT > 0) && R.emg === 1, 'fired on a catchable ball');
+  // far from the paddle and about to land: trigger
+  p.x = 200; b.x = 1100; b.y = p.y - 150; b.vx = 0; b.vy = 600; S.step(R, C.step, inp); ok(R.time.slowT > 0 && R.emg === 0, 'did not fire on a miss');
+  ok(Math.abs(R.time.slow - .25) < 1e-9, 'slow factor');
+  // second miss in the same level: no charges left
+  R.time.slowT = 0; b.y = p.y - 150; b.vy = 600; S.step(R, C.step, inp); ok(!(R.time.slowT > 0), 'fired without charges');
+  // the save: a paddle rebound while the save window is open multiplies the next hit
+  R.emgSave = R.realT + 1; b.next = 1; S.run(R, 'paddle', { ball: b }); ok(b.next >= 2, 'save not boosted ' + b.next);
+});
+t('Ball Fusion actually fuses nearby secondary balls', () => {
+  let fused = 0; const N = 24;
+  for (let k = 0; k < N; k++) { const R = run(freshSave(), 3, 'battle', { seed: 100 + k }); S.addUpgrade(R, 'replication', 1); S.addUpgrade(R, 'fusion', 1); S.launch(R);
+    const rng = IB.U.mulberry32(k + 1), a = S.spawnBall(R, 300 + rng() * 600, 300 + rng() * 200), b = S.spawnBall(R, 300 + rng() * 600, 300 + rng() * 200);
+    const p = H.makePilot(IB, .9, IB.U.mulberry32(3)), inp = inp0();
+    for (let i = 0; i < 120 * 8; i++) { p(R, inp); S.step(R, C.step, inp); if (a.fusedAway || b.fusedAway) { fused++; break; } if (!a.alive || !b.alive) break; } }
+  ok(fused / N >= .5, `only ${fused}/${N} fused`); return `${fused}/${N} pairs fused within 8 s`;
+});
+t('Pickup Vault: timed pickups last the level, but Time Stop only doubles', () => {
+  const R = run(freshSave({ ks_vault: 1 }), 8); ok(R.M.pickupVault, 'vault on');
+  IB.Pickups.collect(R, 'wide'); IB.Pickups.collect(R, 'timestop');
+  const w = R.temp.find(e => e.id === 'wide'), ts = R.temp.find(e => e.id === 'timestop');
+  ok(w.t > 1e5, 'wide lasts the level'); ok(ts.t < 60 && ts.t >= 8 * 1.5 * 2 - 1e-9, 'time stop ' + ts.t);
+});
+t('Workshop starter nodes explain the upgrade they give; new glossary terms link', () => {
+  const n = IB.Meta.byId.imp_overkill; ok(n.desc(1).includes(IB.Upgrades.byId.overkill.desc(1)), 'starter desc lacks the upgrade effect');
+  const g = IB.Cards.gloss('A lost ball; clears; fully charged bricks; the level timer rewinds; a hazard; fused balls; lives.');
+  for (const k of ['lost ball', 'clear', 'fully charged', 'level timer', 'rewind', 'hazard', 'fusion', 'life']) ok(g.includes(`g:${k}"`), 'missing ' + k);
 });
 
 /* ---------------- report ---------------- */

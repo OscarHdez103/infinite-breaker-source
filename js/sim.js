@@ -98,7 +98,7 @@ IB.Sim = (() => {
     R.shield.max = clamp(R.M.shield + R.mod.shieldMax, 0, 8); R.shield.charges = R.shield.max;
     if (R.bonusNet) { R.net.charges += R.bonusNet; R.bonusNet = 0; }
     if (R.M.pickupVault) R.temp = R.temp.filter(e => e.t < 1e5);   // "this level" pickups end with the level
-    R.openingUsed = false; R.firstRebound = false; R.relicDropped = false; if (R.M.levelEnergy) R.energy = Math.min(R.M.energyCap + (R.mod.energyCap || 0), R.energy + R.M.levelEnergy);
+    R.openingUsed = false; R.firstRebound = false; R.relicDropped = false; if (R.noLevelEnergy) R.noLevelEnergy = false; else if (R.M.levelEnergy) R.energy = Math.min(R.M.energyCap + (R.mod.energyCap || 0), R.energy + R.M.levelEnergy);
     run(R, 'levelStart', info);
     for (const a of R.abilities) a.cd = Math.min(a.cd, 2);
     serve(R);

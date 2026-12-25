@@ -28,6 +28,7 @@ IB.Flow = (() => {
     if (info.kind === 'boss') { n = 2; for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }
     if (R.M.insight && R.level % 5 === 0 && n > 0) n++;
     if (R.bonusDraft && info.kind === 'siege') { n += R.bonusDraft; R.bonusDraft = 0; }
+    if (R.hunt) { if (!R.lifeLostThisLevel && info.elite) { IB.Relics.add(R, R.hunt); R.scrap += 15; R.lastClear && (R.lastClear.hunt = true); IB.Bus.emit('eventResult', { text: 'Hunt complete: relic and +15 scrap.' }); } else IB.Bus.emit('eventResult', { text: 'Hunt failed: a life was lost.' }); R.hunt = null; }
     R.extraChoice = info.elite ? 1 : 0;
     R.draftsLeft = n; R.afterDraft = 'route';
     if (n > 0) { R.phase = 'draft'; R.cards = U.draft(R, R.M.choices + R.extraChoice); }
@@ -67,11 +68,11 @@ IB.Flow = (() => {
     if (o.kind === 'event') { const e = o.event ? Rt.EVENTS.find(x => x.id === o.event) || Rt.rollEvent(R) : Rt.rollEvent(R); R.stop.event = e.id; R.stop.opts = withRelic(R, e); }
     return true;
   }
-  /** Every event also offers one free relic, so an event is a real alternative to an elite. */
-  function withRelic(R, e) { const o = e.choices(R); if (e.id !== 'reliquary') { const id = IB.Relics.roll(R); o.push({ label: 'Take the relic', relic: id, gain: `${IB.Relics.byId[id].name}: ${IB.Relics.byId[id].text} (whole run)`, apply: R => IB.Relics.add(R, id) }); } return o; }
+  /** Event options, plus (often, not always) a relic that is guarded, for sale, or occasionally free. */
+  function withRelic(R, e) { const o = e.choices(R); if (e.id !== 'reliquary') { const r = Rt.relicOption(R); if (r) o.splice(Math.max(0, o.length - 1), 0, r); } return o; }
   function stopChoose(R, i) {
     const st = R.stop; if (!st || !st.opts) return false; const o = st.opts[i]; if (!o || (o.can && !o.can(R))) return false;
-    o.apply(R); st.chosen = true; return leaveStop(R);
+    R.lastEvent = null; o.apply(R); st.chosen = true; if (R.lastEvent) IB.Bus.emit('eventResult', { text: R.lastEvent }); return leaveStop(R);
   }
   function leaveStop(R) { const then = R.stop.then; R.stop = null; startNext(R, R.nextLevel.kind && R.nextLevel.kind !== 'battle' ? R.nextLevel.kind : then); return true; }
   function startNext(R, kind) { R.nextLevel = { kind: 'battle' }; R.phase = 'level'; S.startLevel(R, R.level + 1, kind); }
@@ -149,7 +150,7 @@ IB.Save = (() => {
     if (!R || R.runOver) return null;
     const snap = { seed: R.seed, level: R.level, lives: R.lives, points: R.points, scrap: R.scrap, energy: R.energy, upg: R.upg, evo: R.evo, curses: R.curses,
       banished: R.banished, reserved: R.reserved, rerolls: R.rerolls, banishes: R.banishes, stats: R.stats, flawless: R.flawless, streak: R.streak || 0, fragments: R.fragments,
-      contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
+      contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, hunt: R.hunt || null, noLevelEnergy: !!R.noLevelEnergy, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
       challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
     if (R.phase === 'level' && R.levelInfo) {
@@ -164,7 +165,7 @@ IB.Save = (() => {
     for (const id of Object.keys(R.upg)) delete R.upg[id];
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
-      bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
+      bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, hunt: snap.hunt || null, noLevelEnergy: !!snap.noLevelEnergy, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
       cards: snap.cards, routes: snap.routes, draftsLeft: snap.draftsLeft, afterDraft: snap.afterDraft, extraChoice: snap.extraChoice,
       secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
     if (R.curses.includes('adapt')) R.curseAdapt = true;

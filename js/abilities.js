@@ -114,11 +114,16 @@ IB.Curses = (() => {
     { id: 'geometry', name: 'Unstable Geometry', text: 'Three rows of every level slide back and forth.', pts: .2 },
   ];
   const byId = {}; for (const c of L) byId[c.id] = c;
+  // a curse is only offered when it would actually bite: no "lose safety nets" when you have none
+  const multi = R => ['replication', 'swarm', 'splitter', 'orbitals', 'fusion'].some(k => R.upg[k]) || R.M.startBalls > 1;
+  const nets = R => (R.M.netStart || 0) + ((R.mod && R.mod.netMax) || 0) + (R.upg.net ? 1 : 0);
+  const RELEVANT = { unstable: R => nets(R) >= 1, exposed: R => nets(R) >= 1 || (R.M.shield || 0) + ((R.mod && R.mod.shieldMax) || 0) >= 1, fragile: multi, hunger: R => R.abilities.length > 0, overload: R => R.abilities.length > 0, rot: R => R.scrap >= 5 || R.M.routes.merchant };
+  const offerable = R => L.filter(c => !R.curses.includes(c.id) && (!RELEVANT[c.id] || RELEVANT[c.id](R)));
   function add(R, id) { if (R.curses.includes(id)) return; R.curses.push(id); const c = byId[id]; if (c.acquire) c.acquire(R); S.rebuildHooks(R); if (R.save) (R.save.discovered ||= {})['curse:' + id] = true; IB.Bus.emit('curse', { id }); }
   function remove(R, id) { R.curses = R.curses.filter(c => c !== id); if (id === 'adapt') R.curseAdapt = false; S.rebuildHooks(R); }
   const pointBonus = R => R.curses.reduce((s, id) => s + byId[id].pts, 0) * (1 + R.M.risk);
   function adapt(R, t, type) { const a = t._adapt ||= { type: null, n: 0 }; if (a.type === type) a.n++; else { a.type = type; a.n = 0; } return Math.max(.4, 1 - a.n * .08); }
-  return { list: L, byId, add, remove, pointBonus, adapt };
+  return { list: L, byId, add, remove, pointBonus, adapt, offerable };
 })();
 
 IB.Pickups = (() => {
@@ -151,7 +156,7 @@ IB.Pickups = (() => {
     { id: 'overcharge', good: true, name: 'Overcharge', text: 'Next 5 direct hits ×3.', apply: R => { R.overcharge = 5; }, hooks: null },
     { id: 'frostbite', good: true, name: 'Frostbite', dur: 8, text: 'Hits chill heavily.', hooks: { hit(R, r, ev) { IB.Status.apply(R, ev.t, 'chill', 60); } } },
     { id: 'splitP', good: true, name: 'Splitter', text: 'Two ghost balls split off.', apply: R => { const b = R.balls.find(x => x.main && !x.stuck) || R.balls[0]; if (!b) return; for (const d of [-.5, .5]) { const g = S.spawnBall(R, b.x, b.y, { power: b.power * .7, src: 'splitter', ghost: true, life: 5 }); if (g) { const sp = Math.hypot(g.vx, g.vy); g.vx = Math.sin(d) * sp; g.vy = -Math.cos(d) * sp; } } } },
-    { id: 'timestop', good: true, name: 'Time Stop', dur: 8, text: 'The level timer stops.', hooks: { tick(R) { R.time.t = Math.max(0, R.time.t - (R.rdt || 0)); } } },
+    { id: 'timestop', good: true, name: 'Time Stop', dur: 8, noVault: true, text: 'The level timer stops, so game speed stops rising. Pickup Vault doubles it instead of lasting all level.', hooks: { tick(R) { R.time.t = Math.max(0, R.time.t - (R.rdt || 0)); } } },
     { id: 'mend', good: true, name: 'Mend', text: '+1 net and +1 absorption.', apply: R => { R.net.charges = Math.min(8, R.net.charges + 1); R.shield.charges = Math.min(8, R.shield.charges + 1); R.shield.max = Math.max(R.shield.max, R.shield.charges); } },
     { id: 'fury', good: true, name: 'Fury', dur: 6, text: 'Every direct hit is a critical.', hooks: { mods(R, r, m) { m.crit += 1; } } },
     { id: 'deck', good: true, name: 'Fresh Deck', text: '+1 draft reroll.', apply: R => { R.rerolls++; } },
@@ -170,7 +175,7 @@ IB.Pickups = (() => {
     const p = byId[id]; if (!p) return;
     if (p.apply) p.apply(R);
     S.run(R, 'pickup', { id, good: p.good });
-    if (p.dur) addTemp(R, id, p.good && R.M.pickupVault ? 1e6 : p.dur * (p.good ? 1.5 * (1 + R.M.pickupDur) : 1 - R.M.hazardDur));   // good pickups last 50% longer than listed base
+    if (p.dur) addTemp(R, id, p.good && R.M.pickupVault && !p.noVault ? 1e6 : p.dur * (p.good ? 1.5 * (1 + R.M.pickupDur) * (R.M.pickupVault && p.noVault ? 2 : 1) : 1 - R.M.hazardDur));   // good pickups last 50% longer than listed base
     R.pickLog.unshift({ id, lvl: R.level }); if (R.pickLog.length > 14) R.pickLog.length = 14;
     if (p.good && R.M.cross.pickupBlast) S.areaDamage(R, R.paddle.x, R.paddle.y - 120, 220, 2, { type: 'shock', src: 'pickup', depth: 1, proc: .3, max: 16 });
     if (!p.good && R.M.hazardEnergy) S.gainEnergy(R, R.M.hazardEnergy);

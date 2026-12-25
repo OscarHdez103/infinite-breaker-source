@@ -7,7 +7,7 @@ IB.Route = (() => {
     elite: { name: 'Elite', icon: 'horns', text: 'A tougher level.', pros: ['2.5× points', '+1 draft choice'], cons: ['+80% brick health', 'More armor & enemies'] },
     treasure: { name: 'Treasure', icon: 'treasure', text: 'A wall of gold bricks.', pros: ['Lots of points'], cons: ['No draft after'] },
     merchant: { name: 'Merchant', icon: 'coin', text: 'Shop, then a battle.', pros: ['Ranks, new upgrades and relics for scrap', 'Sell upgrades'], cons: [] },
-    event: { name: 'Event', icon: 'dice', text: 'A choice, then a battle.', pros: ['Always offers a free relic (lasts the whole run)', 'Or a stronger gamble', 'Then a normal battle + draft'], cons: [] },
+    event: { name: 'Event', icon: 'dice', text: 'A choice, then a battle.', pros: ['A choice: relics, ranks or big bonuses', 'Then a normal battle + draft'], cons: ['Most options cost a life, a curse or a tougher level'] },
     recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest stop, then a battle.', pros: ['Life, curse removal, nets or energy'], cons: [] },
     vault: { name: 'Research vault', icon: 'flask', text: 'Study, then a battle.', pros: ['New family, +2 ranks or an evolution'], cons: [] },
     boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', pros: ['Big points', 'Extra draft'], cons: ['Very tough'] },
@@ -64,44 +64,66 @@ IB.Route = (() => {
     else { const near = U.evos.find(e => !R.evo[e.id] && e.needs.some(k => R.upg[k])); if (near) { const miss = near.needs.find(k => (R.upg[k] || 0) < 3); o.push({ id: 'toward', label: U.byId[miss].name, fam: miss, gain: `+2 ranks (toward ${near.name})`, apply: R => S.addUpgrade(R, miss, 2) }); } }
     return o;
   }
-  /* ---------------- events ---------------- */
+  /* ---------------- events ----------------
+     Every option says what it gives, what it costs and WHEN each part happens:
+     'now' (applied immediately), 'next' (the next level only) or 'run' (the rest of the run).
+     refs list the upgrades, curses and relics involved so the screen can explain each one. */
+  const curseFor = (R, n = 1) => shuffle(IB.Curses.offerable(R), R.rng).slice(0, n);
+  const cText = c => `Curse: ${c.name} — ${c.text}`;
   const EVENTS = [
-    { id: 'reliquary', name: 'The Reliquary', text: 'Three relics. Take one.', ok: () => true,
-      choices(R) { return IB.Relics.offer(R, 3).map(id => ({ label: IB.Relics.byId[id].name, relic: id, gain: IB.Relics.byId[id].text + ' (whole run)', apply: R => IB.Relics.add(R, id) })); } },
+    { id: 'reliquary', w: .45, name: 'The Reliquary', text: 'Three relics on an altar. Take one, free.', ok: () => true,
+      choices(R) { return IB.Relics.offer(R, 3).map(id => ({ label: IB.Relics.byId[id].name, relic: id, gain: IB.Relics.byId[id].text, gw: 'run', refs: [{ relic: id }], apply: R => IB.Relics.add(R, id) })); } },
     { id: 'wager', name: 'The Wager', text: 'Bet blood on fortune.', ok: R => R.lives >= 2,
-      choices(R) { const [a, b] = IB.Relics.offer(R, 2); return [{ label: 'Bet a life', gain: `Relics: ${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name}`, cost: '1 life', apply: R => { R.lives--; IB.Relics.add(R, a); IB.Relics.add(R, b); } },
-        { label: 'Walk away', gain: '+6 scrap', apply: R => { R.scrap += 6; } }]; } },
+      choices(R) { const [a, b] = IB.Relics.offer(R, 2); return [{ label: 'Bet a life', gain: `Relics: ${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name}`, gw: 'run', cost: '−1 life', cw: 'now', refs: [{ relic: a }, { relic: b }], apply: R => { R.lives--; IB.Relics.add(R, a); IB.Relics.add(R, b); } },
+        { label: 'Walk away', gain: '+6 scrap', gw: 'now', apply: R => { R.scrap += 6; } }]; } },
     { id: 'exchange', name: 'The Foundry Exchange', text: 'Melt one upgrade into another.', ok: R => Object.keys(R.upg).length >= 2,
       choices(R) { const own = shuffle(Object.keys(R.upg), R.rng); const out = [];
         for (let i = 0; i + 1 < own.length && out.length < 2; i += 2) { const a = own[i], b = own[i + 1], gain = Math.ceil(R.upg[a] * .75) + 1;
-          out.push({ label: 'Reforge', gain: `${U.byId[b].name} +${gain} ranks`, cost: `Lose ${U.byId[a].name} (rank ${R.upg[a]})`, apply: R => { S.removeUpgrade(R, a); S.addUpgrade(R, b, gain); } }); }
-        return out; } },
-    { id: 'experiment', name: 'The Unstable Experiment', text: 'Safe, or loud.', ok: R => Object.keys(R.upg).length >= 1,
-      choices(R) { const own = Object.keys(R.upg), a = pick(own, R.rng), all = U.list.filter(u => !u.needs || u.needs(R)), b = pick(all, R.rng), curse = pick(IB.Curses.list.filter(c => !R.curses.includes(c.id)), R.rng);
-        return [{ label: 'Play it safe', gain: `${U.byId[a].name} +1`, apply: R => S.addUpgrade(R, a, 1) },
-          { label: 'Go big', gain: `${b.name} +3`, cost: `Curse: ${curse.name} — ${curse.text}`, apply: R => { S.addUpgrade(R, b.id, 3); IB.Curses.add(R, curse.id); } }]; } },
-    { id: 'contract', name: 'The Power Contract', text: 'Power for a curse.', ok: () => true,
-      choices(R) { const cs = shuffle(IB.Curses.list.filter(c => !R.curses.includes(c.id)), R.rng).slice(0, 2);
-        return cs.map(c => ({ label: `Sign: ${c.name}`, gain: `+20% damage · +${Math.round(c.pts * 100 * (1 + R.M.risk))}% points`, cost: `Curse: ${c.text}`, apply: R => { R.contract = (R.contract || 0) + 1; IB.Curses.add(R, c.id); } }))
+          out.push({ label: `Reforge into ${U.byId[b].name}`, gain: `${U.byId[b].name} +${gain} ranks`, gw: 'now', cost: `Lose ${U.byId[a].name} (all ${R.upg[a]} ranks)`, cw: 'now', refs: [{ fam: b, add: gain }, { fam: a, lose: true }], apply: R => { S.removeUpgrade(R, a); S.addUpgrade(R, b, gain); } }); }
+        return out.concat([{ label: 'Leave', apply: () => {} }]); } },
+    { id: 'experiment', name: 'The Unstable Experiment', text: 'Safe, or loud.', ok: R => Object.keys(R.upg).length >= 1 && IB.Curses.offerable(R).length > 0,
+      choices(R) { const own = Object.keys(R.upg), a = pick(own, R.rng), all = U.list.filter(u => !u.needs || u.needs(R)), b = pick(all, R.rng), [curse] = curseFor(R);
+        return [{ label: 'Play it safe', gain: `${U.byId[a].name} +1 rank`, gw: 'now', refs: [{ fam: a, add: 1 }], apply: R => S.addUpgrade(R, a, 1) },
+          { label: 'Go big', gain: `${b.name} +3 ranks`, gw: 'now', cost: cText(curse), cw: 'run', refs: [{ fam: b.id, add: 3 }, { curse: curse.id }], apply: R => { S.addUpgrade(R, b.id, 3); IB.Curses.add(R, curse.id); } }]; } },
+    { id: 'contract', name: 'The Power Contract', text: 'Power for a curse.', ok: R => IB.Curses.offerable(R).length > 0,
+      choices(R) { return curseFor(R, 2).map(c => ({ label: `Sign: ${c.name}`, gain: `+20% damage · +${Math.round(c.pts * 100 * (1 + R.M.risk))}% points`, gw: 'run', cost: cText(c), cw: 'run', refs: [{ curse: c.id }], apply: R => { R.contract = (R.contract || 0) + 1; IB.Curses.add(R, c.id); S.rebuildHooks(R); } }))
           .concat([{ label: 'Decline', apply: () => {} }]); } },
     { id: 'trial', name: 'The Time Trial', text: 'Beat the clock for a big bonus.', ok: () => true,
-      choices(R) { return [{ label: 'Accept', gain: '+150% level points if cleared before Dangerous speed', cost: 'Next level is Elite', apply: R => { R.trial = true; R.nextLevel.kind = 'elite'; } },
+      choices(R) { return [{ label: 'Accept', gain: '+150% of that level’s points if you clear it before game speed reaches Dangerous (×1.6)', gw: 'next', cost: 'The next level is an Elite (+80% brick health, more armor and enemies)', cw: 'next', apply: R => { R.trial = true; R.nextLevel.kind = 'elite'; } },
         { label: 'Decline', apply: () => {} }]; } },
-    { id: 'salvage', name: 'The Salvage Merchant', text: 'Trade resources for parts.', ok: R => Object.keys(R.upg).length >= 1,
-      choices(R) { const own = Object.keys(R.upg), id = pick(own, R.rng);
-        return [{ label: 'Sell energy', gain: `+${Math.floor(R.energy / 8)} scrap`, cost: 'All energy', apply: R => { R.scrap += Math.floor(R.energy / 8); R.energy = 0; } },
-          { label: 'Buy parts', gain: `${U.byId[id].name} +2`, cost: '12 scrap', can: R => R.scrap >= 12, apply: R => { R.scrap -= 12; S.addUpgrade(R, id, 2); } },
-          { label: 'Leave', apply: () => {} }]; } },
-    { id: 'siege', name: 'The Siege Challenge', text: 'A tougher wall for double drafts.', ok: () => true,
-      choices(R) { return [{ label: 'Accept', gain: 'Two drafts after', cost: 'Tougher level, +20% bricks', apply: R => { R.nextLevel.kind = 'siege'; R.bonusDraft = (R.bonusDraft || 0) + 1; } },
+    { id: 'salvage', name: 'The Salvage Merchant', text: 'Trade resources for parts.', ok: R => Object.keys(R.upg).length >= 1 && (R.energy >= 16 || R.scrap >= 12),
+      choices(R) { const own = Object.keys(R.upg), id = pick(own, R.rng), o = [];
+        if (R.energy >= 16) o.push({ label: 'Sell energy', gain: `+${Math.floor(R.energy / 8)} scrap`, gw: 'now', cost: `All ${Math.floor(R.energy)} energy (you start the next level empty)`, cw: 'now', apply: R => { R.scrap += Math.floor(R.energy / 8); R.energy = 0; R.noLevelEnergy = true; } });
+        o.push({ label: 'Buy parts', gain: `${U.byId[id].name} +2 ranks`, gw: 'now', cost: '12 scrap', cw: 'now', can: R => R.scrap >= 12, refs: [{ fam: id, add: 2 }], apply: R => { R.scrap -= 12; S.addUpgrade(R, id, 2); } });
+        return o.concat([{ label: 'Leave', apply: () => {} }]); } },
+    { id: 'siege', name: 'The Siege Challenge', text: 'A tougher wall for a double draft.', ok: () => true,
+      choices(R) { return [{ label: 'Accept', gain: 'Two upgrade drafts after it instead of one', gw: 'next', cost: 'The next level is a siege: elite toughness and 20% more bricks', cw: 'next', apply: R => { R.nextLevel.kind = 'siege'; R.bonusDraft = (R.bonusDraft || 0) + 1; } },
         { label: 'Decline', apply: () => {} }]; } },
-    { id: 'altar', name: 'The Cursed Altar', text: 'Pay in blood or in curses.', ok: () => true,
+    { id: 'altar', name: 'The Cursed Altar', text: 'Pay in blood or in curses.', ok: R => IB.Curses.offerable(R).length > 0 || (R.curses.length && R.lives > 1),
       choices(R) { const out = [];
-        if (R.curses.length && R.lives > 1) out.push({ label: 'Blood price', gain: `Lift ${IB.Curses.byId[R.curses[0]].name}`, cost: '1 life', apply: R => { R.lives--; IB.Curses.remove(R, R.curses[0]); } });
-        const c = pick(IB.Curses.list.filter(x => !R.curses.includes(x.id)), R.rng), own = Object.keys(R.upg);
-        if (own.length) { const id = own.sort((a, b) => R.upg[a] - R.upg[b])[0]; out.push({ label: 'Make an offering', gain: `${U.byId[id].name} +3`, cost: `Curse: ${c.name} — ${c.text}`, apply: R => { IB.Curses.add(R, c.id); S.addUpgrade(R, id, 3); } }); }
+        if (R.curses.length && R.lives > 1) out.push({ label: 'Blood price', gain: `Lift ${IB.Curses.byId[R.curses[0]].name}`, gw: 'now', cost: '−1 life', cw: 'now', refs: [{ curse: R.curses[0], lift: true }], apply: R => { R.lives--; IB.Curses.remove(R, R.curses[0]); } });
+        const [c] = curseFor(R), own = Object.keys(R.upg);
+        if (c && own.length) { const id = own.sort((a, b) => R.upg[a] - R.upg[b])[0]; out.push({ label: 'Make an offering', gain: `${U.byId[id].name} +3 ranks`, gw: 'now', cost: cText(c), cw: 'run', refs: [{ fam: id, add: 3 }, { curse: c.id }], apply: R => { IB.Curses.add(R, c.id); S.addUpgrade(R, id, 3); } }); }
         out.push({ label: 'Walk away', apply: () => {} }); return out; } },
+    { id: 'wheel', name: 'The Gambler’s Wheel', text: 'Half the wheel is gold. Half is rust.', ok: R => IB.Curses.offerable(R).length > 0,
+      choices(R) { const [a, b] = IB.Relics.offer(R, 2), [c] = curseFor(R);
+        return [{ label: 'Spin', gain: `50%: two relics (${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name})`, gw: 'run', cost: `50%: ${cText(c)} and lose half your scrap`, cw: 'run', refs: [{ relic: a }, { relic: b }, { curse: c.id }],
+          apply: R => { if (R.rng() < .5) { IB.Relics.add(R, a); IB.Relics.add(R, b); R.lastEvent = 'You won: two relics.'; } else { IB.Curses.add(R, c.id); R.scrap = Math.floor(R.scrap / 2); R.lastEvent = `You lost: ${c.name}, half your scrap gone.`; } } },
+          { label: 'Walk away', apply: () => {} }]; } },
+    { id: 'hunt', name: 'The Hunt', text: 'A marked machine waits ahead.', ok: () => true,
+      choices(R) { const id = IB.Relics.roll(R);
+        return [{ label: 'Take the contract', gain: `Clear it without losing a life: relic ${IB.Relics.byId[id].name} and +15 scrap`, gw: 'next', cost: 'The next level is an Elite. Lose a life there and you get nothing', cw: 'next', refs: [{ relic: id }],
+          apply: R => { R.hunt = id; R.nextLevel.kind = 'elite'; } },
+          { label: 'Pass', apply: () => {} }]; } },
   ];
-  function rollEvent(R) { const c = EVENTS.filter(e => e.ok(R)); return pick(c, R.rng); }
-  return { NODES, options, merchant, buyItem, recovery, vault, EVENTS, rollEvent };
+  function rollEvent(R) { const c = EVENTS.filter(e => e.ok(R)); let t = 0; for (const e of c) t += e.w || 1; let x = R.rng() * t; for (const e of c) { x -= e.w || 1; if (x <= 0) return e; } return c[c.length - 1]; }
+  /** Sometimes an event also leaves a relic lying around. Usually it is guarded or costs something; only occasionally is it free. */
+  function relicOption(R) {
+    const id = IB.Relics.roll(R), d = IB.Relics.byId[id], x = R.rng(), base = { relic: id, gain: `${d.name}: ${d.text}`, gw: 'run', refs: [{ relic: id }] };
+    if (x < .25) return Object.assign(base, { label: 'Take the unguarded relic', apply: R => IB.Relics.add(R, id) });
+    if (x < .55) return Object.assign(base, { label: 'Take the guarded relic', cost: 'The next level is an Elite (+80% brick health)', cw: 'next', apply: R => { IB.Relics.add(R, id); R.nextLevel.kind = R.nextLevel.kind === 'siege' ? 'siege' : 'elite'; } });
+    if (x < .8) return Object.assign(base, { label: 'Buy the relic', cost: '15 scrap', cw: 'now', can: R => R.scrap >= 15, apply: R => { R.scrap -= 15; IB.Relics.add(R, id); } });
+    return null;   // no relic this time
+  }
+  return { NODES, options, merchant, buyItem, recovery, vault, EVENTS, rollEvent, relicOption };
 })();

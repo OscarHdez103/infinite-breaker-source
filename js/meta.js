@@ -27,7 +27,8 @@ IB.Meta = (() => {
   const N = [];
   const node = (o) => { N.push(Object.assign({ kind: 'scale', max: Infinity, growth: 1.16, req: null }, o)); };
   const starter = (id, branch, fam, name, base, max = 5, req = null) => node({ id, branch, kind: 'unlock', name, max, base, growth: 2.1, req,
-    desc: r => r ? `Every run starts with ${name.replace('Starter: ', '')} at rank ${r}.` : `Start every run owning ${name.replace('Starter: ', '')}.`,
+    desc: r => { const u = IB.Upgrades && IB.Upgrades.byId[fam], nm = name.replace('Starter: ', ''); r = Math.max(1, r);
+      return `Every run starts with the ${nm} upgrade already at rank ${r}${u ? `. What it does at rank ${r}: ${u.desc(r)}` : '.'}`; },
     apply: (M, r) => { M.starters[fam] = (M.starters[fam] || 0) + r; } });
 
   // ---------- Impact ----------
@@ -216,7 +217,7 @@ IB.Meta = (() => {
     apply: (M, r) => { M.comboTime += Math.min(r, 5) * .6; M.points *= 1 + Math.max(0, r - 5) * .02; } });
   // ---------- Keystones: big, rule-changing unlocks gated by your deepest level ----------
   const ks = o => node(Object.assign({ branch: 'keystones', kind: 'unlock', max: 1, growth: 2.5 }, o));
-  ks({ id: 'ks_vault', name: 'Pickup Vault', minBest: 6, base: 1500, desc: () => 'Timed good pickups last until the level ends.', apply: (M, r) => { M.pickupVault = r > 0; } });
+  ks({ id: 'ks_vault', name: 'Pickup Vault', minBest: 6, base: 1500, desc: () => 'Timed good pickups last until the level ends (Time Stop lasts twice as long instead).', apply: (M, r) => { M.pickupVault = r > 0; } });
   ks({ id: 'ks_relic', name: 'Relic Hunter', minBest: 8, base: 3000, max: 2, desc: r => `Relics drop ${1 + (r || 1)}× as often, and every boss gives +${r || 1} extra relic.`, apply: (M, r) => { M.relicFind += .0025 * r; M.bossRelics = r; } });
   ks({ id: 'ks_twin', name: 'Twin Core', minBest: 10, base: 6000, desc: () => 'Every serve has a second main ball at 70% power.', apply: (M, r) => { M.twinCore = r > 0; } });
   ks({ id: 'ks_carto', name: 'Cartographer', minBest: 12, base: 4000, desc: () => 'One more route option between levels, and events show their name in advance.', apply: (M, r) => { M.routeExtra = r; } });

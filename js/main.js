@@ -55,6 +55,7 @@
   IB.Bus.on('runOver', ({ R }) => { if (R !== G.R) return; const pts = F.finish(G.save, R); G.persist(); G.mode = 'summary'; G.paused = false; unlockMouse(); G.lastSummary = { R, pts }; setTimeout(() => UI.showOverlay('summary', G.lastSummary), 600); });
   IB.Bus.on('levelClear', ({ R }) => { if (R !== G.R) return; const c = R.lastClear; UI.banner(`Level ${R.level} cleared`, `${c.time.toFixed(0)}s · ${IB.Speed.band(c.mult).name}${c.bonus ? ` · efficiency +${IB.U.fmt(c.bonus)}` : ''}`, 1300); G.clearAt = performance.now(); });
   IB.Bus.on('levelStart', ({ R, info }) => { if (R !== G.R) return; UI.banner(info.kind === 'boss' ? info.archName : `Level ${R.level}`, info.kind === 'boss' ? 'Boss' : `${info.archName}${info.elite ? ' · elite' : ''}${info.treasure ? ' · treasure' : ''}`, 1600); });
+  IB.Bus.on('eventResult', e => UI.toast(e.text));
   IB.Bus.on('band', e => { if (e.up && e.band >= 1) G.tip('speed'); });   // the band itself is shown by the in-arena speed gauge (corner) — never a banner over the play area
   IB.Bus.on('pickupDrop', e => { if (G.mode === 'play') G.tip(IB.Pickups.byId[e.id].relic ? 'relic' : 'pickups'); });
   IB.Bus.on('relic', e => { if (G.R && G.mode !== 'menu') UI.toast(`Relic: ${IB.Relics.byId[e.id].name} — ${IB.Relics.byId[e.id].text}`); });

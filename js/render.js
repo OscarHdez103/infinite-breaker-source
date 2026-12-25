@@ -430,7 +430,9 @@ IB.Render = (() => {
         if (z.kind === 'front') { const y = C.paddle.y - (1.2 - z.t) * 700; ctx.strokeStyle = 'rgba(232,220,160,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(C.W, y); ctx.stroke(); }
       }
     }
-    if (layer === 'over' && R.time.slowT > 0) { ctx.fillStyle = 'rgba(169,196,207,.08)'; ctx.fillRect(0, 0, C.W, C.H); }
+    if (layer === 'over' && R.time.slowT > 0) { ctx.fillStyle = 'rgba(169,196,207,.08)'; ctx.fillRect(0, 0, C.W, C.H);
+      if (R.emgSave > R.realT && R.emgX != null) { const y = R.paddle.y, a = .55 + .35 * Math.sin(R.realT * 18); ctx.strokeStyle = `rgba(232,196,120,${a})`; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.moveTo(R.emgX, y - 60); ctx.lineTo(R.emgX, y + 14); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(R.emgX, y, 16, 0, Math.PI * 2); ctx.stroke(); } }
   }
   function drawChunks() {
     for (const c of fx.chunks) { ctx.globalAlpha = Math.min(1, c.life / c.max * 2); ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.col; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);

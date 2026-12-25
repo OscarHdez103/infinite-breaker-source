@@ -176,7 +176,9 @@ async def full_flow(b):
             check(ctx, 'merchant purchase', await ev("IBGame.R.scrap < 200"), f'{b2} buyable')
             await pg.click('button[data-act=leave]')
         else:
-            await pg.click('#ovPanel .card[data-act=stop]:not([disabled])')
+            await pg.click('#ovPanel .card[data-act=stop]:not([disabled])'); await pg.wait_for_timeout(60)
+            check(ctx, f'{kind}: a click right as the screen opens is ignored (no mis-picks)', await ev("IBGame.R.phase === 'stop'"))
+            await pg.wait_for_timeout(400); await pg.click('#ovPanel .card[data-act=stop]:not([disabled])')
         await pg.wait_for_timeout(150)
         check(ctx, f'{kind} leads to the next battle', await ev("IBGame.R.phase === 'level' && IBGame.R.state === 'serve' && IBGame.mode === 'play'"))
         await ev("(()=>{const R=IBGame.R; R.phase='level'; })()")
@@ -328,11 +330,47 @@ async def dev_link(b):
     check(ctx, 'no page or console errors', not errs, '; '.join(errs[:3]))
     await pg.close()
 
+async def phone_polish(b):
+    for (w, h, ctx) in [(412, 860, 'phone polish (portrait)'), (844, 390, 'phone polish (landscape)')]:
+        c = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, device_scale_factor=2)
+        pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append('PAGE ' + str(e))); ev = pg.evaluate
+        await pg.goto(GAME); await pg.wait_for_timeout(500); await ev("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(700)
+        await pg.tap('button[data-act=newRun]'); await pg.wait_for_timeout(400)
+        bx = await (await pg.query_selector('#tip .tipx')).bounding_box(); ok_b = await (await pg.query_selector('#tip button.primary')).bounding_box()
+        check(ctx, 'tip and its buttons are fully on screen', bx and ok_b and bx['y'] >= 0 and ok_b['y'] + ok_b['height'] <= h and ok_b['x'] + ok_b['width'] <= w, [bx, ok_b])
+        await pg.tap('#tip .tipx'); await pg.wait_for_timeout(150); check(ctx, 'the ✕ closes the tip', not await ev('IBGame.tipOpen'))
+        if w > h:
+            st = await ev("document.getElementById('stage').getBoundingClientRect().toJSON()")
+            check(ctx, 'arena uses nearly the whole height (HUD moved to the side)', st['height'] >= h - 14 and st['width'] >= 600, st)
+        await ev("IBGame.save.settings.tips = false; IBGame.save.points = 1e7; IBGame.save.stats.bestLevel = 40")
+        await pg.tap('#pauseBtn'); await pg.wait_for_timeout(100); await ev("IB.UI.showFull('shop')"); await pg.wait_for_timeout(300)
+        nav = await ev("(() => { const n = document.querySelector('#full nav.tabs'); const bs = [...n.querySelectorAll('button')].map(x => x.getBoundingClientRect()); return { sw: n.scrollWidth, cw: n.clientWidth, all: bs.every(r => r.right <= innerWidth + 1 && r.width > 60) }; })()")
+        check(ctx, 'workshop branches all visible at once (no sideways scrolling)', nav['sw'] <= nav['cw'] + 1 and nav['all'], nav)
+        await pg.tap('button[data-act=branch][data-id=paddle]'); await pg.wait_for_timeout(250)
+        check(ctx, 'picking a branch folds the branch grid away', await ev("document.querySelector('#full nav.tabs').classList.contains('closed') && getComputedStyle(document.querySelector('#full nav.tabs')).display === 'none'"))
+        tw = await ev("document.querySelector('.board').scrollWidth <= document.querySelector('.wsboard').clientWidth + 2"); check(ctx, 'skill tree fits the width', tw)
+        nd = await pg.query_selector_all('.nd'); await nd[1].tap(); await pg.wait_for_timeout(350)
+        r = await ev("document.querySelector('.det').getBoundingClientRect().toJSON()"); check(ctx, 'tapping a node opens its details on screen', r['top'] < h - 50 and r['left'] < w - 50, r)
+        await pg.tap('.det .detx'); await pg.wait_for_timeout(350)
+        r = await ev("document.querySelector('.det').getBoundingClientRect().toJSON()"); check(ctx, 'closing hides the details sheet', r['top'] >= h - 2 or r['left'] >= w - 2, r)
+        await pg.tap('button[data-act=brToggle]'); await pg.wait_for_timeout(200); check(ctx, '"Branches" reopens the branch grid', await ev("!document.querySelector('#full nav.tabs').classList.contains('closed')"))
+        await ev("IB.UI.closeFull()")
+        # event screen on touch: tapping an icon or "What these do" must not choose the option
+        await ev("""(() => { const R = IBGame.R; for (const k of ['chain','frost']) IB.Sim.addUpgrade(R, k, 2); R.scrap = 30; R.phase = 'stop'; R.stop = { kind: 'event', then: 'battle' };
+          const e = IB.Route.EVENTS.find(x => x.id === 'experiment'); R.stop.event = e.id; R.stop.opts = e.choices(R); IBGame.paused = false; IBGame.mode = 'between'; IB.UI.showOverlay('stop'); })()""")
+        await pg.wait_for_timeout(500)
+        await pg.tap('#ovPanel .refs [data-tt]'); await pg.wait_for_timeout(150)
+        check(ctx, 'tapping an icon in an event card explains it, does not choose', await ev("IBGame.R.phase === 'stop' && !document.getElementById('tt').hidden"))
+        await pg.tap('#ovPanel button[data-act=cardInfo]'); await pg.wait_for_timeout(200)
+        check(ctx, '"What these do" opens details without choosing', await ev("IBGame.R.phase === 'stop' && !!document.querySelector('#ovPanel .cardx .xr')"))
+        w2 = await ev("document.documentElement.scrollWidth"); check(ctx, 'no horizontal overflow', w2 <= w + 1, w2)
+        check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await c.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         for fn in [full_flow(b), frame_ctx(b, 'sandbox-strict', 'allow-scripts', False), frame_ctx(b, 'sandbox-lock', 'allow-scripts allow-same-origin allow-pointer-lock', False),
-                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b)]:
+                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b)]:
             try: await fn
             except Exception as e: check('crash', 'context crashed', False, ' '.join(str(e).splitlines()[:6]))
         await b.close()

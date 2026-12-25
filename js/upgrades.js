@@ -58,24 +58,32 @@ IB.Upgrades = (() => {
         for (let i = 0; i < cnt; i++) { const a = R.orbA + i * Math.PI * 2 / cnt, ox = b.x + Math.cos(a) * (b.r + 26), oy = b.y + Math.sin(a) * (b.r + 26);
           for (const t of S.query(R, ox - 5, oy - 5, ox + 5, oy + 5, [])) { if ((t._orb || 0) > R.realT) continue; t._orb = R.realT + .2; S.damage(R, t, b.power * k, { type: 'impact', src: 'orbitals', depth: 1, proc: .3, x: ox, y: oy }); } } }
     } } });
+  /* Ball Fusion: secondary balls near each other are drawn together, so fusing actually happens. */
+  const fuseRange = r => Math.min(360, 190 + r * 20), fusePull = r => 3.2 + r * .3;
   fam({ id: 'fusion', name: 'Ball Fusion', cat: 'ball', tags: ['multiball'], syn: ['replication', 'orbitals', 'monolith'],
-    text: 'Nearby secondary balls merge into larger, stronger projectiles.',
-    desc: r => `Touching secondary balls fuse: the survivor gains ${pct(1.15 + r * .05)} of the other's power and grows.`,
-    milestones: { 5: 'Secondary balls can fuse into the main ball, adding half their power.' },
+    text: 'Secondary balls attract each other and merge into larger, stronger balls.',
+    desc: r => `Secondary balls within ${fuseRange(r)}px curve toward each other and fuse on contact: the survivor gains ${pct(1.15 + r * .05)} of the other's power and grows.`,
+    milestones: { 5: 'Secondary balls are also drawn into the main ball and fuse into it, adding half their power.' },
     needs: R => multiSource(R),
-    hooks: { tick(R, r) {
-      const bs = R.balls; if (bs.length < 2) return;
+    hooks: { tick(R, r, dt) {
+      const bs = R.balls.filter(b => b.alive !== false && !b.stuck && !b.held && !b.ghost); if (bs.length < 2) return;
+      const rng2 = fuseRange(r) ** 2;
+      for (const a of bs) {   // steer each secondary ball toward its nearest fusion partner
+        if (a.main) continue; let best = null, bd = rng2;
+        for (const o of bs) { if (o === a || (o.main && r < 5)) continue; const d = dist2(a.x, a.y, o.x, o.y); if (d < bd) { bd = d; best = o; } }
+        if (best) S.steerBall(a, best.x, best.y, fusePull(r) * dt);
+      }
       for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
-        const a = bs[i], b = bs[j]; if (!a.alive || !b.alive || a.stuck || b.stuck || a.held || b.held) continue;
+        const a = bs[i], b = bs[j]; if (!a.alive || !b.alive) continue;
         if (a.main && b.main) continue; if ((a.main || b.main) && r < 5) continue;
-        if (dist2(a.x, a.y, b.x, b.y) > (a.r + b.r + 4) ** 2) continue;
-        const keep = a.main ? a : b.main ? b : a, gone = keep === a ? b : a;
+        if (dist2(a.x, a.y, b.x, b.y) > (a.r + b.r + 10) ** 2) continue;
+        const keep = a.main ? a : b.main ? b : a.power >= b.power ? a : b, gone = keep === a ? b : a;
         keep.power += gone.power * (keep.main ? .5 : 1.15 + r * .05);   // additive: fusing never compounds
         keep.r = Math.min(C.ball.maxR, Math.hypot(keep.r, gone.r * .7)); keep.baseR = Math.max(keep.baseR, keep.r); keep.fused++;
-        gone.alive = false; gone.fusedAway = true; IB.Bus.emit('fuse', { x: keep.x, y: keep.y });
+        gone.alive = false; gone.fusedAway = true; R.stats.fusions = (R.stats.fusions || 0) + 1; IB.Bus.emit('fuse', { x: keep.x, y: keep.y });
         if (R.evo.swarmfusion) keep.spawner = true;
       }
-    }, ballLost(R, r, ev) { } } });
+    } } });
   fam({ id: 'fragmentation', name: 'Fragmentation', cat: 'ball', tags: ['impact', 'blast'], syn: ['frost', 'chain', 'crystal'],
     text: 'Powerful impacts shed damaging fragments.',
     desc: r => `Direct hits that destroy a target or deal 40% of its health shed ${Math.min(8, 2 + (r >> 1))} fragments of ${pct(.3 + r * .06)} hit damage.`,
@@ -185,7 +193,7 @@ IB.Upgrades = (() => {
   }
   fam({ id: 'charges', name: 'Detonation Charges', cat: 'destruction', tags: ['blast'], syn: ['shockwave', 'phase', 'detonator'],
     text: 'Hits plant explosive charges; full charges or kills detonate them.',
-    desc: r => `Direct hits plant a charge (max ${3 + Math.floor(r / 3)} per brick). A full brick or a destroyed one explodes: ${(.5 + r * .15).toFixed(2)}× per charge in ${Math.min(160, 60 + r * 5)}px. The Detonator ability fires them all.`,
+    desc: r => `Direct hits plant a charge (max ${3 + Math.floor(r / 3)} per brick). A fully charged brick, or one destroyed while carrying charges, explodes: ${(.5 + r * .15).toFixed(2)}× per charge in ${Math.min(160, 60 + r * 5)}px. The Detonator ability fires them all.`,
     hooks: { hit(R, r, ev) { const t = ev.t; if (!t.alive) return; St.apply(R, t, 'charge', 1, { max: 3 + Math.floor(r / 3) }); if (t.st.charges >= 3 + Math.floor(r / 3)) detonate(R, t); },
       kill(R, r, ev) { if (ev.t.st && ev.t.st.charges) detonate(R, ev.t, ev.deep ? .5 : 1); } } });
   fam({ id: 'shockwave', name: 'Shockwave', cat: 'destruction', tags: ['blast'], syn: ['elastic', 'fracture', 'charges'],
@@ -409,13 +417,32 @@ IB.Upgrades = (() => {
     milestones: { 5: 'Entering a higher speed band releases a shock pulse from every ball.' },
     hooks: { mods(R, r, m) { m.dmg *= 1 + (Math.min(R.time.mult, 20) - 1) * (.25 + r * .12) + (R.M.overdrive ? (R.time.mult - 1) * R.M.overdrive : 0); },
       band(R, r, bi) { if (r < 5) return; for (const b of R.balls) S.areaDamage(R, b.x, b.y, 140, 1 + bi * .5, { type: 'shock', src: 'overdrive', depth: 1, proc: .3, max: 20 }); } } });
+  /* Emergency Slowdown: a few per level, it fires only when your LAST ball is about to be missed for real
+     (it will reach the paddle very soon and the paddle can't get there in time). Saving the ball during
+     the slow-motion makes that rebound hit much harder. */
+  const emgCharges = r => Math.min(3, 1 + Math.floor(r / 4)), emgDur = r => Math.min(2, 1 + r * .1), emgPow = r => 2 + r * .2;
+  function landing(b, p) {   // where and when (in game time) the ball reaches the paddle line, with wall bounces
+    const t = (p.y - b.r - b.y) / b.vy, W = C.W - 2 * b.r; let x = b.x - b.r + b.vx * t;
+    x = ((x % (2 * W)) + 2 * W) % (2 * W); if (x > W) x = 2 * W - x; return { x: x + b.r, t };
+  }
   fam({ id: 'emergency', name: 'Emergency Slowdown', cat: 'time', tags: ['time', 'defense'], syn: ['net', 'echo'],
-    text: 'When the last ball is about to slip past, time briefly slows.',
-    desc: r => `Slows the game to 35% for ${Math.min(1.6, .6 + r * .1).toFixed(1)} real seconds (cooldown ${Math.max(4, 12 - r * .6).toFixed(1)}s).`,
-    hooks: { tick(R, r) { if ((R.counters.emgCd || 0) > R.realT) return; const p = R.paddle;
-      const bs = R.balls.filter(b => !b.stuck), b = bs[0];
-      const danger = bs.length === 1 && b.vy > 0 && b.y > C.H - 200 && Math.abs(b.x - p.x) > p.w * .6;
-      if (danger && R.net.charges <= 0 && !(R.floorT > 0)) { R.time.slow = .35; R.time.slowT = Math.min(1.6, .6 + r * .1); R.counters.emgCd = R.realT + Math.max(4, 12 - r * .6); IB.Bus.emit('slowdown', {}); } } } });
+    text: 'When your last ball is about to be missed, time slows down so you can still reach it. Saves hit harder.',
+    desc: r => `${emgCharges(r)} per level. Fires only when your last ball would really be missed (it lands within 0.4 real seconds, out of the paddle's reach, and no safety net is ready): the game runs at 25% for ${emgDur(r).toFixed(1)} real seconds while your paddle keeps full speed. Catch it and that rebound's first hit deals ×${emgPow(r).toFixed(1)}.`,
+    milestones: { 5: 'A save also releases a shockwave ring from the paddle.' },
+    hooks: { levelStart(R, r) { R.emg = emgCharges(r); R.emgSave = 0; },
+      tick(R, r) {
+        if (R.time.slowT > 0 || !(R.emg > 0) || R.net.charges > 0 || R.floorT > 0) return;
+        const bs = R.balls.filter(b => b.alive !== false && !b.stuck && !b.held); if (bs.length !== 1) return;
+        const b = bs[0], p = R.paddle; if (b.vy <= 0 || b.y > p.y) return;
+        const L = landing(b, p), m = Math.max(.2, Math.min(R.time.mult, C.speed.simCap)), tReal = L.t / m;
+        if (tReal > .4 || tReal < .05) return;
+        const reach = p.w / 2 + b.r + 1300 * tReal;   // ~what a quick player can still cover
+        if (Math.abs(L.x - p.x) <= reach) return;
+        R.emg--; R.time.slow = .25; R.time.slowT = emgDur(r); R.emgSave = R.realT + emgDur(r) + .6; R.emgX = L.x;
+        IB.Bus.emit('slowdown', { x: L.x });
+      },
+      paddle(R, r, ev) { if (!(R.emgSave > R.realT)) return; R.emgSave = 0; R.time.slowT = Math.min(R.time.slowT, .15); ev.ball.next = (ev.ball.next || 1) * emgPow(r); IB.Bus.emit('energize', ev.ball);
+        if (r >= 5) S.areaDamage(R, R.paddle.x, R.paddle.y - 40, 260, 1.5 + r * .1, { type: 'shock', src: 'emergency', depth: 1, proc: .3, max: 16 }); } } });
   fam({ id: 'delayed', name: 'Delayed Impact', cat: 'time', tags: ['time', 'impact'], syn: ['memory', 'timebank'],
     text: 'Each direct impact echoes onto the same spot a second later.',
     desc: r => `Direct hits repeat for ${pct(Math.min(1, .25 + r * .08))} after 1s of game time${r > 9 ? ' (and again at 2s)' : ''}${R0().evo?.chrono ? '; twice with Chrono Echo' : ''}.`,
