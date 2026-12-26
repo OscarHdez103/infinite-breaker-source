@@ -13,7 +13,7 @@
   G.saveRun = () => { if (G.R && !G.R.runOver) { G.save.run = IB.Save.snapshot(G.R); G.persist(); } };
   G.replaceSave = (s) => { G.save = s; G.R = null; G.persist(); G.applySettings(); };
   G.applySettings = () => { const s = G.save.settings; IB.Theme.apply(s.palette || 'nightfall'); IB.Audio.set({ master: s.master, sfx: s.sfx }); IB.Render.setSettings({ fx: s.fx, shake: s.shake, reducedMotion: s.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches, numbers: s.numbers }); if (!s.mouseCapture) unlockMouse(); };
-  G.applySettings();
+  G.applySettings(); IB.Render.setQuality(G.save.settings.quality || 'auto');
 
   /* ---------- flow ---------- */
   function enterPhase() {
@@ -66,7 +66,7 @@
   IB.Bus.on('levelStart', ({ R }) => { if (R === G.R && G.mode === 'play') levelTips(R); });
   IB.Bus.on('evolve', e => UI.toast('Evolution: ' + IB.Upgrades.evoById[e.id].name));
   IB.Bus.on('lifeGained', () => UI.toast('A life was rebuilt.'));
-  IB.Bus.on('secondChance', () => UI.toast('Second Chance! You survive on 1 life.'));
+  IB.Bus.on('secondChance', () => UI.toast('LAST STAND! 1 life left — the bricks crack open and every hit is critical.'));
   // hit-stop on big moments
   let hitStop = 0;
   IB.Bus.on('kill', ev => { if (ev.t.boss && ev.t.role === 'core') hitStop = .12; else if (ev.crit && ev.amt > ev.t.maxHp * 3) hitStop = Math.max(hitStop, .03); });
@@ -95,7 +95,8 @@
   document.addEventListener('pointerlockerror', () => { mouse.locked = false; if (performance.now() - mouse.unlockedAt > 1500 || ++mouse.errors >= 3) mouse.disabled = true; });
 
   /* ---------- input ---------- */
-  const toField = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * C.W; };
+  // screen → arena coordinates (accounts for the portrait zoom camera)
+  const toField = e => { const r = cv.getBoundingClientRect(), v = IB.Render.view(); return v.camX + (e.clientX - r.left) / r.width * v.viewW; };
   const lastTap = { left: 0, right: 0 };
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('textarea, input')) return;
@@ -162,7 +163,7 @@
   }
   function touchMove(e) {
     if (G.mode !== 'play' || G.paused) return;
-    if (e.pointerType === 'mouse') { if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (C.W / r.width); inp.mouseX = null; } else if (e.currentTarget === cv) inp.mouseX = toField(e); return; }
+    if (e.pointerType === 'mouse') { if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (IB.Render.view().viewW / r.width); inp.mouseX = null; } else inp.mouseX = toField(e); return; }
     if (e.pointerId !== touch.id) return; e.preventDefault();
     if (G.save.settings.touchMode === 'direct') { inp.mouseX = toField(e); return; }
     const r = cv.getBoundingClientRect(), dx = (e.clientX - touch.x) * (C.W / r.width) * (G.save.settings.touchSens || 1.7);
@@ -174,6 +175,8 @@
     if (G.save.settings.touchMode !== 'direct' && performance.now() - touch.t < 260 && touch.moved < 30 && G.mode === 'play' && !G.paused) inp.launch = true;   // tap = launch
   }
   for (const el of [cv, document.getElementById('tpad')]) { if (!el) continue; el.addEventListener('pointerdown', touchStart); el.addEventListener('pointermove', touchMove); }
+  // a visible mouse keeps steering the paddle even when it slips outside the arena (only the horizontal position matters)
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !mouse.locked && e.target !== cv && G.mode === 'play' && !G.paused && !G.fullOpen && !G.tipOpen && !(e.target.closest && e.target.closest('.ov,.full,.tip'))) inp.mouseX = toField(e); });
   addEventListener('pointerup', touchEnd); addEventListener('pointercancel', touchEnd);
   cv.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('blur', () => { keys.clear(); inp.hold = false; inp.steer = false; pause(); });
@@ -182,17 +185,30 @@
 
   /* ---------- loop ---------- */
   let last = performance.now(), acc = 0, autosave = 0, hudT = 0;
-  function resize() { if (stage.clientWidth > 1) IB.Render.resize(stage.clientWidth, stage.clientHeight); }
-  new ResizeObserver(resize).observe(stage); resize();
+  // adaptive graphics: if frames are slow for a few seconds, render at a lower resolution (Settings → Graphics)
+  const perf = { list: [], t: 0, push(dt) { this.list.push(dt); if (this.list.length > 120) this.list.shift(); this.t += dt;
+    if (this.t < 3 || this.list.length < 90) return; this.t = 0; const avg = this.list.reduce((a, b) => a + b, 0) / this.list.length;
+    const q = G.save.settings.quality || 'auto'; if (q !== 'auto' || G.mode !== 'play' || G.paused) return;
+    if (avg > 1 / 40 && IB.Render.lowerQuality()) { UI.toast('Lowered the graphics resolution to keep the game smooth (Settings → Graphics).'); this.list.length = 0; } } };
+  // resizing rebuilds the cached art, so ignore sub-pixel jitter and coalesce bursts (mobile address bars, font loads)
+  let rsT = 0, rsW = 0, rsH = 0;
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (w < 2) return; if (Math.abs(w - rsW) < 2 && Math.abs(h - rsH) < 2) return; rsW = w; rsH = h; IB.Render.resize(w, h); }
+  new ResizeObserver(() => { clearTimeout(rsT); rsT = setTimeout(resize, rsW ? 120 : 0); }).observe(stage); resize();
+  G.applyView = () => { const z = IB.Render.setZoomMode(G.save.settings.zoom || 'auto'); stage.style.setProperty('--ar', (1.6 / z).toFixed(4)); rsW = 0; resize(); };
+  G.applyView(); addEventListener('resize', () => G.applyView());
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+    let dt = Math.max(0, (now - last) / 1000); last = now;
+    // Lag guard: after a stalled frame the game does NOT jump ahead to catch up; it just runs slower for that moment,
+    // so nothing ever happens that you could not see.
+    if (dt > .05) { G.hitches = (G.hitches || 0) + 1; dt = 1 / 60; }
+    perf.push(dt);
     try {
       const R = G.R;
       if (R && G.mode === 'play' && !G.paused && !G.fullOpen && !G.tipOpen) {
         readDir();
         if (hitStop > 0) hitStop -= dt;
-        else { acc = Math.min(acc + dt, C.step * 12); while (acc >= C.step) { S.step(R, C.step, inp); acc -= C.step; } }
+        else { acc = Math.min(acc + dt, C.step * 3); while (acc >= C.step) { S.step(R, C.step, inp); acc -= C.step; } }
         if (R.state === 'clear' && R.phase === 'level' && G.clearAt && now - G.clearAt > 1100) { G.clearAt = 0; F.onClear(R); enterPhase(); }
         autosave += dt; if (autosave > 5) { autosave = 0; G.saveRun(); }
       } else pollPad();

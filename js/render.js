@@ -15,21 +15,43 @@ IB.Render = (() => {
     box: { a: '#7a6444', b: '#4a3a24', speck: '#c4a060', edge: '#241a0e' }, fuse: { a: '#5a2e26', b: '#341814', speck: '#d0603a', edge: '#180806' },
     relay: { a: '#5a5e62', b: '#383b3e', speck: '#b0643a', edge: '#1c1d1f' }, boss: { a: '#5b5048', b: '#2f2823', speck: '#6e6258', edge: '#15110e' },
   };
+  let minR = 0, minPadH = 0;
+  const POL = ['#e8a33a', '#4aa3e0'];   // Polarity: amber, blue
   let cv, ctx, scale = 1, dpr = 1, bg = null, sprites = new Map(), cracks = new Map(), settings = { fx: 1, shake: 1, reducedMotion: false, numbers: true };
   const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], chunks: [], motes: [], sweep: 0, flash: 0, combo: null, shake: 0 };
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); }
   function setSettings(s) { settings = Object.assign(settings, s); }
+  /* View: zoom > 1 is the portrait camera — the arena is shown bigger and the view slides sideways to follow the play. */
+  let zoom = 1, camX = 0, qcap = 2, lastW = 0, lastH = 0;
+  const view = () => ({ camX, viewW: C.W / zoom, zoom });
+  function setZoomMode(m) {
+    const portrait = typeof matchMedia !== 'undefined' && matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
+    zoom = !portrait || m === 'off' ? 1 : m === 'auto' ? 1.5 : Math.max(1, +m || 1); camX = Math.min(Math.max(0, camX), C.W - C.W / zoom); return zoom;
+  }
+  const QUAL = { high: 2, balanced: 1.5, low: 1 };
+  function setQuality(q) { qcap = QUAL[q] || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 1.5 : 2); if (lastW) resize(lastW, lastH, true); }
+  function lowerQuality() { if (qcap <= 1) return false; qcap = qcap > 1.5 ? 1.5 : 1; if (lastW) resize(lastW, lastH, true); return true; }
   function resize(w, h) {
-    dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
-    if (w < 2 || h < 2) return false;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / C.W;
+    dpr = Math.min(qcap, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    if (w < 2 || h < 2) return false; lastW = w; lastH = h;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / (C.W / zoom);
     sprites.clear(); cracks.clear(); bg = buildBg(); return true;
+  }
+  // follow the paddle and the ball most likely to need catching
+  function updateCam(R, rdt) {
+    if (zoom <= 1 || !R || !R.paddle) { camX = 0; return; }
+    const p = R.paddle, vw = C.W / zoom; let b = null;
+    for (const o of R.balls) if (o.alive && o.vy > 0 && (!b || o.y > b.y)) b = o;
+    const f = b ? p.x * .55 + b.x * .45 : p.x;
+    let t = Math.min(Math.max(f - vw / 2, p.x + p.w / 2 + 30 - vw), p.x - p.w / 2 - 30);   // the paddle is always on screen
+    t = Math.min(Math.max(0, t), C.W - vw);
+    camX += (t - camX) * Math.min(1, (rdt || .016) * 7);
   }
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   function noise(g, w, h, col, n, sz = 1.2) { g.fillStyle = col; for (let i = 0; i < n; i++) { const x = Math.random() * w, y = Math.random() * h; g.globalAlpha = .15 + Math.random() * .35; g.fillRect(x, y, sz, sz); } g.globalAlpha = 1; }
   const T = () => IB.Theme.get().cv;
   function buildBg() {
-    const c = mk(cv.width, cv.height), g = c.getContext('2d'); g.scale(scale, scale); const th = T();
+    const c = mk(C.W * scale, C.H * scale), g = c.getContext('2d'); g.scale(scale, scale); const th = T();
     const gr = g.createLinearGradient(0, 0, 0, C.H); gr.addColorStop(0, th.top); gr.addColorStop(1, th.bot);
     g.fillStyle = gr; g.fillRect(0, 0, C.W, C.H);
     // riveted iron plates
@@ -126,6 +148,9 @@ IB.Render = (() => {
     Bus.on('tremor', e => { for (const [x, y] of e.row) fx.arcs.push({ x1: e.x, y1: e.y, x2: x, y2: y, life: .16, max: .16, col: 'rgba(200,170,120,.8)' }); cap(fx.arcs, 60); });
     Bus.on('lava', e => { fx.arcs.push({ x1: e.x, y1: e.y, x2: e.x, y2: e.y2, life: .25, max: .25, col: 'rgba(230,110,40,.9)' }); cap(fx.arcs, 60); });
     Bus.on('opening', e => ring(e.x, e.y, 60, 'rgba(240,210,140,.9)', 3));
+    Bus.on('portal', a => { fx.arcs.push({ x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, life: .3, max: .3, col: 'rgba(180,160,250,.9)' }); cap(fx.arcs, 60); });
+    Bus.on('beat', e => ring(e.x, e.y, 70, 'rgba(160,220,200,.9)', 2));
+    Bus.on('gild', t => ring(t.x + t.w / 2, t.y + t.h / 2, 40, 'rgba(240,200,90,.95)', 2));
     Bus.on('arc', a => { fx.arcs.push(Object.assign({ life: .18, max: .18 }, a)); cap(fx.arcs, 60); });
     Bus.on('repair', a => fx.arcs.push(Object.assign({ life: .3, max: .3, kind: 'repair' }, a)));
     Bus.on('intercept', a => fx.arcs.push(Object.assign({ life: .15, max: .15, kind: 'laser' }, a)));
@@ -156,11 +181,13 @@ IB.Render = (() => {
   /* ---------------- main draw ---------------- */
   function draw(R, alpha, rdt) {
     updateFx(rdt);
+    updateCam(R, rdt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (bg) ctx.drawImage(bg, 0, 0);
+    if (bg) ctx.drawImage(bg, -camX * scale, 0);
     const sh = fx.shake, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
-    ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
+    ctx.setTransform(scale, 0, 0, scale, (sx - camX) * scale, sy * scale);
     if (!R) return;
+    minR = 3.6 * dpr / scale; minPadH = 7 * dpr / scale;   // never draw the ball or paddle too small to see
     scaleLog = R.scaleLog || 0;
     { const ac = IB.Theme.get().ui.accL; ctx.fillStyle = ac; for (const m of fx.motes) { ctx.globalAlpha = .08 + .06 * Math.sin(m.ph * 2); ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
     drawZones(R, 'under');
@@ -168,6 +195,7 @@ IB.Render = (() => {
     drawLinks(R);
     for (const t of R.bricks) if (t.alive) drawBrick(R, t);
     for (const e of R.enemies) if (e.alive) drawEnemy(R, e);
+    drawMech(R, rdt);
     drawMines(R);
     drawPickups(R);
     drawProjectiles(R);
@@ -184,8 +212,8 @@ IB.Render = (() => {
     for (const t of fx.texts) { const k = t.life / t.max; ctx.globalAlpha = Math.min(1, k * 2); ctx.font = '700 22px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'center';
       const y = t.y - (1 - k) * 50; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,10,12,.85)'; ctx.strokeText(t.text, t.x, y); ctx.fillStyle = t.col; ctx.fillText(t.text, t.x, y); }
     ctx.globalAlpha = 1;
-    if (R.boss) drawBossBar(R);
     drawOverlayFx();
+    if (R.boss) drawBossBar(R);
     drawPressure(R, rdt);
   }
   function drawLinks(R) {
@@ -228,6 +256,9 @@ IB.Render = (() => {
     if (t.bounty) { ctx.strokeStyle = '#d8aa48'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); }
     if (t.weak) { const r = Math.min(w, h) * .38 + Math.sin(R.realT * 8) * 1.5; ctx.strokeStyle = '#f0d08a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, r, 0, 7); ctx.moveTo(x + w / 2 - r - 4, y + h / 2); ctx.lineTo(x + w / 2 - r + 3, y + h / 2); ctx.moveTo(x + w / 2 + r + 4, y + h / 2); ctx.lineTo(x + w / 2 + r - 3, y + h / 2); ctx.stroke(); }
     ctx.globalAlpha = 1;
+    // Polarity colour stripe and Midas gilding
+    if (t.pol != null && R.upg.polarity) { ctx.fillStyle = t.pol ? POL[1] : POL[0]; ctx.fillRect(x + 2, y + 1, w - 4, 4); }
+    if (t.gilded) { ctx.strokeStyle = `rgba(240,200,90,${.75 + .25 * Math.sin(R.realT * 6 + t.x)})`; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
     // hit points — always visible (except during a Blackout hazard)
     const s = R.blackout && !t.boss ? '?' : IB.U.fmtS(t.hp, R.scaleLog), tw = t.role === 'core' ? w * .62 : w, fs = Math.min(h * .58, (tw - 6) / (s.length * .58 + .2), t.role === 'core' ? 30 : 22);
     if (fs >= 7) {
@@ -311,9 +342,24 @@ IB.Render = (() => {
     const f = e.hp / e.maxHp; ctx.fillStyle = '#1a1410'; ctx.fillRect(x, y + h + 3, w, 3); ctx.fillStyle = PAL.danger; ctx.fillRect(x, y + h + 3, w * f, 3);
     if (e.shielding && e.shielding.alive) { ctx.strokeStyle = 'rgba(176,100,58,.6)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(e.shielding.x + e.shielding.w / 2, e.shielding.y + e.shielding.h / 2); ctx.stroke(); ctx.setLineDash([]); }
   }
+  /* Pinball bumpers and wormholes */
+  function drawMech(R, rdt) {
+    if (R.bumpers) for (const k of R.bumpers) { k.lit = Math.max(0, (k.lit || 0) - (rdt || 0)); const L = k.lit / .3;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(k.x + 3, k.y + 5, k.r, 0, 7); ctx.fill();
+      const g = ctx.createRadialGradient(k.x - k.r * .3, k.y - k.r * .35, 2, k.x, k.y, k.r); g.addColorStop(0, L ? '#fff2c8' : '#d8c9a8'); g.addColorStop(1, L ? '#e0a040' : '#6e5a3a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(k.x, k.y, k.r * (1 + L * .12), 0, 7); ctx.fill();
+      ctx.strokeStyle = L ? '#ffe7a0' : '#a8875a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(k.x, k.y, k.r * .62, 0, 7); ctx.stroke();
+      if (L) { ctx.strokeStyle = `rgba(255,220,140,${L})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(k.x, k.y, k.r + 10 * (1 - L) + 4, 0, 7); ctx.stroke(); } }
+    if (R.moon && R.relics && R.relics.moon) { const m = R.moon; const g = ctx.createRadialGradient(m.x - 10, m.y - 10, 3, m.x, m.y, 34); g.addColorStop(0, '#e6e2d6'); g.addColorStop(1, '#6d6a62');
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(m.x + 4, m.y + 6, 32, 0, 7); ctx.fill(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, 32, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(80,76,68,.5)'; for (const [dx, dy, rr2] of [[-9, -6, 6], [10, 4, 5], [-2, 12, 4]]) { ctx.beginPath(); ctx.arc(m.x + dx, m.y + dy, rr2, 0, 7); ctx.fill(); } }
+    if (R.portals) R.portals.forEach((o, i) => { const t = R.realT * (i ? -2.2 : 2.2), col = i ? '120,170,240' : '200,140,240';
+      for (let j = 0; j < 3; j++) { ctx.strokeStyle = `rgba(${col},${.85 - j * .22})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x, o.y, o.r - j * 8, t + j, t + j + 4.4); ctx.stroke(); }
+      ctx.fillStyle = `rgba(${col},.18)`; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fill(); });
+  }
   function drawBall(R, b) {
     if (!b.alive) return;
-    const x = b.x, y = b.y, r = b.r;
+    const x = b.x, y = b.y, r = Math.max(b.r, minR);
     const th = T();
     if (!b.stuck && !b.held && b.path.length > 8 && !settings.reducedMotion) { ctx.strokeStyle = th.trail; ctx.lineWidth = r * 1.1; ctx.lineCap = 'round'; ctx.beginPath(); const p = b.path, n = p.length; ctx.moveTo(p[Math.max(0, n - 16)], p[Math.max(1, n - 15)]); for (let i = Math.max(0, n - 16); i < n; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.stroke(); ctx.lineCap = 'butt'; }
     ctx.globalAlpha = b.phased || b.ghost ? .45 : 1;
@@ -322,6 +368,7 @@ IB.Render = (() => {
     if (b.main) { g.addColorStop(0, th.ballA); g.addColorStop(.45, th.ballB); g.addColorStop(1, th.ballC); } else { g.addColorStop(0, th.secA); g.addColorStop(.5, th.secB); g.addColorStop(1, th.secC); }
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     ctx.globalAlpha = 1;
+    if (R.upg.polarity) { ctx.strokeStyle = POL[b.pol || 0]; ctx.lineWidth = Math.max(3, r * .45); ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 7); ctx.stroke(); }
     if (R.upg.combustion && b.main && !settings.reducedMotion) { ctx.fillStyle = 'rgba(224,120,47,.55)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x - b.vx * .012 * (i + 1) + (Math.random() - .5) * 4, y - b.vy * .012 * (i + 1), r * (.6 - i * .15), 0, 7); ctx.fill(); } }
     if (R.upg.frost && b.main) { ctx.strokeStyle = 'rgba(200,225,235,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.stroke(); }
     if (R.upg.chain && b.main && Math.random() < .3) { ctx.strokeStyle = 'rgba(232,220,160,.8)'; ctx.lineWidth = 1; ctx.beginPath(); const a = Math.random() * 7; ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7)); ctx.stroke(); }
@@ -337,7 +384,7 @@ IB.Render = (() => {
     if (b.grabbed) { ctx.strokeStyle = 'rgba(179,64,42,.8)'; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke(); }
   }
   function drawPaddle(R) {
-    const p = R.paddle, x = p.x - p.w / 2, y = p.y, w = p.w, h = p.h;
+    const p = R.paddle, x = p.x - p.w / 2, y = p.y, w = p.w, h = Math.max(p.h, minPadH);
     if (R.upg.echo && R.echoCharges > 0 && R.echoX != null) { ctx.strokeStyle = 'rgba(196,147,74,.45)'; ctx.setLineDash([5, 4]); rr(ctx, R.echoX - w / 2, y + 24, w, 8, 4); ctx.stroke(); ctx.setLineDash([]); }
     ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, x + 3, y + 6, w, h, h / 2); ctx.fill();
     const th = T(), g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, p.stun > 0 ? '#8a8378' : th.padA); g.addColorStop(1, p.stun > 0 ? '#4a463f' : th.padB);
@@ -351,6 +398,11 @@ IB.Render = (() => {
     if (p.charge > 0) { ctx.fillStyle = 'rgba(224,120,47,.85)'; ctx.fillRect(x + 14, y + h - 4, (w - 28) * p.charge / 1.5, 3); }
     if (p.stun > 0) { ctx.strokeStyle = PAL.shock; ctx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const sx = x + Math.random() * w; ctx.beginPath(); ctx.moveTo(sx, y - 2); ctx.lineTo(sx + 5, y - 9); ctx.lineTo(sx + 2, y - 12); ctx.stroke(); } }
     if (p.dashT > 0) { ctx.fillStyle = 'rgba(226,187,114,.25)'; rr(ctx, x - p.dashDir * 40, y, w, h, h / 2); ctx.fill(); }
+    if (R.braced) { const a = .55 + .35 * Math.sin(R.realT * 14); ctx.strokeStyle = `rgba(240,210,140,${a})`; ctx.lineWidth = 3; rr(ctx, x - 4, y - 4, w + 8, h + 8, h); ctx.stroke();
+      ctx.fillStyle = `rgba(240,210,140,${a * .5})`; ctx.beginPath(); ctx.moveTo(p.x - 7, y - 8); ctx.lineTo(p.x, y - 22); ctx.lineTo(p.x + 7, y - 8); ctx.fill(); }
+    if (R.upg.metronome) { const ph = R.realT % 1, k = Math.max(0, 1 - Math.min(ph, 1 - ph) / .22);   // the ring flashes on each beat
+      if (k > 0) { ctx.strokeStyle = `rgba(160,220,200,${k * .9})`; ctx.lineWidth = 2 + k * 2; rr(ctx, x - 6 - k * 6, y - 6 - k * 4, w + 12 + k * 12, h + 12 + k * 8, h); ctx.stroke(); }
+      if (R.beat > 1) { ctx.font = '700 15px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(160,220,200,.95)'; ctx.fillText('♪×' + R.beat, p.x, y + h + 18); } }
     // shield pips
     for (let i = 0; i < R.shield.charges; i++) { ctx.fillStyle = PAL.copper; ctx.beginPath(); ctx.arc(x + 20 + i * 9, y - 6, 3, 0, 7); ctx.fill(); }
   }
@@ -467,6 +519,7 @@ IB.Render = (() => {
     ctx.globalAlpha = 1;
   }
   function drawBossBar(R) {
+    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) / 2 * scale, 0);   // centred on screen, not in the world
     const B = R.boss, core = B.core; const f = clamp(core.hp / core.maxHp, 0, 1);
     const x = 300, w = C.W - 600, y = 14;
     ctx.fillStyle = 'rgba(16,12,9,.85)'; rr(ctx, x - 10, y - 6, w + 20, 34, 6); ctx.fill(); ctx.strokeStyle = PAL.brassD; ctx.lineWidth = 1.5; ctx.stroke();
@@ -481,6 +534,7 @@ IB.Render = (() => {
   function onBand(e) { if (e.up && e.band >= 1) { bandFlash = 2.2; bandFlashI = e.band; } }
   const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
   function drawPressure(R, rdt) {
+    ctx.setTransform(scale, 0, 0, scale, -camX * scale, 0);
     if (bandFlash > 0) bandFlash -= rdt || 0;
     const T = R.time, bi = T.band; if (R.state !== 'play' && R.state !== 'serve') return;
     const B = IB.CFG.speed.bands[bi], col = B.col;
@@ -489,6 +543,7 @@ IB.Render = (() => {
       for (const side of [0, 1]) { const g = ctx.createLinearGradient(side ? C.W : 0, 0, side ? C.W - 70 : 70, 0); g.addColorStop(0, hexA(col, k)); g.addColorStop(1, hexA(col, 0)); ctx.fillStyle = g; ctx.fillRect(side ? C.W - 70 : 0, 0, 70, C.H); }
     }
     if (bi < 1 && bandFlash <= 0) return;
+    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) * scale, 0);   // gauge sticks to the screen's top-right corner
     // gauge
     const f = bandFlash > 0 ? Math.max(0, bandFlash - 1.6) / .6 : 0, sc = 1 + f * .35, w = 290, h = 54, x = C.W - 16 - w, y = 12;
     ctx.save(); ctx.translate(x + w, y); ctx.scale(sc, sc); ctx.translate(-w, 0);
@@ -502,5 +557,5 @@ IB.Render = (() => {
     for (let i = 0; i < 5; i++) { ctx.fillStyle = i <= bi ? IB.CFG.speed.bands[i].col : 'rgba(255,255,255,.18)'; ctx.fillRect(w - 12 - (5 - i) * 14 + 2, 38, 11, 6); }
     ctx.restore();
   }
-  return { init, resize, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
+  return { init, resize, view, setZoomMode, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
 })();

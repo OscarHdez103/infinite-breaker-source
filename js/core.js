@@ -49,7 +49,11 @@ IB.U = (() => {
   const fmtS = (v, scaleLog = 0) => { if (!(v > 0)) return '0'; if (scaleLog >= 600) return fmtL(Math.log(v) + scaleLog); const x = v * Math.exp(scaleLog);
     return x < 10 ? String(Math.ceil(x * 10 - 1e-9) / 10) : fmt(Math.ceil(x - 1e-9)); };
   const logAdd = (a, b) => a === -Infinity ? b : b === -Infinity ? a : Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b)));
-  return { clamp, lerp, dist2, mulberry32, fmt, fmtL, fmtS, logAdd, pct, pick, shuffle, weightedPick, capped, overflow };
+  /* Distances for people: the arena is about 10 bricks wide, so distances are given in brick widths (1 brick ≈ 120 units). */
+  const bw = v => { const n = Math.round(v / 120 * 10) / 10; return `${n} brick width${n === 1 ? '' : 's'}`; };
+  const bwShort = v => `${Math.round(v / 120 * 10) / 10} bricks`;
+  const padPct = v => `${Math.round(v / 150 * 100)}%`;   // share of the starting paddle width
+  return { clamp, lerp, dist2, mulberry32, fmt, fmtL, fmtS, logAdd, pct, pick, shuffle, weightedPick, capped, overflow, bw, bwShort, padPct };
 })();
 
 /** Event bus for presentation (render/audio/UI). Gameplay interactions use upgrade hooks in sim.js. */

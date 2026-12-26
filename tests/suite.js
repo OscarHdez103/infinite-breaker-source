@@ -359,7 +359,7 @@ t('every boss pays a relic; event relics are usually guarded or paid, only somet
   for (let s = 1; s <= 300; s++) { const Q = run(freshSave(), 5, 'battle', { seed: s }); Q.lives = 3; Q.upg = { chain: 3, frost: 2 }; IB.Sim.rebuildHooks(Q); const e = IB.Route.rollEvent(Q); if (e.id === 'reliquary') continue; n++;
     const o = IB.Flow.withRelic(Q, e), r = o.filter(x => x.relic); if (r.length) withRelic++; if (r.some(x => !x.cost)) free++;
     for (const x of o) { ok(x.label && typeof x.apply === 'function', 'bad option in ' + e.id); if (x.gain) ok(x.gw, `gain without timing in ${e.id}: ${x.label}`); if (x.cost) ok(x.cw, `cost without timing in ${e.id}: ${x.label}`); } }
-  ok(withRelic / n > .6 && withRelic / n < .95, `relic offered ${withRelic}/${n}`); ok(free / n > .1 && free / n < .4, `free relic ${free}/${n}`);
+  ok(withRelic / n > .25 && withRelic / n < .6, `relic offered ${withRelic}/${n}`); ok(free / n > .03 && free / n < .2, `free relic ${free}/${n}`);
   return `relic offered in ${Math.round(withRelic / n * 100)}% of events, free in ${Math.round(free / n * 100)}%`;
 });
 t('synergy bonus: each owned partner adds +10% to that upgrade\'s damage', () => {
@@ -482,6 +482,87 @@ t('Workshop starter nodes explain the upgrade they give; new glossary terms link
   const n = IB.Meta.byId.imp_overkill; ok(n.desc(1).includes(IB.Upgrades.byId.overkill.desc(1)), 'starter desc lacks the upgrade effect');
   const g = IB.Cards.gloss('A lost ball; clears; fully charged bricks; the level timer rewinds; a hazard; fused balls; lives.');
   for (const k of ['lost ball', 'clear', 'fully charged', 'level timer', 'rewind', 'hazard', 'fusion', 'life']) ok(g.includes(`g:${k}"`), 'missing ' + k);
+});
+
+/* ---------------- new mechanics: bumpers, polarity, midas, lance, wormholes, metronome ---------------- */
+const aim = (b, x, y, sp = 700) => { const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy); b.vx = dx / d * sp; b.vy = dy / d * sp; b.stuck = false; b.held = false; b.serve = false; };
+t('Pinball Bumpers: bumpers stand in the open, bounce the ball, power it up and zap a brick', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'bumpers', 3); S.startLevel(R, 5, 'battle'); S.launch(R);
+  ok(R.bumpers.length === 2, 'bumpers ' + R.bumpers.length); const k = R.bumpers[0], b = R.balls[0];
+  for (const t of R.bricks) ok(!(k.y > t.y - k.r && k.y < t.y + t.h + k.r && k.x > t.x - k.r && k.x < t.x + t.w + k.r), 'bumper inside a brick');
+  b.x = k.x; b.y = k.y + 80; aim(b, k.x, k.y); b.next = 1; const hp = R.bricks.filter(t => t.alive).reduce((a, t) => a + t.hp, 0);
+  for (let i = 0; i < 30 && !(R.stats.bumps > 0); i++) S.step(R, C.step, inp0());
+  ok(R.stats.bumps >= 1, 'no bump'); ok(b.vy > 0, 'ball did not bounce back down'); ok(b.next > 1.3, 'next ' + b.next);
+  ok(R.bricks.filter(t => t.alive).reduce((a, t) => a + t.hp, 0) < hp, 'zap did no damage');
+  const Q = run(freshSave({ cr_pinball: 2 }), 4); ok(Q.bumpers.length === 2, 'Pinball Table bumpers ' + Q.bumpers.length);
+});
+t('Polarity: matching colour hits hard, the other colour less, and the ball flips at the paddle', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'polarity', 5); S.startLevel(R, 5, 'battle'); S.launch(R);
+  ok(R.bricks.every(t => t.pol === 0 || t.pol === 1), 'bricks without colour'); const b = R.balls[0]; b.pol = 0;
+  const ev = { ball: b, t: R.bricks.find(t => t.pol === 0), raw: 1 }; S.run(R, 'preHit', ev); ok(Math.abs(ev.raw - 2) < 1e-9, 'match ' + ev.raw);
+  const e2 = { ball: b, t: R.bricks.find(t => t.pol === 1), raw: 1 }; S.run(R, 'preHit', e2); ok(Math.abs(e2.raw - .85) < 1e-9, 'mismatch ' + e2.raw);
+  S.run(R, 'paddle', { ball: b, perfect: false }); ok(b.pol === 1, 'no flip');
+});
+t('Midas Touch gilds neighbours (4× points) and gilded kills pay scrap', () => {
+  const R = run(freshSave(), 6); S.addUpgrade(R, 'midas', 10); let gilded = 0; S.rebuildHash(R);
+  for (let i = 0; i < 60; i++) { const t = R.bricks.find(x => x.alive && !x.gilded); if (!t) break; S.damage(R, t, 1e300, { type: 'impact', final: true }); }
+  gilded = R.stats.gilded = R.bricks.filter(t => t.gilded).length; ok(gilded >= 3, 'gilded ' + gilded);
+  const g = R.bricks.find(t => t.gilded && t.alive); if (g) { const sc = R.scrap, pts = R.points; S.damage(R, g, 1e300, { type: 'impact', final: true }); ok(R.scrap >= sc + 1, 'no scrap'); }
+  return gilded + ' bricks gilded';
+});
+t('Brace Lance: holding still braces the paddle; the next rebound fires a lance up the column', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'lance', 5); S.launch(R); const p = R.paddle, b = R.balls[0];
+  p.x = R.bricks[3].x + R.bricks[3].w / 2; b.x = p.x; b.y = 200; b.vx = 0; b.vy = -500;   // ball away, paddle still
+  for (let i = 0; i < 120; i++) S.step(R, C.step, Object.assign(inp0(), { mouseX: p.x }));
+  ok(R.braced, 'not braced'); const col = R.bricks.filter(t => t.alive && Math.abs(t.x + t.w / 2 - p.x) < 20); const hp0 = col.reduce((a, t) => a + t.hp, 0);
+  S.run(R, 'paddle', { ball: b, perfect: false }); for (let i = 0; i < 30; i++) S.step(R, C.step, Object.assign(inp0(), { mouseX: p.x }));
+  ok(col.reduce((a, t) => a + (t.alive ? t.hp : 0), 0) < hp0, 'lance did no damage'); ok(!R.braced, 'still braced after firing');
+});
+t('Wormhole Pair: a ball entering one portal leaves the other, powered up', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'portals', 1); S.startLevel(R, 5, 'battle'); S.launch(R);
+  const [a, o] = R.portals, b = R.balls[0]; b.x = a.x + 60; b.y = a.y; aim(b, a.x, a.y, 500); b.next = 1;
+  for (let i = 0; i < 40; i++) { S.step(R, C.step, inp0()); if (b.x > C.W / 2) break; }
+  ok(Math.abs(b.x - o.x) < 120 && b.x > C.W / 2, 'not teleported ' + b.x.toFixed(0)); ok(b.next > 1.2, 'next ' + b.next);
+});
+t('Metronome: rebounds on the beat multiply the next hit and build a streak; off-beat resets', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'metronome', 1); const b = R.balls[0];
+  R.realT = 10.02; b.next = 1; S.run(R, 'paddle', { ball: b, perfect: false }); ok(b.next > 1.5 && R.beat === 1, 'on beat ' + b.next);
+  R.realT = 10.5; b.next = 1; S.run(R, 'paddle', { ball: b, perfect: false }); ok(b.next === 1 && R.beat === 0, 'off beat');
+});
+t('new relics: Sand Hourglass delays speed, Iron Will on the last life, Spare Parts pays for lost balls', () => {
+  const R = run(freshSave(), 4); IB.Relics.add(R, 'hourglass'); ok(R.mod.grace >= 6, 'grace ' + R.mod.grace);
+  IB.Relics.add(R, 'ironwill'); R.lives = 1; const ev = { ball: R.balls[0], t: R.bricks[0], raw: 1 }; S.run(R, 'preHit', ev); ok(Math.abs(ev.raw - 1.4) < 1e-9, 'iron will ' + ev.raw);
+  IB.Relics.add(R, 'spareparts'); const sc = R.scrap; S.run(R, 'ballOut', { ball: { main: false } }); ok(R.scrap === sc + 1, 'spare parts');
+  IB.Relics.add(R, 'moon'); S.startLevel(R, 5, 'battle'); S.launch(R); for (let i = 0; i < 240; i++) S.step(R, C.step, inp0()); ok(R.moon && Number.isFinite(R.moon.x), 'moon');
+});
+t('Workshop: Draft Ledger stamps a card, Comeback Engine boosts after a life, Overflow Capacitor turns full energy into damage, Last Stand', () => {
+  const R = run(freshSave({ rs_ledger: 1, def_comeback: 2, en_overflow: 1, def_lives: 1, def_second: 1 }), 4);
+  let stamped = 0; for (let i = 0; i < 10; i++) if (IB.Upgrades.draft(R, 3).some(c => c.ledger && c.ranks >= 2)) stamped++; ok(stamped === 2, 'stamped ' + stamped);
+  S.launch(R); R.lives = 3; S.loseLife(R); ok(R.comebackT > 7, 'comeback ' + R.comebackT);
+  R.energy = R.M.energyCap; S.gainEnergy(R, 30 / (R.M.energyGain * R.mod.energy)); ok(R.ovDmg > 0, 'overflow ' + R.ovDmg);
+  const hp = R.bricks.filter(t => t.alive).map(t => t.hp); R.lives = 1; S.loseLife(R); ok(R.lives === 1 && R.secondUsed, 'last stand did not trigger');
+  ok(R.bricks.filter(t => t.alive).every((t, i) => t.hp <= hp[i] * .51 + 1e-6), 'bricks did not crack'); ok(R.temp.some(e => e.id === 'fury'), 'no fury');
+});
+t('Wide Paddle stacks when caught again; Lodestone pulls smoothly (no teleporting)', () => {
+  const R = run(freshSave(), 4); const w0 = (R.paddle.baseW + R.mod.paddleW);
+  IB.Pickups.collect(R, 'wide'); IB.Pickups.collect(R, 'wide'); ok(R.temp.find(e => e.id === 'wide').n === 2 && Math.abs(R.tempMod.paddleW - 1.8) < 1e-9, 'stack ' + R.tempMod.paddleW);
+  const Q = run(freshSave({ pk_magnet: 3 }), 4); IB.Relics.add(Q, 'lodestone'); IB.Relics.add(Q, 'lodestone'); S.launch(Q); Q.paddle.x = 100;
+  Q.pickups.push({ id: 'wide', x: 1100, y: 260, vy: 140, alive: true }); const k = Q.pickups[0]; let maxStep = 0, px = k.x;
+  const bb = Q.balls[0]; for (let i = 0; i < 480 && k.alive; i++) { bb.x = 640; bb.y = 600; bb.vx = 0; bb.vy = -300; S.step(Q, C.step, Object.assign(inp0(), { mouseX: 100 })); maxStep = Math.max(maxStep, Math.abs(k.x - px)); px = k.x; }
+  ok(maxStep < 4, 'pickup jumped ' + maxStep.toFixed(2) + ' units in one step'); ok(k.x < 1100 - 200, 'pull too weak');
+  return `largest single-step move ${maxStep.toFixed(2)}`;
+});
+t('run map: every level is recorded with the options not taken and what happened there', () => {
+  const s = freshSave(); let R = IB.Flow.start(s, { seed: 5 }); R.phase === 'starter' && IB.Flow.pickStarter(R, 0);
+  for (let lv = 0; lv < 4; lv++) {
+    if (R.phase !== 'level') break; for (const b of R.bricks) b.alive = false; S.clearLevel(R); IB.Flow.onClear(R);
+    while (R.phase === 'draft') IB.Flow.pickCard(R, 0);
+    if (R.phase === 'route') { const i = R.routes.findIndex(o => o.kind === 'battle' || o.kind === 'elite'); IB.Flow.chooseRoute(R, Math.max(0, i)); }
+    if (R.phase === 'stop') { if (R.stop.opts) IB.Flow.stopChoose(R, R.stop.opts.length - 1); else IB.Flow.leaveStop(R); }
+  }
+  ok(R.path.length >= 4, 'path ' + R.path.length); ok(R.path.slice(1).every(st => st.alts.length >= 1), 'alternatives missing');
+  ok(R.path.slice(0, 3).every(st => st.m.some(m => m[0] === 'upg')), 'draft picks missing'); ok(R.path[0].clr, 'clear not recorded');
+  const snap = IB.Save.snapshot(R), Q = IB.Save.restore(s, snap); ok(Q.path.length === R.path.length, 'path lost in save');
 });
 
 /* ---------------- report ---------------- */

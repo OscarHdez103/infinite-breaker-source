@@ -56,7 +56,7 @@ IB.Meta = (() => {
 
   // ---------- Paddle ----------
   node({ id: 'pad_width', branch: 'paddle', kind: 'cap', name: 'Paddle Width', base: 30, growth: 1.3,
-    desc: r => r <= 10 ? `Paddle +${r * 6}px wide (cap +60px).` : `+60px (capped). Extra ranks: the paddle's rebound empowers the next hit by +${(r - 10) * 4}%.`,
+    desc: r => r <= 10 ? `Paddle ${IB.U.padPct(r * 6)} wider (cap +40% at rank 10).` : `+40% wider (capped). Extra ranks: the paddle's rebound empowers the next hit by +${(r - 10) * 4}%.`,
     apply: (M, r) => { M.paddleW += Math.min(r, 10) * 6; M.reboundDmg += Math.max(0, r - 10) * .04; } });
   node({ id: 'pad_agility', branch: 'paddle', kind: 'cap', name: 'Paddle Drive', base: 25, growth: 1.25,
     desc: r => r <= 10 ? `Keyboard paddle speed +${r * 8}% (cap +80%).` : `+80% (capped). Extra ranks: perfect-hit bonus +${(r - 10) * 3}%.`,
@@ -184,7 +184,7 @@ IB.Meta = (() => {
     desc: r => r <= 10 ? `+${r * 10}% good pickups (cap +100%).` : `+100% (capped). Extra ranks: good pickups last +${(r - 10) * 5}% longer.`,
     apply: (M, r) => { M.luck += Math.min(r, 10) * .1; M.pickupDur += Math.max(0, r - 10) * .05; } });
   node({ id: 'pk_magnet', branch: 'pickups', kind: 'unlock', name: 'Pickup Magnet', max: 3, base: 180, growth: 2.4, req: { pk_luck: 1 },
-    desc: r => `Good pickups drift toward your paddle (strength ${r || 1}/3).`, apply: (M, r) => { M.pickupMagnet += r; } });
+    desc: r => `Good pickups drift sideways toward your paddle as they fall, at up to ${IB.U.bw(45 + 40 * (r || 1))} per second (magnet strength ${r || 1}/3).`, apply: (M, r) => { M.pickupMagnet += r; } });
   node({ id: 'pk_hazard', branch: 'pickups', kind: 'cap', name: 'Hazard Training', base: 60, growth: 1.35,
     desc: r => r <= 10 ? `Hazards ${r * 4}% rarer and ${r * 5}% shorter (cap 40% / 50%).` : `Capped. Extra ranks: catching a hazard gives +${(r - 10) * 2} energy.`,
     apply: (M, r) => { M.hazardRare += Math.min(r, 10) * .04; M.hazardDur += Math.min(r, 10) * .05; M.hazardEnergy += Math.max(0, r - 10) * 2; } });
@@ -201,8 +201,18 @@ IB.Meta = (() => {
     desc: r => `The first ball hit of every level deals ×${3 + r} damage.`, apply: (M, r) => { M.opening = 3 + r; } });
   node({ id: 'ec_record', branch: 'economy', kind: 'unlock', name: 'Record Breaker', max: 5, base: 80, growth: 1.9,
     desc: r => `+${(r || 1) * 20}% points on levels deeper than your best.`, apply: (M, r) => { M.record += r * .2; } });
-  node({ id: 'def_second', branch: 'defense', kind: 'unlock', name: 'Second Chance', max: 1, base: 700, growth: 2, req: { def_lives: 1 },
-    desc: () => 'Once per run, losing your last life leaves you on 1 life instead.', apply: (M, r) => { M.secondChance = r > 0; } });
+  node({ id: 'def_second', branch: 'defense', kind: 'unlock', name: 'Last Stand', max: 3, base: 700, growth: 2.4, req: { def_lives: 1 },
+    desc: r => `Not a spare life: once per run, when your last life would be lost, you fight on with 1 life and the level breaks open: every brick loses ${[50, 50, 65, 80][Math.min(3, r || 1)]}% of its health, a shockwave hits the whole arena and every hit is critical for ${[10, 10, 15, 20][Math.min(3, r || 1)]} real seconds.`,
+    apply: (M, r) => { M.secondChance = r > 0; M.lastStand = r; } });
+  // ---------- original Workshop mechanics (not just "start with an upgrade") ----------
+  node({ id: 'cr_pinball', branch: 'exploration', kind: 'cap', name: 'Pinball Table', max: 3, base: 1200, growth: 3, minBest: 8,
+    desc: r => `Every level has ${r || 1} pinball bumper${(r || 1) > 1 ? 's' : ''} above your paddle, even without the run upgrade. A bump powers the ball's next hit by +15%. (The Pinball Bumpers run upgrade adds more and makes them zap bricks.)`, apply: (M, r) => { M.bumpers = r; M.bumpPow = r ? .15 : 0; } });
+  node({ id: 'en_overflow', branch: 'energy', kind: 'cap', name: 'Overflow Capacitor', max: 5, base: 900, growth: 2.2, req: { en_gain: 2 },
+    desc: r => `Energy you gain while the bar is already full is not wasted: every 10 overflow energy gives +3% damage until the level ends (up to +${15 * (r || 1)}%).`, apply: (M, r) => { M.overflowCap = .15 * r; } });
+  node({ id: 'rs_ledger', branch: 'research', kind: 'cap', name: 'Draft Ledger', max: 3, base: 1500, growth: 2.5, minBest: 10,
+    desc: r => `Every ${6 - (r || 1)}th draft, one card is stamped ✦ and gives +1 extra rank when you take it.`, apply: (M, r) => { M.ledger = r ? 6 - r : 0; } });
+  node({ id: 'def_comeback', branch: 'defense', kind: 'cap', name: 'Comeback Engine', max: 5, base: 500, growth: 1.9, req: { def_lives: 1 },
+    desc: r => `After you lose a life, every hit deals +${60 + 20 * (r || 1)}% damage for 8 real seconds.`, apply: (M, r) => { M.comeback = r ? .6 + .2 * r : 0; } });
   node({ id: 'en_start', branch: 'energy', kind: 'cap', name: 'Charged Start', base: 45, growth: 1.3, req: { en_gain: 1 },
     desc: r => r <= 10 ? `Start every level with +${r * 10} energy (cap +100).` : `+100 (capped). Extra ranks: +${(r - 10) * 2}% ability power.`,
     apply: (M, r) => { M.levelEnergy += Math.min(r, 10) * 10; M.abilityPower *= 1 + Math.max(0, r - 10) * .02; } });
@@ -243,7 +253,7 @@ IB.Meta = (() => {
       node({ id: 'ab_' + a.id, branch: 'abilities', kind: 'unlock', name: a.name, max: 1, base: a.cost, growth: 2, req: a.metaReq || null,
         desc: () => a.text, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
       node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.25, req: { ['ab_' + a.id]: 1 },
-        desc: r => a.masteryText(r), apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
+        desc: r => `Trains your ${a.name} ability (energy cost and cooldown stay the same). ${a.name}: ${a.text} With mastery rank ${r || 1}: ${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
     }
   }
 
@@ -259,7 +269,7 @@ IB.Meta = (() => {
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: .25,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
-      cross: {}, abilities: [], mastery: {}, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
+      cross: {}, abilities: [], mastery: {}, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
   /** Aggregate owned ranks into the stats a run uses. */
   function compute(ranks) {

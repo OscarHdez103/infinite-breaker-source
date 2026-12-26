@@ -44,7 +44,7 @@ IB.Sim = (() => {
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['bumper', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
@@ -84,9 +84,16 @@ IB.Sim = (() => {
   /* ---------------- levels ---------------- */
   /** Family mastery: ranks owned at the end of runs build XP; each level = +3% of that upgrade's damage (max 10). */
   const masteryLevel = xp => Math.min(10, Math.floor(Math.sqrt((xp || 0) / 6)));
+  /* Run map: one step per level, with the route options you passed up and what happened there. */
+  function mark(R, t, id) {
+    if (R.phase === 'route' || R.phase === 'stop') { (R.pendingMarks ||= []).push(id == null ? [t] : [t, id]); return; }   // happens on the way to the next level
+    const st = R.path && R.path[R.path.length - 1]; if (!st) { (R.pendingMarks ||= []).push(id == null ? [t] : [t, id]); return; } st.m.push(id == null ? [t] : [t, id]); if (st.m.length > 14) st.m.splice(1, 1); }
   function startLevel(R, n, kind) {
     R.level = n; R.state = 'serve';
     const info = IB.Levels.build(R, n, kind || R.nextLevel.kind || 'battle');
+    if (!R.path) R.path = []; const lastSt = R.path[R.path.length - 1];
+    if (!lastSt || lastSt.lvl !== n) R.path.push({ lvl: n, k: info.kind || kind || 'battle', via: R.pendingVia || null, alts: R.pendingAlts || [], pick: R.pendingPick || null, m: R.pendingMarks || [] });
+    R.pendingVia = R.pendingAlts = R.pendingPick = R.pendingMarks = null;
     R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
     if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0;
@@ -99,7 +106,9 @@ IB.Sim = (() => {
     if (R.bonusNet) { R.net.charges += R.bonusNet; R.bonusNet = 0; }
     if (R.M.pickupVault) R.temp = R.temp.filter(e => e.t < 1e5);   // "this level" pickups end with the level
     R.openingUsed = false; R.firstRebound = false; R.relicDropped = false; if (R.noLevelEnergy) R.noLevelEnergy = false; else if (R.M.levelEnergy) R.energy = Math.min(R.M.energyCap + (R.mod.energyCap || 0), R.energy + R.M.levelEnergy);
+    R.bumpTarget = R.M.bumpers || 0; R.portals = null; R.beat = 0; R.braced = false; R.ovE = 0; R.ovDmg = 0; R.chT = 0;
     run(R, 'levelStart', info);
+    placeBumpers(R, R.bumpTarget);
     for (const a of R.abilities) a.cd = Math.min(a.cd, 2);
     serve(R);
     IB.Bus.emit('levelStart', { R, info });
@@ -170,7 +179,7 @@ IB.Sim = (() => {
     if (st) amt *= IB.Status.vulnerability(R, t);
     if (t.shieldedBy && t.shieldedBy.alive) amt *= .15;
     if (t.dmgMult != null) amt *= t.dmgMult;
-    if (t.armor > 0) {
+    if (t.armor > 0 && !o.ignoreArmor) {
       amt *= o.direct ? .4 : .6;
       if (o.direct || ty === 'shock') { t.armor = Math.max(0, t.armor - (o.direct ? M.armorStrip + (R.mod.armorStripBonus || 0) : 1)); IB.Bus.emit('armor', t); }
     }
@@ -240,7 +249,7 @@ IB.Sim = (() => {
     const cap = R.M.energyCap + (R.mod.energyCap || 0);
     const before = R.energy; R.energy = Math.min(cap, R.energy + g);
     const over = g - (R.energy - before);
-    if (over > 0) { R.energyOver = (R.energyOver || 0) + over; }
+    if (over > 0) { R.energyOver = (R.energyOver || 0) + over; if (R.M.overflowCap) { R.ovE = (R.ovE || 0) + over; R.ovDmg = Math.min(R.M.overflowCap, Math.floor(R.ovE / 10) * .03); } }
   }
   function maybeDrop(R, t) {
     // more pickups early (they teach the game), settling to a steady rate by level 12
@@ -391,6 +400,7 @@ IB.Sim = (() => {
       if (b.y > C.H + b.r * 2) { ballOut(R, b); break; }
       paddleCollide(R, b);
       bricksCollide(R, b);
+      if (R.bumpers && R.bumpers.length) bumperCollide(R, b);
     }
     b.path.push(b.x, b.y); if (b.path.length > 120) b.path.splice(0, 2);
     b.ahT = (b.ahT || 0) + dt; if (b.ahT > .1) { b.ahT = 0; (b.anchorHist ||= []).push([b.x, b.y]); if (b.anchorHist.length > 20) b.anchorHist.shift(); }
@@ -429,6 +439,23 @@ IB.Sim = (() => {
     run(R, 'paddle', ev);
     IB.Bus.emit('paddle', ev);
   }
+  /* Pinball bumpers (Pinball Bumpers upgrade, Workshop "Pinball Table"): round posts that kick balls away. */
+  function placeBumpers(R, n) {
+    R.bumpers = []; if (n <= 0) return; const lo = Math.max(300, ...R.bricks.filter(t => t.alive && !t.enemy).map(t => t.y + t.h));
+    const y0 = Math.min(C.paddle.y - 230, lo + 70), rad = 24 * (R.bumpBig || 1);
+    for (let i = 0; i < n; i++) { const x = C.W * (i + 1) / (n + 1) + (R.rng() - .5) * 80, y = y0 + (i % 2) * 55 + R.rng() * 30; R.bumpers.push({ x, y, r: rad, lit: 0 }); }
+  }
+  function bumperCollide(R, b) {
+    for (const k of R.bumpers) {
+      const dx = b.x - k.x, dy = b.y - k.y, d2 = dx * dx + dy * dy, rr = k.r + b.r; if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2) || 1, nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny;
+      b.x = k.x + nx * (rr + .5); b.y = k.y + ny * (rr + .5);
+      if (dot < 0) { b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
+      const sp = Math.hypot(b.vx, b.vy); if (Math.abs(b.vy) < sp * .25) { b.vy = Math.sign(b.vy || -1) * sp * .25; b.vx = Math.sign(b.vx || 1) * Math.sqrt(sp * sp - b.vy * b.vy); }
+      k.lit = .3; b.next *= 1 + (R.M.bumpPow || 0); R.stats.bumps = (R.stats.bumps || 0) + 1;
+      run(R, 'bumper', { ball: b, bumper: k }); IB.Bus.emit('bump', { x: k.x, y: k.y });
+    }
+  }
   function bricksCollide(R, b) {
     const hits = query(R, b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r, _hits);
     for (let i = 0; i < hits.length; i++) {
@@ -455,6 +482,8 @@ IB.Sim = (() => {
     if (R.M.opening && !R.openingUsed) { R.openingUsed = true; ev.raw *= R.M.opening; IB.Bus.emit('opening', { x, y }); }
     if (R.overcharge > 0) { R.overcharge--; ev.raw *= 3 * (R.overMult || 1); if (!R.overcharge) R.overMult = 1; }
     if (b.energized > 0) { ev.raw *= 1.5 + .25 * (R.upg.dash || 1); b.energized--; }
+    if (R.ovDmg) ev.raw *= 1 + R.ovDmg;
+    if (R.comebackT > 0) ev.raw *= 1 + R.M.comeback;
     run(R, 'preHit', ev);
     b.next = 1; b.charge = 0;
     const res = damage(R, t, ev.raw, { type: 'impact', src: b.src === 'ball' ? 'ball' : b.src, direct: true, ball: b, x, y, proc: 1 });
@@ -464,7 +493,7 @@ IB.Sim = (() => {
 
   /* ---------------- speed system ---------------- */
   function updateSpeed(R, realDt) {
-    const T = R.time;
+    const T = R.time; if (R.comebackT > 0) R.comebackT -= realDt;
     T.t += realDt;
     const k = T.k * (1 - R.M.escDamp) * R.mod.escal;
     if (R.cheatFreeze) T.t = 0;
@@ -591,8 +620,12 @@ IB.Sim = (() => {
     const p = R.paddle, pull = R.M.pickupMagnet + (R.mod.pickupPull || 0) + (R.temp.some(e => e.id === 'magnetize') ? 3 : 0);
     for (const k of R.pickups) {
       k.y += k.vy * dt;
-      if (R.tempMod && R.tempMod.repel > 1 && IB.Pickups.byId[k.id].good) { k.x += clamp(k.x - p.x, -1, 1) * 70 * dt; k.x = clamp(k.x, 14, C.W - 14); }
-      else if (pull > 0 && IB.Pickups.byId[k.id].good && k.y > C.H * .35) k.x += clamp(p.x - k.x, -1, 1) * Math.min(Math.abs(p.x - k.x), 90 * pull * dt);
+      // magnet: a smooth sideways drift (accelerates, has a top speed, eases in near the paddle) instead of snapping
+      const good = IB.Pickups.byId[k.id].good; let tvx = 0;
+      if (R.tempMod && R.tempMod.repel > 1 && good) tvx = Math.sign(k.x - p.x || 1) * 70;
+      else if (pull > 0 && good && k.y > C.H * .25) { const dx = p.x - k.x, vmax = 45 + 40 * pull, near = Math.min(1, Math.abs(dx) / 60); tvx = Math.sign(dx) * vmax * near * Math.min(1, (k.y - C.H * .25) / (C.H * .2)); }
+      k.vx = (k.vx || 0) + clamp(tvx - (k.vx || 0), -260 * dt * Math.max(1, pull), 260 * dt * Math.max(1, pull));
+      k.x = clamp(k.x + k.vx * dt, 14, C.W - 14);
       if (k.y > C.H + 20) k.alive = false;
       else if (k.y + 12 >= p.y && k.y - 12 <= p.y + p.h && Math.abs(k.x - p.x) <= p.w / 2 + 12) { k.alive = false; IB.Pickups.collect(R, k.id); }
     }
@@ -601,17 +634,21 @@ IB.Sim = (() => {
 
   /* ---------------- life, clear, run end ---------------- */
   function loseLife(R) {
-    R.lives--; R.stats.lostLives++; R.lifeLostThisLevel = true;
+    R.lives--; R.stats.lostLives++; R.lifeLostThisLevel = true; mark(R, 'life'); if (R.M.comeback) R.comebackT = 8;
     R.hostile = []; R.paddle.stun = 0;
     IB.Bus.emit('lifeLost', { lives: R.lives });
     run(R, 'lifeLost', {});
     if (R.god) R.lives++;   // cheat menu: god mode
-    if (R.lives <= 0 && R.M.secondChance && !R.secondUsed) { R.secondUsed = true; R.lives = 1; IB.Bus.emit('secondChance', {}); }
+    if (R.lives <= 0 && R.M.secondChance && !R.secondUsed) {   // Last Stand
+      R.secondUsed = true; R.lives = 1; const k = R.M.lastStand || 1, cut = [.5, .5, .65, .8][k];
+      for (const t of R.bricks) if (t.alive && !t.indestructible) t.hp = Math.max(1e-9, t.hp * (1 - (t.role === 'core' ? cut * .4 : cut)));
+      IB.Pickups.addTemp(R, 'fury', [10, 10, 15, 20][k]); IB.Bus.emit('secondChance', {}); IB.Bus.emit('wave', {});
+    }
     if (R.lives <= 0) return endRun(R);
     serve(R);   // also resets the level speed timer
   }
   function clearLevel(R) {
-    R.state = 'clear'; R.stats.levels++;
+    R.state = 'clear'; R.stats.levels++; { const st = R.path && R.path[R.path.length - 1]; if (st) { st.clr = 1; st.band = R.time.band; } }
     const band = R.time.band;
     let bonus = 0;
     const eff = R.M.effBonus > 0 ? Math.min(2, .3 * Math.sqrt(R.M.effBonus / .06)) : 0;   // efficiency bonus: diminishing, capped at +200%
@@ -628,13 +665,13 @@ IB.Sim = (() => {
   /** Ends the run; points move into the permanent bank exactly once. */
   function endRun(R) {
     if (R.runOver) return;
-    R.runOver = true; R.state = 'over';
+    R.runOver = true; R.state = 'over'; { const st = R.path && R.path[R.path.length - 1]; if (st && !st.clr) st.end = 1; }
     let pts = R.points;
     if (R.M.convert) pts += Math.floor(R.scrap) * IB.Levels.reward(R.level) * 2;
     R.finalPoints = pts;
     IB.Bus.emit('runOver', { R });
   }
-  return { masteryLevel, newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
+  return { mark, masteryLevel, newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
     addUpgrade, removeUpgrade, rebuildHooks, recomputeMods, run, gainEnergy, dropPickup, hostile, relieve, steerBall, ballSpeed, endRun, loseLife,
     clearLevel, rebuildHash, tryDash, levelCleared, childProc };
 })();

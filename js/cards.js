@@ -157,13 +157,19 @@ IB.Cards = (() => {
   });
   I.thunderhead = ['M6 13a4 4 0 0 1 1-7.9A5 5 0 0 1 17 6a3.5 3.5 0 0 1 1 7z', bolt(12, 17, .45)];
   I.bloodpact = [drop(12, 12, 1), l(9, 13, 15, 13)];
+  I.bumpers = [c(8, 9, 4), c(16, 15, 4), c(8, 9, 1.5), c(16, 15, 1.5), l(3, 21, 21, 21)];
+  I.polarity = ['M7 4v9a5 5 0 0 0 10 0V4', l(4, 4, 10, 4), l(14, 4, 20, 4), l(7, 8, 10, 8), l(14, 8, 17, 8)];
+  I.midas = [c(12, 13, 7), 'M9 10l3-4 3 4', l(9, 14, 15, 14)];
+  I.lance = [l(12, 2, 12, 18), 'M8.5 6L12 2l3.5 4', l(7, 21, 17, 21), l(9, 18, 15, 18)];
+  I.portals = [c(6.5, 12, 4.5), c(17.5, 12, 4.5), c(6.5, 12, 1.5), c(17.5, 12, 1.5), l(11, 12, 13, 12)];
+  I.metronome = ['M7 21h10L13.5 3h-3z', l(12, 16, 17, 6), l(9, 17, 15, 17)];
   I.tidal = ['M2 16q3-3 6 0t6 0t6 0', 'M2 20q3-3 6 0t6 0t6 0', 'M5 10q4-6 10-2'];
   I.relic = [pg(12, 2, 20.7, 7, 20.7, 17, 12, 22, 3.3, 17, 3.3, 7), star(12, 12, 4.5, 5)];
   I.keystones = [pg(12, 3, 20, 9, 17, 20, 7, 20, 4, 9), l(12, 3, 12, 20)];
   /* ---- clearer one-liners (kept short; glossary terms are underlined in the game and explained on hover) ---- */
   const SHORT2 = {
     replication: 'Every few kills, an extra ball spawns.', pierce: 'Ball passes through bricks it destroys.', elastic: 'Wall bounces power up the next hit.',
-    homing: 'Ball curves gently toward bricks.', orbitals: 'Orbs circle the ball and hit bricks.', fusion: 'Extra balls attract and merge into bigger ones.',
+    homing: 'Ball curves gently toward bricks.', orbitals: 'Orbs circle the ball and hit bricks.', fusion: 'Extra balls attract and merge into big ones.',
     fragmentation: 'Big hits spray shards at nearby bricks.', phase: 'Every 5 s the ball passes through bricks.', mass: 'Ball grows heavier with each brick hit.',
     memory: 'Kills send an echo along the ball path.', tether: 'A beam between your balls hurts bricks.', splitter: 'Rebounds split off short-lived ghost balls.',
     monolith: 'One giant, hard-hitting main ball.', swarm: 'Extra small balls that grow with kills.', chain: 'Hits can arc lightning to nearby bricks.',
@@ -186,9 +192,11 @@ IB.Cards = (() => {
     plating: 'New speed bands give nets and absorbs.', overpressure: 'At high speed, hits burst outward.', anchor: 'Your last ball rewinds instead of being lost.',
     net: 'Floor nets bounce falling balls.', lastball: 'Your last ball hits much harder.', compensation: 'Each lost ball powers up the rest.',
     streak: 'Levels without losing a life stack power.', reconstruct: 'Clears give fragments that rebuild lives.', absorption: 'Plating blocks enemy shots.',
-    reflect: 'Blocked shots fire back at bricks.', bounty: 'Gilded bricks pay big points.', flawless: 'No-life-lost streaks boost points.',
+    reflect: 'Blocked shots fire back at bricks.', bounty: 'Bounty bricks pay huge points.', flawless: 'No-life-lost streaks boost points.',
     treasure: 'Overkill damage pays points.', dividend: 'Scrap boosts your damage.', ascension: 'Perfects stack power; edge hits lose it.',
     recursion: 'Chain effects can echo again.', adaptive: 'Hitting the same brick again ramps damage.', gravity: 'Balls pull shards in and boost them.',
+    bumpers: 'Pinball bumpers power up the ball.', polarity: 'Match the ball colour to the brick.', midas: 'Kills turn neighbours to gold.',
+    lance: 'Hold still, then fire a lance upward.', portals: 'Two linked wormholes power the ball.', metronome: 'Rebounds on the beat hit harder.',
   };
   /* ---- glossary: every term used in descriptions ---- */
   const GLOSS = {
@@ -296,6 +304,26 @@ IB.Cards = (() => {
     'phase': ['Phasing', 'Passing through bricks without bouncing, while still damaging them.'],
   });
   Object.assign(GLOSS, {
+    'target': ['Target', 'Anything you can damage: a brick, an enemy or a boss part.'],
+    'kill': ['Kill', 'Destroying a brick or enemy (anything that reaches 0 health).'],
+    'shot': ['Shot', 'A projectile fired by an enemy, a boss or a hostile brick. Getting hit stuns the paddle.'],
+    'debris': ['Debris', 'Chunks thrown out when a brick is destroyed (with Debris Weaponization). They fly on and damage what they hit.'],
+    'column': ['Column', 'A vertical line of bricks (the same x position, all the way up).'],
+    'lightning': ['Lightning', 'Shock damage that jumps from target to target. It counts as shock for statuses.'],
+    'plate': ['Armor plate', 'One layer of armor. Each plate cuts damage until it is stripped (see Armor).'],
+    'cluster': ['Densest cluster', 'The spot with the most living bricks packed together; area effects aim there.'],
+    'beam': ['Beam', 'A straight line of damage hitting everything along it.'],
+    'stun': ['Stun', 'A stunned paddle can’t move or hit for a moment (from hostile shots).'],
+    'weapon': ['Automated weapon', 'Anything that fires on its own: turrets, drones, artillery, mines, sentries.'],
+    'infection': ['Infection', 'Poison that spreads: an infected brick passes it to neighbours when it dies.'],
+    'lava': ['Lava', 'Burning ground left behind (Molten Core): bricks touching it keep taking fire damage.'],
+    'gravity': ['Gravity well', 'A point that pulls balls, debris and fragments toward it.'],
+    'drone': ['Drone', 'A small helper that flies around, shooting down hostile shots and striking bricks.'],
+    'time bank': ['Time Bank', 'Stores calm time while the game is slow; spend it later to wind the level timer back.'],
+    'catch': ['Catch', 'Getting the paddle under a falling ball or pickup.'],
+    'points': ['Points', 'Earned by destroying bricks; spent in the Workshop between runs. Higher speed bands and combos give more.'],
+    'workshop': ['Workshop', 'Permanent upgrades bought with points between runs. They apply to every future run.'],
+    'secondary': ['Secondary ball', 'Any extra ball besides your main ball. Losing one costs nothing.'],
     'trialchip': ['Time Trial (this level)', 'Clear this level before game speed reaches Dangerous (×1.6) to earn +150% of its points.'],
     'huntchip': ['Hunt (this level)', 'Clear this elite level without losing a life to win the promised relic and +15 scrap.'],
     'lost ball': ['Lost ball', 'A ball that falls past the paddle (and past any safety net). Losing your last ball costs a life.'],
@@ -327,7 +355,7 @@ IB.Cards = (() => {
     'fusion': ['Fusion', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
     'fuse': ['Fuse', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
   });
-  const ALIAS = { 'lost balls': 'lost ball', 'balls lost': 'lost ball', 'ball lost': 'lost ball', clears: 'clear', cleared: 'clear', clearing: 'clear', 'full charge': 'fully charged', 'full charges': 'fully charged', rewinds: 'rewind', rewound: 'rewind', lives: 'life', hazards: 'hazard', fusing: 'fusion', fused: 'fusion', fuses: 'fusion', 'difficult clears': 'difficult', 'gold bricks': 'gold brick', strongboxes: 'strongbox', 'fuse bricks': 'fuse brick', 'level timer': 'level timer', releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
+  const ALIAS = { targets: 'target', kills: 'kill', killed: 'kill', shots: 'shot', columns: 'column', plates: 'plate', stunned: 'stun', stuns: 'stun', weapons: 'weapon', 'automated weapons': 'weapon', infected: 'infection', drones: 'drone', 'gravity well': 'gravity', 'densest cluster': 'cluster', beams: 'beam', catches: 'catch', caught: 'catch', 'secondary balls': 'secondary', 'extra balls': 'secondary', 'extra ball': 'secondary', 'lost balls': 'lost ball', 'balls lost': 'lost ball', 'ball lost': 'lost ball', clears: 'clear', cleared: 'clear', clearing: 'clear', 'full charge': 'fully charged', 'full charges': 'fully charged', rewinds: 'rewind', rewound: 'rewind', lives: 'life', hazards: 'hazard', fusing: 'fusion', fused: 'fusion', fuses: 'fusion', 'difficult clears': 'difficult', 'gold bricks': 'gold brick', strongboxes: 'strongbox', 'fuse bricks': 'fuse brick', 'level timer': 'level timer', releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
     neighbor: 'neighbour', neighbors: 'neighbour', neighbours: 'neighbour', absorbed: 'absorb', absorbs: 'absorb', absorbing: 'absorb', drafts: 'draft', rings: 'ring',
     'game-seconds': 'game-second', 'game seconds': 'game-second', 'game-s': 'game-second', 'real seconds': 'real second', satellites: 'satellite', storeys: 'storey', escalates: 'escalation',
     telegraphed: 'telegraph', formations: 'formation', phased: 'phase', phasing: 'phase', fragments: 'fragment', statuses: 'status', bolts: 'bolt', projectiles: 'projectile', missiles: 'missile', enemies: 'enemy' };
@@ -343,6 +371,12 @@ IB.Cards = (() => {
   }
   /* ---- what specific pairs do together (beyond the shared +10% synergy damage) ---- */
   const SYNTEXT = {
+    'bumpers+elastic': 'Pinball Wizard: bumps count as wall bounces and stack Elasticity.', 'bumpers+kinetic': 'Bumped balls carry both bonuses into the next hit.', 'bumpers+portals': 'Bumpers send balls into wormholes for double power-ups.',
+    'polarity+timing': 'Perfect rebounds pick your colour on purpose at Polarity rank 10.', 'mark+polarity': 'Marked bricks of your colour take both bonuses.', 'chaos+polarity': 'Two random-colour systems: big swings both ways.',
+    'bounty+midas': 'King Midas: gilding spreads and gilded bricks burst into shrapnel.', 'midas+treasure': 'Overkill on gilded bricks pays 4× the points.', 'dividend+midas': 'Gilded bricks drop scrap, and scrap raises your damage.',
+    'charge+lance': 'Impaler: lances fire three abreast and ignore armor.', 'lance+pierce': 'The lance clears a column; the ball pierces through what is left.', 'lance+metronome': 'Brace, then release on the beat: two multipliers on one rebound.',
+    'homing+portals': 'Event Horizon: wormholes pull balls in; each pass powers 50% more.', 'memory+portals': 'Trajectory echoes replay through the wormholes too.',
+    'metronome+timing': 'Syncopation: perfect rebounds always count as on the beat.', 'combo+metronome': 'On-beat rebounds keep the ball hitting, so combos climb.', 'metronome+streak': 'Rhythm and survival: two stacking bonuses for steady play.',
     'combustion+frost': 'Thermal shock: heat and chill on one brick burst for big damage and strip armor.',
     'combustion+poison': 'Toxic flare: poison on a burning brick explodes.',
     'corrosion+poison': 'Rot: 3+ corrosion stacks make poison hit 50% harder.',
@@ -374,7 +408,7 @@ IB.Cards = (() => {
     memory: r => [['Echo damage', pct(.4 + r * .1)], ['Cooldown', '1.5 s']],
     steering: r => [['Reserve', f1(1.5 + r * .4) + ' s'], ['Turn', f1(2.4 + r * .3) + ' rad/s'], ['Refill per rebound', f1(.5 + r * .1) + ' s']],
     tether: r => [['Line damage', pct(.5 + r * .25) + '/s']],
-    gravity: r => [['Pull range', mn(320, 160 + r * 15) + ' px'], ['Shard bonus', '+' + pct(.25 + r * .1)]],
+    gravity: r => [['Pull range', IB.U.bwShort(mn(320, 160 + r * 15))], ['Shard bonus', '+' + pct(.25 + r * .1)]],
     splitter: r => [['Every', `${mx(3, 8 - (r >> 1))} rebounds`], ['Ghost power', pct(.5 + r * .05)], ['Ghost life', f1(2.5 + r * .2) + ' s']],
     monolith: r => [['Main ball damage', '×' + f1(1.5 + r * .3)], ['Absorbs new balls', '35% each']],
     swarm: r => [['Extra balls', mn(6, 1 + (r >> 1))], ['Ball damage', '60%'], ['Growth per kill', '+' + pct(.01 * r)]],
@@ -382,8 +416,8 @@ IB.Cards = (() => {
     collapse: r => [['First storey', pct(mn(.9, .6 + r * .2)) + ' of blow'], ['Storeys', mn(6, 1 + Math.floor(r / 3))]],
     overkill: r => [['Carried', pct(mn(.9, .4 + r * .1))], ['Split into', mn(4, r > 5 ? 1 + Math.floor((r - 5) / 3) : 1)]],
     fracture: r => [['Per crack', '+' + pct(.04 + r * .01)], ['Spread chance', pct(mn(1, .3 + r * .05))]],
-    charges: r => [['Charges per brick', 3 + Math.floor(r / 3)], ['Blast per charge', f2(.5 + r * .15) + '×'], ['Radius', mn(160, 60 + r * 5) + ' px']],
-    shockwave: r => [['Every', `${mx(2, 5 - Math.floor(r / 3))} hits`], ['Ring damage', pct((.4 + r * .1) * (r > 14 ? 1 + (r - 14) * .08 : 1))], ['Radius', mn(260, 90 + r * 12) + ' px']],
+    charges: r => [['Charges per brick', 3 + Math.floor(r / 3)], ['Blast per charge', f2(.5 + r * .15) + '×'], ['Radius', IB.U.bwShort(mn(160, 60 + r * 5))]],
+    shockwave: r => [['Every', `${mx(2, 5 - Math.floor(r / 3))} hits`], ['Ring damage', pct((.4 + r * .1) * (r > 14 ? 1 + (r - 14) * .08 : 1))], ['Radius', IB.U.bwShort(mn(260, 90 + r * 12))]],
     debris: r => [['Chunks', mn(5, 2 + Math.floor(r / 3))], ['Chunk damage', pct(.3 + r * .1)]],
     reservoir: r => [['Stored', pct(mn(.8, .2 + r * .05))], ['Released to', mn(6, 3 + mx(0, Math.floor((r - 12) / 4))) + ' bricks']],
     cleave: r => [['Behind takes', pct(.3 + r * .1)], ['Depth', r >= 5 ? 2 : 1]],
@@ -407,7 +441,7 @@ IB.Cards = (() => {
     kinetic: r => [['Max bonus', '+' + pct(.35 + r * .15)]],
     dash: r => [['Cooldown', f2(mx(.8, 2.6 - r * .15)) + ' s'], ['Energized hits', 1 + Math.floor(r / 3)], ['Power', '×' + f2(1.5 + r * .25)]],
     echo: r => [['Echo rebounds', (1 + r) + '/level']],
-    parry: r => [['Needs speed', mx(300, 700 - r * 40) + ' px/s'], ['Return bolt', (2 + r) + '×']],
+    parry: r => [['Needs speed', IB.U.bwShort(mx(300, 700 - r * 40)) + '/s'], ['Return bolt', (2 + r) + '×']],
     bulwark: r => [['Edge deflects', 'shots, +1 absorb'], ['Edge rebound', '+' + pct(.3 + r * .1)]],
     barrage: r => [['Bolts', mn(7, 2 + Math.floor(r / 3))], ['Bolt damage', pct((.25 + r * .08) * (r > 15 ? 1 + (r - 15) * .05 : 1))]],
     battery: r => [['Charge rate', pct(1 + r * .15)], ['Discharge', f1(2 + r * .8) + '×']],
@@ -417,7 +451,7 @@ IB.Cards = (() => {
     heatsink: r => [['Erupts at', '300 heat'], ['Firestorm', f1(1 + r * .4) + '×']],
     turret: r => [['Fires every', f2(mx(.3, 1.5 - r * .08)) + ' s'], ['Damage', pct(.45 + r * .15)], ['Barrels', r >= 5 ? 2 : 1]],
     drone: r => [['Intercept', f2(mx(.35, 1.2 - r * .08)) + ' s'], ['Strike', f2(.8 + r * .25) + '×']],
-    artillery: r => [['Shell every', f1(mx(2.5, 8 - r * .45)) + ' s'], ['Shell', f1(1 + r * .4) + '×'], ['Radius', 85 + r * 4 + ' px']],
+    artillery: r => [['Shell every', f1(mx(2.5, 8 - r * .45)) + ' s'], ['Shell', f1(1 + r * .4) + '×'], ['Radius', IB.U.bwShort(85 + r * 4)]],
     mines: r => [['Max mines', 6 + r], ['Blast', f1(.8 + r * .3) + '×']],
     forge: r => [['Material per missile', mx(4, 10 - (r >> 1))], ['Missile', f2(1.2 + r * .45) + '×']],
     conversion: r => [['Ally lasts', 8 + r * 2 + ' s'], ['Ally shots', pct(.4 + r * .15)]],
@@ -450,11 +484,17 @@ IB.Cards = (() => {
     permafrost: r => [['Frozen take', '+' + Math.round(mn(1, .1 + r * .04) * 100) + '%'], ['Chill on death', 40 + r * 5]],
     keen: r => [['Crit chance', '+' + Math.round(mn(.4, .05 + r * .015) * 100) + '%'], ['Crit damage', '+' + r * 8 + '%'], ['Slash', pct(.4 + r * .05)]],
     livewire: r => [['At full energy', '+' + Math.round((.3 + r * .12) * 100) + '% dmg']],
-    comet: r => [['Burn radius', 24 + r * 2 + ' px'], ['Burn', pct(.15 + r * .05) + ' × speed']],
+    comet: r => [['Burn radius', IB.U.bwShort(24 + r * 2)], ['Burn', pct(.15 + r * .05) + ' × speed']],
     thunderhead: r => [['Every', `${mx(5, 12 - (r >> 1))} kills`], ['Strikes', 3 + Math.floor(r / 2)], ['Strike damage', pct(.6 + r * .15)]],
     bloodpact: r => [['Per missing life', '+' + Math.round((.2 + r * .06) * 100) + '% direct']],
     tidal: r => [['Every', `${mx(12, 25 - r)} kills`], ['Bricks hit', 'up to 30'], ['Wave damage', pct(.4 + r * .1)]],
     adaptive: r => [['Per repeat hit', '+' + pct(.2 + r * .1)], ['Max', 5]],
+    bumpers: r => [['Bumpers', mn(4, 1 + Math.floor(r / 3))], ['After a bump', '+' + pct(.25 + r * .05) + ' next hit'], ['Zap', pct(.5 + r * .15) + ' ball dmg']],
+    polarity: r => [['Matching colour', '×' + f1(mn(3, 1.5 + r * .1))], ['Other colour', '×0.85']],
+    midas: r => [['Gild chance per kill', pct(mn(.35, .1 + r * .025))], ['Gilded bricks', '4× points, +1 scrap'], ['Gilded take', '+' + pct(.1 + r * .03) + ' damage']],
+    lance: r => [['Hold still for', f2(mx(.3, .8 - r * .04)) + ' s'], ['Lance', f1(1.2 + r * .3) + '× per brick'], ['Bricks hit', 6 + r]],
+    portals: r => [['Exit power', '×' + f2(1.3 + r * .05)], ['Shock line', pct(.4 + r * .1) + ' ball dmg']],
+    metronome: r => [['On-beat window', '±' + f2(mn(.2, .12 + r * .008)) + ' s'], ['On-beat hit', '×' + f1(1.5 + r * .1)], ['Streak bonus', '+5% per beat']],
   };
   const SHORT = {
     replication: 'Kills spawn extra balls.', pierce: 'Ball punches through bricks it destroys.', elastic: 'Wall bounces charge the next hit.', homing: 'Ball bends toward targets.',
@@ -474,11 +514,11 @@ IB.Cards = (() => {
     overdrive: 'Speed becomes damage.', emergency: 'Slow-mo saves near-misses.', delayed: 'Hits repeat a second later.', borrowed: 'Frozen speed early, faster later.', race: 'Fast clears pay out.',
     plating: 'Speed bands grant protection.', overpressure: 'High speed makes hits burst.', anchor: 'Rewind a lost ball.', net: 'Floor net catches balls.', lastball: 'Last ball hits harder.',
     compensation: 'Lost balls empower the rest.', streak: 'Flawless levels stack power.', reconstruct: 'Hard clears rebuild lives.', absorption: 'Plating absorbs shots.', reflect: 'Absorbed shots fire back.',
-    bounty: 'Gilded bricks pay big.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
+    bounty: 'Bounty bricks pay huge points.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
     recursion: 'Chain effects echo.', adaptive: 'Repeated hits ramp up.',
-    thunderhead: 'Kills summon lightning strikes.', bloodpact: 'Fewer lives = harder hits.', tidal: 'Kills build waves that sweep the wall.',
+    thunderhead: 'Kills summon lightning strikes.', bloodpact: 'Fewer lives left = more damage.', tidal: 'Kills build waves that sweep the wall.',
     rowbreak: 'Hits shake the whole row.', charm: 'More good pickups; catches fire shards.', sentry: 'Wall guns shoot bricks.', magma: 'Burning bricks drip lava below.',
-    permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy = harder hits.', comet: 'Main ball scorches what it passes.',
+    permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy bar = more damage.', comet: 'Main ball scorches what it passes.',
   };
   // Workshop node presentation: icon + stats + stacking rule
   const NI = { imp_dmg: 'hammer', imp_crit: 'crosshair', imp_critdmg: 'critdmg', imp_boss: 'crown', imp_armor: 'armorcrack', man_balls: 'balls3', man_secondary: 'alloy', pad_width: 'width', pad_agility: 'drive',
@@ -487,7 +527,7 @@ IB.Cards = (() => {
     en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
     rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
     pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', pk_cache: 'relic', pad_serve: 'perfect', ec_combo: 'combo', ks_vault: 'potion', ks_relic: 'relic', ks_twin: 'balls3', ks_carto: 'signpost', ks_heirloom: 'crown', ks_overload: 'battery2',
-    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', en_start: 'battery2', pk_potency: 'potion' };
+    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', cr_pinball: 'bumpers', en_overflow: 'excess', rs_ledger: 'cards', def_comeback: 'bloodpact', en_start: 'battery2', pk_potency: 'potion' };
   const starterFam = n => n.kind === 'unlock' && n.name.startsWith('Starter: ') ? Object.keys(IB.Upgrades.byId).find(k => n.name.slice(9) === IB.Upgrades.byId[k].name) : null;
   function nodeIcon(n) { if (n.ability) return 'a_' + n.ability; const f = starterFam(n); if (f) return f; if (n.branch === 'cross') return 'evo'; return NI[n.id] || 'sparkle'; }
   /** Stacking rule shown in the Workshop detail panel. */
@@ -509,7 +549,7 @@ IB.Cards = (() => {
     imp_dmg: ['All damage', r => '×' + IB.U.fmtL(r * Math.log(1.08))], imp_crit: ['Crit chance', r => pct(mn(r, 20) * .025) + (r > 20 ? ` · +${(r - 20) * 6}% crit dmg` : ''), 20],
     imp_critdmg: ['Crit damage', r => x2(2 + r * .15)], imp_boss: ['Boss & elite damage', r => x2(1.1 ** r)], imp_armor: ['Armor stripped per hit', r => `${1 + r} plates`],
     man_balls: ['Balls per serve', r => `${1 + mn(r, 3)}` + (r > 3 ? ` · +${(r - 3) * 8}% ball dmg` : ''), 3], man_secondary: ['Extra-ball damage', r => pct(.5 + r * .06)],
-    pad_width: ['Paddle width', r => `+${mn(r, 10) * 6}px` + (r > 10 ? ` · +${(r - 10) * 4}% rebound` : ''), 10], pad_agility: ['Key speed', r => `+${mn(r, 10) * 8}%` + (r > 10 ? ` · +${(r - 10) * 3}% perfect` : ''), 10],
+    pad_width: ['Paddle width', r => `+${IB.U.padPct(mn(r, 10) * 6)} width` + (r > 10 ? ` · +${(r - 10) * 4}% rebound` : ''), 10], pad_agility: ['Key speed', r => `+${mn(r, 10) * 8}%` + (r > 10 ? ` · +${(r - 10) * 3}% perfect` : ''), 10],
     pad_perfect: ['Perfect hit bonus', r => x2(1.5 + r * .1) + ` · zone ${12 + mn(r, 10)}%`], dem_blast: ['Explosion damage', r => x2(1.08 ** r)],
     dem_chain: ['Chain strength', r => pct(.5 + mn(r, 10) * .03) + (r > 10 ? ` · +${(r - 10) * 4}% secondary` : ''), 10], dem_volatile: ['Explosive bricks', () => '2× as common, 2× blast'],
     el_fire: ['Heat & burn', r => x2(1.07 ** r)], el_frost: ['Chill & shatter', r => x2(1.07 ** r)], el_poison: ['Poison', r => x2(1.07 ** r)], el_corrode: ['Corrosion', r => x2(1.07 ** r)], el_shock: ['Arc damage', r => x2(1.07 ** r)],
@@ -525,24 +565,26 @@ IB.Cards = (() => {
     rs_pick: ['Starter choice', () => 'Pick 1 of 3'], rs_evo: ['Evolution offers', r => pct(.25 + mn(r, 5) * .1) + (r > 5 ? ` · +${r - 5} ranks` : ''), 5],
     ex_merchant: ['Route', () => 'Merchants'], ex_treasure: ['Route', () => 'Treasure'], ex_recovery: ['Route', () => 'Recovery'], ex_vault: ['Route', () => 'Research vaults'],
     ex_start: ['Start up to level', r => `${1 + r * 5}`], ex_mut: ['Bosses', () => 'Mutate, +60% pts'], ex_risk: ['Curse points', r => `+${r * 10}%`],
-    imp_first: ['First hit each level', r => `×${3 + r}`], ec_record: ['Points past your best', r => `+${r * 20}%`], def_second: ['Last-life save', () => 'Once per run'],
+    imp_first: ['First hit each level', r => `×${3 + r}`], ec_record: ['Points past your best', r => `+${r * 20}%`], def_second: ['Last Stand: bricks lose', r => `${[50, 50, 65, 80][Math.min(3, r || 1)]}% health`, 3],
     en_start: ['Energy at level start', r => `+${mn(r, 10) * 10}` + (r > 10 ? ` · +${(r - 10) * 2}% power` : ''), 10], pk_potency: ['Pickup duration', r => `+${r * 8}%`],
     pk_cache: ['Relics at start', r => `${Math.max(1, r)}`], pad_serve: ['First rebound', () => 'always perfect'], ec_combo: ['Combo lasts', r => `+${(Math.min(r, 5) * .6).toFixed(1)}s` + (r > 5 ? ` · +${(r - 5) * 2}% pts` : ''), 5],
     ks_vault: ['Pickups last', () => 'whole level'], ks_relic: ['Relic drops', r => `×${1 + Math.max(1, r)}`], ks_twin: ['Extra main ball', () => '70% power'],
     ks_carto: ['Route options', () => '+1, events named'], ks_heirloom: ['Free upgrades at start', r => `${Math.max(1, r)} at rank 2`], ks_overload: ['Energy', () => 'cap ×2, costs −25%'],
+    cr_pinball: ['Bumpers in every level', r => `${r || 1}`, 3], en_overflow: ['Overflow damage cap', r => `+${15 * (r || 1)}%`, 5], rs_ledger: ['Stamped card', r => `every ${6 - Math.min(3, r || 1)}th draft`, 3],
+    def_comeback: ['After losing a life', r => `+${60 + 20 * (r || 1)}% for 8 s`, 5],
     ks_evolab: ['Evolutions need', () => 'rank 2'], ks_momentum: ['Damage per level reached', r => `+${Math.max(1, r)}% (max +200%)`], ks_bossbreak: ['Boss damage', r => `+${40 * r}%`], ks_insight: ['Every 5th level', () => '+1 pick'],
     pk_luck: ['Good pickups', r => `+${mn(r, 10) * 10}%` + (r > 10 ? ` · +${(r - 10) * 5}% duration` : ''), 10], pk_magnet: ['Pickup pull', r => `${r || 1}/3`],
     pk_hazard: ['Hazards', r => `−${mn(r, 10) * 4}% · −${mn(r, 10) * 5}% time` + (r > 10 ? ` · +${(r - 10) * 2} energy` : ''), 10],
   };
   function nodeShort(n) {
     if (NODE[n.id]) return NODE[n.id][0];
-    if (n.ability) { const a = IB.Abilities.byId[n.ability]; return n.kind === 'unlock' ? (a.text.split(/(?<=\.)\s/)[0]) : 'Ability strength'; }
+    if (n.ability) { const a = IB.Abilities.byId[n.ability]; return n.kind === 'unlock' ? (a.text.split(/(?<=\.)\s/)[0]) : `Makes ${a.name} stronger`; }
     if (starterFam(n)) return 'Run upgrade, owned from the start';
     return n.desc(1);
   }
   function nodeValue(n, r) {
     if (NODE[n.id]) return NODE[n.id][1](r);
-    if (n.ability && n.kind !== 'unlock') return '×' + f2(1.1 ** r);
+    if (n.ability && n.kind !== 'unlock') return r ? IB.Abilities.byId[n.ability].masteryText(r).replace(/\s*\(Rank \d+:[^)]*\)/g, '').replace(/\.$/, '') : 'not trained';
     if (starterFam(n)) return `rank ${r || 1} at start`;
     if (n.kind === 'cross' || n.branch === 'cross') return r ? 'Active' : 'Inactive';
     return r ? 'Owned' : '—';

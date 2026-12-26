@@ -43,7 +43,7 @@ kbd{font:600 13px "Barlow Semi Condensed",sans-serif;color:var(--ink);border:1px
 .speed.pulse b{animation:pulse .9s ease-in-out infinite}@keyframes pulse{50%{opacity:.55}}
 .hb{min-height:0;height:44px;padding:0 12px;border-radius:var(--r);background:var(--panel);border-color:var(--edge);display:flex;align-items:center;gap:6px}
 .hb .lab{font-size:14px}
-.stage{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;border:1px solid var(--edge2);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.stage{position:relative;width:100%;aspect-ratio:var(--ar,1.6);border-radius:14px;overflow:hidden;border:1px solid var(--edge2);box-shadow:0 18px 50px rgba(0,0,0,.45)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .lower{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;height:56px}
 .abil{display:flex;gap:6px}
@@ -186,8 +186,15 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .tt.wide{max-width:min(560px,94vw)}.ttg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 10px;border-top:1px solid var(--edge);padding-top:6px}
 .ttr{display:flex;gap:8px;align-items:center}.ttr span{display:grid;line-height:1.15}.ttr b{font-size:14px}.ttr em{font-style:normal;color:var(--accL)}.ttr small{color:var(--mute);font-size:12.5px}
 .fxc{pointer-events:auto}
-.ab.pop{animation:abpop 1.3s ease-out}
-@keyframes abpop{0%{transform:scale(1)}12%{transform:scale(1.14);box-shadow:0 0 0 3px var(--accL),0 0 22px var(--acc)}40%{transform:scale(1.02)}100%{transform:scale(1);box-shadow:0 0 0 1px var(--accD)}}
+/* "ready" pop: only opacity/transform animate (no box-shadow or layout), so it costs almost nothing to draw */
+.ab{position:relative}.ab::after{content:'';position:absolute;inset:0;border-radius:inherit;border:3px solid var(--accL);opacity:0;pointer-events:none;will-change:opacity,transform}
+.ab.pop::after{animation:abglow 1.1s ease-out}.ab.pop2::after{animation:abglow2 1.1s ease-out}.ab.pop .ki{animation:abki .5s ease-out}.ab.pop2 .ki{animation:abki2 .5s ease-out}
+@keyframes abglow{0%{opacity:0;transform:scale(1)}15%{opacity:1;transform:scale(1.05)}100%{opacity:0;transform:scale(1)}}
+@keyframes abglow2{0%{opacity:0;transform:scale(1)}15%{opacity:1;transform:scale(1.05)}100%{opacity:0;transform:scale(1)}}
+@keyframes abki{0%{transform:scale(1)}30%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes abki2{0%{transform:scale(1)}30%{transform:scale(1.25)}100%{transform:scale(1)}}
+.ab .c,.ab .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.hud,.lower{contain:layout paint}#cv{transform:translateZ(0)}
 .ab.ready{border-color:var(--acc);box-shadow:0 0 0 1px var(--accD),inset 0 0 14px color-mix(in srgb,var(--acc) 25%,transparent)}.ab.ready .ki{background:color-mix(in srgb,var(--acc) 30%,var(--panel2))}
 .ab.off .cd{background:var(--edge2)}.noab{cursor:help}
 .term{text-decoration:underline dotted color-mix(in srgb,var(--accL) 70%,transparent);text-underline-offset:3px;cursor:help}
@@ -199,6 +206,24 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .when{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:1px 6px;margin-right:6px;border:1px solid currentColor;opacity:.9;white-space:nowrap}
 .card.risky{border-color:color-mix(in srgb,var(--danger) 45%,var(--edge))}
 .xr{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--edge)}.xr:last-child{border-bottom:0}.xr .sts{margin:4px 0}
+.rmap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--edge);border-radius:14px;background:radial-gradient(120% 140% at 100% 50%,color-mix(in srgb,var(--acc) 8%,var(--panel2)) 0%,var(--panel2) 60%);margin:6px 0 4px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.rtrack{position:relative;min-width:100%}.rtrack>svg{position:absolute;inset:0}
+.ml{stroke:var(--edge2);stroke-width:4;stroke-linecap:round}.ml.alt{stroke-width:2;stroke-dasharray:3 5;opacity:.6}.ml.opt{fill:none;stroke-width:4;stroke-dasharray:8 7;animation:mdash 1.2s linear infinite}
+@keyframes mdash{to{stroke-dashoffset:-30}}
+.rn{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 30%,var(--panel));border:3px solid var(--c);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35);padding:0;min-height:0}
+.rn b{position:absolute;top:-19px;font-size:12px;color:var(--mute);font-weight:700}.rn.cur{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent),0 3px 0 rgba(0,0,0,.35)}
+.rn.end{border-style:dashed;background:color-mix(in srgb,var(--danger) 35%,var(--panel))}
+.rn.alt{width:20px;height:20px;border-width:2px;opacity:.55;box-shadow:none}.rn.alt:hover{opacity:1}
+.rn.stop{width:18px;height:18px;border-radius:4px;transform:translate(-50%,-50%) rotate(45deg);border-width:2px}.rn.stop svg{transform:rotate(-45deg)}
+.rn.opt{width:50px;height:50px;cursor:pointer;border-width:4px;animation:mpulse 1.6s ease-in-out infinite}.rn.opt:hover,.rn.opt:focus-visible{background:color-mix(in srgb,var(--c) 55%,var(--panel));transform:translate(-50%,-50%) scale(1.08)}
+@keyframes mpulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 25%,transparent),0 3px 0 rgba(0,0,0,.35)}}
+.rlab{position:absolute;transform:translateY(-50%);font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none}.rlab small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.rmk{position:absolute;transform:translateX(-50%);display:flex;gap:2px;font-size:13px;font-weight:800;white-space:nowrap;cursor:help}.rmk i{font-style:normal}
+.rleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-bottom:10px}.rleg i{font-style:normal;font-weight:800;margin-right:3px}.rleg .dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);opacity:.6;vertical-align:-1px}.rleg .dot.stop{border-radius:2px;transform:rotate(45deg)}
+.fit{display:grid;gap:4px;border-top:1px solid var(--edge);padding-top:8px;margin-top:4px}.fitps{display:flex;flex-wrap:wrap;gap:4px}
+.fitp{display:inline-flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--edge);border-radius:8px;padding:2px 7px 2px 3px;color:var(--mute)}.fitp.have{color:var(--good);border-color:color-mix(in srgb,var(--good) 50%,var(--edge))}
+.fite{display:grid;grid-template-columns:auto 1fr;gap:6px;font-size:14px;align-items:start}
+.buybar{flex-wrap:wrap;gap:6px}
 .sbox{background:var(--panel2);border:1px solid var(--edge);border-radius:12px;padding:10px;display:grid;gap:8px}
 .cardw{display:flex;flex-direction:column;gap:4px}.cardw>.card{flex:1}
 .cardbar{display:flex;gap:6px;flex-wrap:wrap;padding:0 4px}.cardbar button{min-height:30px;font-size:13px;background:transparent}
@@ -255,7 +280,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
   .links{display:none}.wsboard{overflow:visible!important}
   .nd{min-height:58px;padding:7px 8px}.nd .nm{font-size:14px}.nd .vl{font-size:12px}
   .det{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:72dvh;overflow:auto;z-index:42;border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.5);transform:translateY(105%);transition:transform .18s ease-out;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
-  .det.sheet-open{transform:none}.detx{display:inline-flex;align-self:flex-end;position:sticky;top:0;z-index:2}
+  .det.sheet-open{transform:none}.det .buybar{position:sticky;top:40px;z-index:2;background:var(--panel);padding:6px 0;box-shadow:0 8px 12px -8px rgba(0,0,0,.6)}.det .buybar .primary{min-height:46px;flex:1}.detx{display:inline-flex;align-self:flex-end;position:sticky;top:0;z-index:2}
   .full>header{padding:8px 12px}.full>header h2{font-size:20px}
   .ws{grid-template-columns:1fr}
 }
@@ -371,7 +396,11 @@ IB.U = (() => {
   const fmtS = (v, scaleLog = 0) => { if (!(v > 0)) return '0'; if (scaleLog >= 600) return fmtL(Math.log(v) + scaleLog); const x = v * Math.exp(scaleLog);
     return x < 10 ? String(Math.ceil(x * 10 - 1e-9) / 10) : fmt(Math.ceil(x - 1e-9)); };
   const logAdd = (a, b) => a === -Infinity ? b : b === -Infinity ? a : Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b)));
-  return { clamp, lerp, dist2, mulberry32, fmt, fmtL, fmtS, logAdd, pct, pick, shuffle, weightedPick, capped, overflow };
+  /* Distances for people: the arena is about 10 bricks wide, so distances are given in brick widths (1 brick ≈ 120 units). */
+  const bw = v => { const n = Math.round(v / 120 * 10) / 10; return `${n} brick width${n === 1 ? '' : 's'}`; };
+  const bwShort = v => `${Math.round(v / 120 * 10) / 10} bricks`;
+  const padPct = v => `${Math.round(v / 150 * 100)}%`;   // share of the starting paddle width
+  return { clamp, lerp, dist2, mulberry32, fmt, fmtL, fmtS, logAdd, pct, pick, shuffle, weightedPick, capped, overflow, bw, bwShort, padPct };
 })();
 
 /** Event bus for presentation (render/audio/UI). Gameplay interactions use upgrade hooks in sim.js. */
@@ -524,7 +553,7 @@ IB.Meta = (() => {
 
   // ---------- Paddle ----------
   node({ id: 'pad_width', branch: 'paddle', kind: 'cap', name: 'Paddle Width', base: 30, growth: 1.3,
-    desc: r => r <= 10 ? `Paddle +${r * 6}px wide (cap +60px).` : `+60px (capped). Extra ranks: the paddle's rebound empowers the next hit by +${(r - 10) * 4}%.`,
+    desc: r => r <= 10 ? `Paddle ${IB.U.padPct(r * 6)} wider (cap +40% at rank 10).` : `+40% wider (capped). Extra ranks: the paddle's rebound empowers the next hit by +${(r - 10) * 4}%.`,
     apply: (M, r) => { M.paddleW += Math.min(r, 10) * 6; M.reboundDmg += Math.max(0, r - 10) * .04; } });
   node({ id: 'pad_agility', branch: 'paddle', kind: 'cap', name: 'Paddle Drive', base: 25, growth: 1.25,
     desc: r => r <= 10 ? `Keyboard paddle speed +${r * 8}% (cap +80%).` : `+80% (capped). Extra ranks: perfect-hit bonus +${(r - 10) * 3}%.`,
@@ -652,7 +681,7 @@ IB.Meta = (() => {
     desc: r => r <= 10 ? `+${r * 10}% good pickups (cap +100%).` : `+100% (capped). Extra ranks: good pickups last +${(r - 10) * 5}% longer.`,
     apply: (M, r) => { M.luck += Math.min(r, 10) * .1; M.pickupDur += Math.max(0, r - 10) * .05; } });
   node({ id: 'pk_magnet', branch: 'pickups', kind: 'unlock', name: 'Pickup Magnet', max: 3, base: 180, growth: 2.4, req: { pk_luck: 1 },
-    desc: r => `Good pickups drift toward your paddle (strength ${r || 1}/3).`, apply: (M, r) => { M.pickupMagnet += r; } });
+    desc: r => `Good pickups drift sideways toward your paddle as they fall, at up to ${IB.U.bw(45 + 40 * (r || 1))} per second (magnet strength ${r || 1}/3).`, apply: (M, r) => { M.pickupMagnet += r; } });
   node({ id: 'pk_hazard', branch: 'pickups', kind: 'cap', name: 'Hazard Training', base: 60, growth: 1.35,
     desc: r => r <= 10 ? `Hazards ${r * 4}% rarer and ${r * 5}% shorter (cap 40% / 50%).` : `Capped. Extra ranks: catching a hazard gives +${(r - 10) * 2} energy.`,
     apply: (M, r) => { M.hazardRare += Math.min(r, 10) * .04; M.hazardDur += Math.min(r, 10) * .05; M.hazardEnergy += Math.max(0, r - 10) * 2; } });
@@ -669,8 +698,18 @@ IB.Meta = (() => {
     desc: r => `The first ball hit of every level deals ×${3 + r} damage.`, apply: (M, r) => { M.opening = 3 + r; } });
   node({ id: 'ec_record', branch: 'economy', kind: 'unlock', name: 'Record Breaker', max: 5, base: 80, growth: 1.9,
     desc: r => `+${(r || 1) * 20}% points on levels deeper than your best.`, apply: (M, r) => { M.record += r * .2; } });
-  node({ id: 'def_second', branch: 'defense', kind: 'unlock', name: 'Second Chance', max: 1, base: 700, growth: 2, req: { def_lives: 1 },
-    desc: () => 'Once per run, losing your last life leaves you on 1 life instead.', apply: (M, r) => { M.secondChance = r > 0; } });
+  node({ id: 'def_second', branch: 'defense', kind: 'unlock', name: 'Last Stand', max: 3, base: 700, growth: 2.4, req: { def_lives: 1 },
+    desc: r => `Not a spare life: once per run, when your last life would be lost, you fight on with 1 life and the level breaks open: every brick loses ${[50, 50, 65, 80][Math.min(3, r || 1)]}% of its health, a shockwave hits the whole arena and every hit is critical for ${[10, 10, 15, 20][Math.min(3, r || 1)]} real seconds.`,
+    apply: (M, r) => { M.secondChance = r > 0; M.lastStand = r; } });
+  // ---------- original Workshop mechanics (not just "start with an upgrade") ----------
+  node({ id: 'cr_pinball', branch: 'exploration', kind: 'cap', name: 'Pinball Table', max: 3, base: 1200, growth: 3, minBest: 8,
+    desc: r => `Every level has ${r || 1} pinball bumper${(r || 1) > 1 ? 's' : ''} above your paddle, even without the run upgrade. A bump powers the ball's next hit by +15%. (The Pinball Bumpers run upgrade adds more and makes them zap bricks.)`, apply: (M, r) => { M.bumpers = r; M.bumpPow = r ? .15 : 0; } });
+  node({ id: 'en_overflow', branch: 'energy', kind: 'cap', name: 'Overflow Capacitor', max: 5, base: 900, growth: 2.2, req: { en_gain: 2 },
+    desc: r => `Energy you gain while the bar is already full is not wasted: every 10 overflow energy gives +3% damage until the level ends (up to +${15 * (r || 1)}%).`, apply: (M, r) => { M.overflowCap = .15 * r; } });
+  node({ id: 'rs_ledger', branch: 'research', kind: 'cap', name: 'Draft Ledger', max: 3, base: 1500, growth: 2.5, minBest: 10,
+    desc: r => `Every ${6 - (r || 1)}th draft, one card is stamped ✦ and gives +1 extra rank when you take it.`, apply: (M, r) => { M.ledger = r ? 6 - r : 0; } });
+  node({ id: 'def_comeback', branch: 'defense', kind: 'cap', name: 'Comeback Engine', max: 5, base: 500, growth: 1.9, req: { def_lives: 1 },
+    desc: r => `After you lose a life, every hit deals +${60 + 20 * (r || 1)}% damage for 8 real seconds.`, apply: (M, r) => { M.comeback = r ? .6 + .2 * r : 0; } });
   node({ id: 'en_start', branch: 'energy', kind: 'cap', name: 'Charged Start', base: 45, growth: 1.3, req: { en_gain: 1 },
     desc: r => r <= 10 ? `Start every level with +${r * 10} energy (cap +100).` : `+100 (capped). Extra ranks: +${(r - 10) * 2}% ability power.`,
     apply: (M, r) => { M.levelEnergy += Math.min(r, 10) * 10; M.abilityPower *= 1 + Math.max(0, r - 10) * .02; } });
@@ -711,7 +750,7 @@ IB.Meta = (() => {
       node({ id: 'ab_' + a.id, branch: 'abilities', kind: 'unlock', name: a.name, max: 1, base: a.cost, growth: 2, req: a.metaReq || null,
         desc: () => a.text, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
       node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.25, req: { ['ab_' + a.id]: 1 },
-        desc: r => a.masteryText(r), apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
+        desc: r => `Trains your ${a.name} ability (energy cost and cooldown stay the same). ${a.name}: ${a.text} With mastery rank ${r || 1}: ${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
     }
   }
 
@@ -727,7 +766,7 @@ IB.Meta = (() => {
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: .25,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
-      cross: {}, abilities: [], mastery: {}, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
+      cross: {}, abilities: [], mastery: {}, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
   /** Aggregate owned ranks into the stats a run uses. */
   function compute(ranks) {
@@ -813,7 +852,7 @@ IB.Sim = (() => {
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['bumper', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
@@ -853,9 +892,16 @@ IB.Sim = (() => {
   /* ---------------- levels ---------------- */
   /** Family mastery: ranks owned at the end of runs build XP; each level = +3% of that upgrade's damage (max 10). */
   const masteryLevel = xp => Math.min(10, Math.floor(Math.sqrt((xp || 0) / 6)));
+  /* Run map: one step per level, with the route options you passed up and what happened there. */
+  function mark(R, t, id) {
+    if (R.phase === 'route' || R.phase === 'stop') { (R.pendingMarks ||= []).push(id == null ? [t] : [t, id]); return; }   // happens on the way to the next level
+    const st = R.path && R.path[R.path.length - 1]; if (!st) { (R.pendingMarks ||= []).push(id == null ? [t] : [t, id]); return; } st.m.push(id == null ? [t] : [t, id]); if (st.m.length > 14) st.m.splice(1, 1); }
   function startLevel(R, n, kind) {
     R.level = n; R.state = 'serve';
     const info = IB.Levels.build(R, n, kind || R.nextLevel.kind || 'battle');
+    if (!R.path) R.path = []; const lastSt = R.path[R.path.length - 1];
+    if (!lastSt || lastSt.lvl !== n) R.path.push({ lvl: n, k: info.kind || kind || 'battle', via: R.pendingVia || null, alts: R.pendingAlts || [], pick: R.pendingPick || null, m: R.pendingMarks || [] });
+    R.pendingVia = R.pendingAlts = R.pendingPick = R.pendingMarks = null;
     R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
     if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0;
@@ -868,7 +914,9 @@ IB.Sim = (() => {
     if (R.bonusNet) { R.net.charges += R.bonusNet; R.bonusNet = 0; }
     if (R.M.pickupVault) R.temp = R.temp.filter(e => e.t < 1e5);   // "this level" pickups end with the level
     R.openingUsed = false; R.firstRebound = false; R.relicDropped = false; if (R.noLevelEnergy) R.noLevelEnergy = false; else if (R.M.levelEnergy) R.energy = Math.min(R.M.energyCap + (R.mod.energyCap || 0), R.energy + R.M.levelEnergy);
+    R.bumpTarget = R.M.bumpers || 0; R.portals = null; R.beat = 0; R.braced = false; R.ovE = 0; R.ovDmg = 0; R.chT = 0;
     run(R, 'levelStart', info);
+    placeBumpers(R, R.bumpTarget);
     for (const a of R.abilities) a.cd = Math.min(a.cd, 2);
     serve(R);
     IB.Bus.emit('levelStart', { R, info });
@@ -939,7 +987,7 @@ IB.Sim = (() => {
     if (st) amt *= IB.Status.vulnerability(R, t);
     if (t.shieldedBy && t.shieldedBy.alive) amt *= .15;
     if (t.dmgMult != null) amt *= t.dmgMult;
-    if (t.armor > 0) {
+    if (t.armor > 0 && !o.ignoreArmor) {
       amt *= o.direct ? .4 : .6;
       if (o.direct || ty === 'shock') { t.armor = Math.max(0, t.armor - (o.direct ? M.armorStrip + (R.mod.armorStripBonus || 0) : 1)); IB.Bus.emit('armor', t); }
     }
@@ -1009,7 +1057,7 @@ IB.Sim = (() => {
     const cap = R.M.energyCap + (R.mod.energyCap || 0);
     const before = R.energy; R.energy = Math.min(cap, R.energy + g);
     const over = g - (R.energy - before);
-    if (over > 0) { R.energyOver = (R.energyOver || 0) + over; }
+    if (over > 0) { R.energyOver = (R.energyOver || 0) + over; if (R.M.overflowCap) { R.ovE = (R.ovE || 0) + over; R.ovDmg = Math.min(R.M.overflowCap, Math.floor(R.ovE / 10) * .03); } }
   }
   function maybeDrop(R, t) {
     // more pickups early (they teach the game), settling to a steady rate by level 12
@@ -1160,6 +1208,7 @@ IB.Sim = (() => {
       if (b.y > C.H + b.r * 2) { ballOut(R, b); break; }
       paddleCollide(R, b);
       bricksCollide(R, b);
+      if (R.bumpers && R.bumpers.length) bumperCollide(R, b);
     }
     b.path.push(b.x, b.y); if (b.path.length > 120) b.path.splice(0, 2);
     b.ahT = (b.ahT || 0) + dt; if (b.ahT > .1) { b.ahT = 0; (b.anchorHist ||= []).push([b.x, b.y]); if (b.anchorHist.length > 20) b.anchorHist.shift(); }
@@ -1198,6 +1247,23 @@ IB.Sim = (() => {
     run(R, 'paddle', ev);
     IB.Bus.emit('paddle', ev);
   }
+  /* Pinball bumpers (Pinball Bumpers upgrade, Workshop "Pinball Table"): round posts that kick balls away. */
+  function placeBumpers(R, n) {
+    R.bumpers = []; if (n <= 0) return; const lo = Math.max(300, ...R.bricks.filter(t => t.alive && !t.enemy).map(t => t.y + t.h));
+    const y0 = Math.min(C.paddle.y - 230, lo + 70), rad = 24 * (R.bumpBig || 1);
+    for (let i = 0; i < n; i++) { const x = C.W * (i + 1) / (n + 1) + (R.rng() - .5) * 80, y = y0 + (i % 2) * 55 + R.rng() * 30; R.bumpers.push({ x, y, r: rad, lit: 0 }); }
+  }
+  function bumperCollide(R, b) {
+    for (const k of R.bumpers) {
+      const dx = b.x - k.x, dy = b.y - k.y, d2 = dx * dx + dy * dy, rr = k.r + b.r; if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2) || 1, nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny;
+      b.x = k.x + nx * (rr + .5); b.y = k.y + ny * (rr + .5);
+      if (dot < 0) { b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny; }
+      const sp = Math.hypot(b.vx, b.vy); if (Math.abs(b.vy) < sp * .25) { b.vy = Math.sign(b.vy || -1) * sp * .25; b.vx = Math.sign(b.vx || 1) * Math.sqrt(sp * sp - b.vy * b.vy); }
+      k.lit = .3; b.next *= 1 + (R.M.bumpPow || 0); R.stats.bumps = (R.stats.bumps || 0) + 1;
+      run(R, 'bumper', { ball: b, bumper: k }); IB.Bus.emit('bump', { x: k.x, y: k.y });
+    }
+  }
   function bricksCollide(R, b) {
     const hits = query(R, b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r, _hits);
     for (let i = 0; i < hits.length; i++) {
@@ -1224,6 +1290,8 @@ IB.Sim = (() => {
     if (R.M.opening && !R.openingUsed) { R.openingUsed = true; ev.raw *= R.M.opening; IB.Bus.emit('opening', { x, y }); }
     if (R.overcharge > 0) { R.overcharge--; ev.raw *= 3 * (R.overMult || 1); if (!R.overcharge) R.overMult = 1; }
     if (b.energized > 0) { ev.raw *= 1.5 + .25 * (R.upg.dash || 1); b.energized--; }
+    if (R.ovDmg) ev.raw *= 1 + R.ovDmg;
+    if (R.comebackT > 0) ev.raw *= 1 + R.M.comeback;
     run(R, 'preHit', ev);
     b.next = 1; b.charge = 0;
     const res = damage(R, t, ev.raw, { type: 'impact', src: b.src === 'ball' ? 'ball' : b.src, direct: true, ball: b, x, y, proc: 1 });
@@ -1233,7 +1301,7 @@ IB.Sim = (() => {
 
   /* ---------------- speed system ---------------- */
   function updateSpeed(R, realDt) {
-    const T = R.time;
+    const T = R.time; if (R.comebackT > 0) R.comebackT -= realDt;
     T.t += realDt;
     const k = T.k * (1 - R.M.escDamp) * R.mod.escal;
     if (R.cheatFreeze) T.t = 0;
@@ -1360,8 +1428,12 @@ IB.Sim = (() => {
     const p = R.paddle, pull = R.M.pickupMagnet + (R.mod.pickupPull || 0) + (R.temp.some(e => e.id === 'magnetize') ? 3 : 0);
     for (const k of R.pickups) {
       k.y += k.vy * dt;
-      if (R.tempMod && R.tempMod.repel > 1 && IB.Pickups.byId[k.id].good) { k.x += clamp(k.x - p.x, -1, 1) * 70 * dt; k.x = clamp(k.x, 14, C.W - 14); }
-      else if (pull > 0 && IB.Pickups.byId[k.id].good && k.y > C.H * .35) k.x += clamp(p.x - k.x, -1, 1) * Math.min(Math.abs(p.x - k.x), 90 * pull * dt);
+      // magnet: a smooth sideways drift (accelerates, has a top speed, eases in near the paddle) instead of snapping
+      const good = IB.Pickups.byId[k.id].good; let tvx = 0;
+      if (R.tempMod && R.tempMod.repel > 1 && good) tvx = Math.sign(k.x - p.x || 1) * 70;
+      else if (pull > 0 && good && k.y > C.H * .25) { const dx = p.x - k.x, vmax = 45 + 40 * pull, near = Math.min(1, Math.abs(dx) / 60); tvx = Math.sign(dx) * vmax * near * Math.min(1, (k.y - C.H * .25) / (C.H * .2)); }
+      k.vx = (k.vx || 0) + clamp(tvx - (k.vx || 0), -260 * dt * Math.max(1, pull), 260 * dt * Math.max(1, pull));
+      k.x = clamp(k.x + k.vx * dt, 14, C.W - 14);
       if (k.y > C.H + 20) k.alive = false;
       else if (k.y + 12 >= p.y && k.y - 12 <= p.y + p.h && Math.abs(k.x - p.x) <= p.w / 2 + 12) { k.alive = false; IB.Pickups.collect(R, k.id); }
     }
@@ -1370,17 +1442,21 @@ IB.Sim = (() => {
 
   /* ---------------- life, clear, run end ---------------- */
   function loseLife(R) {
-    R.lives--; R.stats.lostLives++; R.lifeLostThisLevel = true;
+    R.lives--; R.stats.lostLives++; R.lifeLostThisLevel = true; mark(R, 'life'); if (R.M.comeback) R.comebackT = 8;
     R.hostile = []; R.paddle.stun = 0;
     IB.Bus.emit('lifeLost', { lives: R.lives });
     run(R, 'lifeLost', {});
     if (R.god) R.lives++;   // cheat menu: god mode
-    if (R.lives <= 0 && R.M.secondChance && !R.secondUsed) { R.secondUsed = true; R.lives = 1; IB.Bus.emit('secondChance', {}); }
+    if (R.lives <= 0 && R.M.secondChance && !R.secondUsed) {   // Last Stand
+      R.secondUsed = true; R.lives = 1; const k = R.M.lastStand || 1, cut = [.5, .5, .65, .8][k];
+      for (const t of R.bricks) if (t.alive && !t.indestructible) t.hp = Math.max(1e-9, t.hp * (1 - (t.role === 'core' ? cut * .4 : cut)));
+      IB.Pickups.addTemp(R, 'fury', [10, 10, 15, 20][k]); IB.Bus.emit('secondChance', {}); IB.Bus.emit('wave', {});
+    }
     if (R.lives <= 0) return endRun(R);
     serve(R);   // also resets the level speed timer
   }
   function clearLevel(R) {
-    R.state = 'clear'; R.stats.levels++;
+    R.state = 'clear'; R.stats.levels++; { const st = R.path && R.path[R.path.length - 1]; if (st) { st.clr = 1; st.band = R.time.band; } }
     const band = R.time.band;
     let bonus = 0;
     const eff = R.M.effBonus > 0 ? Math.min(2, .3 * Math.sqrt(R.M.effBonus / .06)) : 0;   // efficiency bonus: diminishing, capped at +200%
@@ -1397,13 +1473,13 @@ IB.Sim = (() => {
   /** Ends the run; points move into the permanent bank exactly once. */
   function endRun(R) {
     if (R.runOver) return;
-    R.runOver = true; R.state = 'over';
+    R.runOver = true; R.state = 'over'; { const st = R.path && R.path[R.path.length - 1]; if (st && !st.clr) st.end = 1; }
     let pts = R.points;
     if (R.M.convert) pts += Math.floor(R.scrap) * IB.Levels.reward(R.level) * 2;
     R.finalPoints = pts;
     IB.Bus.emit('runOver', { R });
   }
-  return { masteryLevel, newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
+  return { mark, masteryLevel, newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
     addUpgrade, removeUpgrade, rebuildHooks, recomputeMods, run, gainEnergy, dropPickup, hostile, relieve, steerBall, ballSpeed, endRun, loseLife,
     clearLevel, rebuildHash, tryDash, levelCleared, childProc };
 })();
@@ -1574,7 +1650,7 @@ IB.Upgrades = (() => {
   const fuseRange = r => Math.min(360, 190 + r * 20), fusePull = r => 3.2 + r * .3;
   fam({ id: 'fusion', name: 'Ball Fusion', cat: 'ball', tags: ['multiball'], syn: ['replication', 'orbitals', 'monolith'],
     text: 'Secondary balls attract each other and merge into larger, stronger balls.',
-    desc: r => `Secondary balls within ${fuseRange(r)}px curve toward each other and fuse on contact: the survivor gains ${pct(1.15 + r * .05)} of the other's power and grows.`,
+    desc: r => `Secondary balls within ${IB.U.bw(fuseRange(r))} curve toward each other and fuse on contact: the survivor gains ${pct(1.15 + r * .05)} of the other's power and grows.`,
     milestones: { 5: 'Secondary balls are also drawn into the main ball and fuse into it, adding half their power.' },
     needs: R => multiSource(R),
     hooks: { tick(R, r, dt) {
@@ -1656,7 +1732,7 @@ IB.Upgrades = (() => {
   }
   fam({ id: 'chain', name: 'Chain Conduction', cat: 'destruction', tags: ['status', 'shock'], syn: ['tether', 'frost', 'fragmentation'],
     text: 'Hits arc electricity through nearby targets on a limited chain budget.',
-    desc: r => `${pct(Math.min(1, .25 + r * .06))} of direct hits arc through ${Math.min(6, 1 + (r >> 1))} targets within ${Math.min(240, 140 + r * 8)}px for ${pct(.4 + r * .06)} of the hit. Frozen targets take double.`,
+    desc: r => `${pct(Math.min(1, .25 + r * .06))} of direct hits arc through ${Math.min(6, 1 + (r >> 1))} targets within ${IB.U.bw(Math.min(240, 140 + r * 8))} for ${pct(.4 + r * .06)} of the hit. Frozen targets take double.`,
     milestones: { 5: 'Arcs also leap from every other ball to its nearest brick.', 10: 'Past the 6-jump cap, extra ranks add arc damage.' },
     hooks: { hit(R, r, ev) {
       if (R.rng() > Math.min(1, .25 + r * .06) * ev.proc) return;
@@ -1705,12 +1781,12 @@ IB.Upgrades = (() => {
   }
   fam({ id: 'charges', name: 'Detonation Charges', cat: 'destruction', tags: ['blast'], syn: ['shockwave', 'phase', 'detonator'],
     text: 'Hits plant explosive charges; full charges or kills detonate them.',
-    desc: r => `Direct hits plant a charge (max ${3 + Math.floor(r / 3)} per brick). A fully charged brick, or one destroyed while carrying charges, explodes: ${(.5 + r * .15).toFixed(2)}× per charge in ${Math.min(160, 60 + r * 5)}px. The Detonator ability fires them all.`,
+    desc: r => `Direct hits plant a charge (max ${3 + Math.floor(r / 3)} per brick). A fully charged brick, or one destroyed while carrying charges, explodes: ${(.5 + r * .15).toFixed(2)}× per charge within ${IB.U.bw(Math.min(160, 60 + r * 5))}. The Detonator ability fires them all.`,
     hooks: { hit(R, r, ev) { const t = ev.t; if (!t.alive) return; St.apply(R, t, 'charge', 1, { max: 3 + Math.floor(r / 3) }); if (t.st.charges >= 3 + Math.floor(r / 3)) detonate(R, t); },
       kill(R, r, ev) { if (ev.t.st && ev.t.st.charges) detonate(R, ev.t, ev.deep ? .5 : 1); } } });
   fam({ id: 'shockwave', name: 'Shockwave', cat: 'destruction', tags: ['blast'], syn: ['elastic', 'fracture', 'charges'],
     text: 'Every few heavy impacts send out a ring of force.',
-    desc: r => `Every ${Math.max(2, 5 - Math.floor(r / 3))} direct hits release a ${Math.min(260, 90 + r * 12)}px shockwave dealing ${pct(.4 + r * .1)} of the hit${r > 14 ? '; extra ranks +8% damage each' : ''}.`,
+    desc: r => `Every ${Math.max(2, 5 - Math.floor(r / 3))} direct hits release a shockwave (radius ${IB.U.bw(Math.min(260, 90 + r * 12))}) dealing ${pct(.4 + r * .1)} of the hit${r > 14 ? '; extra ranks +8% damage each' : ''}.`,
     hooks: { hit(R, r, ev) { R.counters.shock = (R.counters.shock || 0) + 1; if (R.counters.shock < Math.max(2, 5 - Math.floor(r / 3))) return; R.counters.shock = 0;
       const k = (.4 + r * .1) * (r > 14 ? 1 + (r - 14) * .08 : 1);
       S.later(R, 0, () => S.areaDamage(R, ev.x, ev.y, Math.min(260, 90 + r * 12), ev.raw * k, { type: 'shock', src: 'shockwave', depth: 1, proc: S.childProc(R, ev), exclude: ev.t, max: 30 })); } } });
@@ -1739,7 +1815,7 @@ IB.Upgrades = (() => {
         S.damage(R, n, ev.raw * (.3 + r * .1) * (d ? .6 : 1), { type: 'impact', src: 'cleave', depth: 1, proc: .5 }); prev = n; } } } });
   fam({ id: 'resonance', name: 'Destruction Resonance', cat: 'destruction', tags: ['structure'], syn: ['fracture', 'reservoir', 'chain'],
     text: 'Each destruction makes already-damaged bricks nearby resonate.',
-    desc: r => `On every destruction, up to ${Math.min(16, 6 + (r >> 1))} damaged bricks within ${Math.min(320, 160 + r * 10)}px share a pulse of ${pct(Math.min(1.5, .5 + r * .1))} of the destroying blow (divided by √targets). Resonance kills don't resonate again.`,
+    desc: r => `On every destruction, up to ${Math.min(16, 6 + (r >> 1))} damaged bricks within ${IB.U.bw(Math.min(320, 160 + r * 10))} share a pulse of ${pct(Math.min(1.5, .5 + r * .1))} of the destroying blow (divided by √targets). Resonance kills don't resonate again.`,
     hooks: { kill(R, r, ev) { if (ev.deep || ev.src === 'resonance') return;
       const ts = S.near(R, ev.x, ev.y, Math.min(320, 160 + r * 10), ev.t).filter(n => n.hp < n.maxHp).slice(0, Math.min(16, 6 + (r >> 1))); if (!ts.length) return;
       const k = Math.min(1.5, .5 + r * .1) * Math.max(ev.raw, .5) / Math.sqrt(ts.length);   // the pulse is shared out, so resonance alone can never run away
@@ -1753,7 +1829,7 @@ IB.Upgrades = (() => {
   /* ============ STATUS EFFECTS ============ */
   fam({ id: 'combustion', name: 'Combustion', cat: 'status', element: 'heat', tags: ['status', 'fire'], syn: ['overdrive', 'catalyst', 'chain'],
     text: 'Hits build heat; at the ignition threshold bricks burn, then flare-explode and spread heat.',
-    desc: r => `Direct hits add ${22 + r * 6} heat (ignites at 100). Burning deals ${pct(.5 + r * .15)} ball damage per game-second for 3s, then flares for ${(.8 + r * .25).toFixed(2)}× in ${60 + r * 4}px.`,
+    desc: r => `Direct hits add ${22 + r * 6} heat (ignites at 100). Burning deals ${pct(.5 + r * .15)} ball damage per game-second for 3s, then flares for ${(.8 + r * .25).toFixed(2)}× within ${IB.U.bw(60 + r * 4)}.`,
     hooks: { hit(R, r, ev) { St.apply(R, ev.t, 'heat', (22 + r * 6) * ev.proc * (R.evo.inferno ? Math.min(R.time.mult, 6) : 1), { src: 'combustion' }); } } });
   fam({ id: 'frost', name: 'Frost', cat: 'status', element: 'chill', tags: ['status', 'frost'], syn: ['fragmentation', 'chain', 'catalyst'],
     text: 'Chill freezes targets; frozen targets are brittle and shatter on impact. Frozen enemies move at half speed.',
@@ -1797,7 +1873,7 @@ IB.Upgrades = (() => {
       paddle(R, r, ev) { const p = R.paddle; if (p.charge > .1) { ev.ball.charge = p.charge * (.6 + r * .3) * (R.evo.railgun && ev.ball.held ? 2 : 1); IB.Bus.emit('chargeRelease', { x: ev.ball.x, y: ev.ball.y, c: p.charge }); } p.charge = 0; } } });
   fam({ id: 'timing', name: 'Perfect Timing', cat: 'paddle', tags: ['paddle', 'precision', 'energy'], syn: ['ascension', 'turret'],
     text: 'Perfect (centre) rebounds load the ball with an explosive strike and energy.',
-    desc: r => `Perfect rebounds give ${4 + r} energy and make the next hit explode for ${(.6 + r * .2).toFixed(1)}× in 70px.`,
+    desc: r => `Perfect rebounds give ${4 + r} energy and make the next hit explode for ${(.6 + r * .2).toFixed(1)}× within 0.6 brick widths.`,
     hooks: { paddle(R, r, ev) { if (!ev.perfect) return; S.gainEnergy(R, 4 + r); ev.ball.perfectStrike = .6 + r * .2; },
       hit(R, r, ev) { const b = ev.ball; if (!b || !b.perfectStrike) return; const k = b.perfectStrike; b.perfectStrike = 0;
         S.later(R, 0, () => S.areaDamage(R, ev.x, ev.y, 70, ev.raw * k, { type: 'explosion', src: 'timing', depth: 1, proc: .4, max: 10 })); } } });
@@ -1840,14 +1916,14 @@ IB.Upgrades = (() => {
           const off = clamp((b.x - gx) / (p.w / 2), -1, 1), sp = Math.hypot(b.vx, b.vy), a = off * Math.PI / 3; b.vx = sp * Math.sin(a); b.vy = -sp * Math.cos(a); b.y = gy - b.r; R.echoCharges--; IB.Bus.emit('echo', { x: b.x, y: gy }); if (R.echoCharges <= 0) break; } } } } });
   fam({ id: 'parry', name: 'Parry', cat: 'paddle', tags: ['paddle', 'defense', 'precision'], syn: ['dash', 'reflect'],
     text: 'Meet hostile shots with a fast-moving or dashing paddle to bat them back.',
-    desc: r => `Shots that hit the paddle while it moves faster than ${Math.max(300, 700 - r * 40)}px/s (or dashes) return as homing bolts of ${(2 + r).toFixed(0)}× ball damage.`,
+    desc: r => `Shots that hit the paddle while it moves faster than ${IB.U.bw(Math.max(300, 700 - r * 40))} per second (or dashes) return as homing bolts of ${(2 + r).toFixed(0)}× ball damage.`,
     hooks: { absorb(R, r, ev) { const p = R.paddle; if (!(Math.abs(p.vx) > Math.max(300, 700 - r * 40) || p.dashT > 0)) return; ev.parried = true;
       S.shoot(R, { x: ev.h.x, y: p.y - 10, vx: 0, vy: -700, raw: 2 + r, type: 'impact', src: 'parry', r: 7, life: 2.5, home: 6, depth: 1, proc: .5, kind: 'bolt' }); } } });
 
   /* ============ RESOURCES ============ */
   fam({ id: 'battery', name: 'Kinetic Battery', cat: 'resource', tags: ['energy', 'blast'], syn: ['overdrive', 'elastic'],
     text: 'Ball travel fills a kinetic battery; when full, the next hit discharges it as a blast.',
-    desc: r => `Battery fills ${pct(1 + r * .15)} faster per rank; discharge deals ${(2 + r * .8).toFixed(1)}× in 90px. Faster balls charge faster.`,
+    desc: r => `Battery fills ${pct(1 + r * .15)} faster per rank; discharge deals ${(2 + r * .8).toFixed(1)}× within 0.8 brick widths. Faster balls charge faster.`,
     hooks: { tick(R, r, dt) { if (R.kinetic >= 100) return; let d = 0; for (const b of R.balls) if (!b.stuck && !b.held) d += Math.hypot(b.vx, b.vy) * dt; R.kinetic = Math.min(100, R.kinetic + d * .012 * (1 + r * .15)); },
       hit(R, r, ev) { if (R.kinetic < 100) return; R.kinetic = 0; S.later(R, 0, () => S.areaDamage(R, ev.x, ev.y, 90, (2 + r * .8) * (ev.ball ? ev.ball.power : 1), { type: 'kinetic', src: 'battery', depth: 1, proc: .4, max: 16 })); IB.Bus.emit('discharge', ev); } } });
   fam({ id: 'engine', name: 'Destruction Engine', cat: 'resource', tags: ['energy'], syn: ['excess', 'abilities'],
@@ -1861,7 +1937,7 @@ IB.Upgrades = (() => {
       S.shoot(R, { x: p.x, y: p.y - 12, vx: (R.rng() - .5) * 300, vy: -650, raw: 1 + r * .4, type: 'impact', src: 'excess', r: 5, life: 2.5, home: 7, depth: 1, proc: .4, kind: 'bolt' }); } } } });
   fam({ id: 'combo', name: 'Combo Investment', cat: 'resource', tags: ['blast', 'economy'], syn: ['replication', 'chain'],
     text: 'Combo streaks pay out in bursts of force and scrap.',
-    desc: r => `Every ${Math.max(4, 12 - r)} combo releases a burst (${(.5 + r * .15).toFixed(2)}× × √combo, 120px) and +0.5 scrap. Combo's point bonus doubles (to +2% per step, up to +100%).`,
+    desc: r => `Every ${Math.max(4, 12 - r)} combo releases a burst (${(.5 + r * .15).toFixed(2)}× × √combo, radius 1 brick width) and +0.5 scrap. Combo's point bonus doubles (to +2% per step, up to +100%).`,
     hooks: { kill(R, r, ev) { if (ev.deep || R.combo % Math.max(4, 12 - r)) return; R.scrap += .5; const k = (.5 + r * .15) * Math.sqrt(R.combo);
       S.later(R, 0, () => S.areaDamage(R, ev.x, ev.y, 120, k, { type: 'shock', src: 'combo', depth: ev.depth + 1, proc: .3, max: 14 })); IB.Bus.emit('comboBurst', ev); } } });
 
@@ -1878,7 +1954,7 @@ IB.Upgrades = (() => {
       paddle(R, r, ev) { if (ev.perfect && R.M.cross.perfTurret) turretFire(R, r, 3); } } });
   fam({ id: 'drone', name: 'Interceptor Drone', cat: 'automation', tags: ['summon', 'defense'], syn: ['net', 'turret'],
     text: 'A drone shoots down hostile projectiles and strikes bricks between interceptions.',
-    desc: r => `Intercepts a projectile every ${Math.max(.35, 1.2 - r * .08).toFixed(2)}s within 300px; otherwise strikes a brick for ${(.8 + r * .25).toFixed(2)}× every 2.5s.${r >= 3 ? ' Rebuilds a safety-net charge every 30 real seconds.' : ''}`,
+    desc: r => `Intercepts a projectile every ${Math.max(.35, 1.2 - r * .08).toFixed(2)}s withwithin 2.5 brick widths; otherwise strikes a brick for ${(.8 + r * .25).toFixed(2)}× every 2.5s.${r >= 3 ? ' Rebuilds a safety-net charge every 30 real seconds.' : ''}`,
     milestones: { 3: 'Rebuilds a safety-net charge every 30 real seconds.' },
     hooks: { tick(R, r, dt) { const d = R.droneS ||= { cd: 0, atk: 0, net: 0 }; const odt = dt * (R.ocf || 1); d.cd -= odt; d.atk += odt; d.net += R.rdt || 0;
       const p = R.paddle, dx = p.x + Math.cos(R.realT * 2) * 80, dy = p.y - 90; R.droneXY = [dx, dy];
@@ -1887,7 +1963,7 @@ IB.Upgrades = (() => {
       if (r >= 3 && d.net > 30 && R.net.max > 0) { d.net = 0; R.net.charges = Math.min(R.net.max, R.net.charges + 1); } } } });
   fam({ id: 'artillery', name: 'Artillery Network', cat: 'automation', tags: ['summon', 'blast'], syn: ['turret', 'charges'],
     text: 'Periodic shells target the densest cluster after a short telegraph.',
-    desc: r => `Every ${Math.max(2.5, 8 - r * .45).toFixed(1)}s a shell lands on the densest cluster: ${(1 + r * .4).toFixed(1)}× in ${85 + r * 4}px.`,
+    desc: r => `Every ${Math.max(2.5, 8 - r * .45).toFixed(1)}s a shell lands on the densest cluster: ${(1 + r * .4).toFixed(1)}× within ${IB.U.bw(85 + r * 4)}.`,
     hooks: { tick(R, r, dt) { R.counters.art = (R.counters.art || 0) + dt * (R.evo.siegeworks ? 1.4 : 1) * (R.ocf || 1); if (R.counters.art < Math.max(2.5, 8 - r * .45)) return; R.counters.art = 0;
       const alive = R.bricks.filter(t => t.alive); if (!alive.length) return; let best = null, bn = -1;
       const marked = alive.filter(t => t.siegeMark);
@@ -1896,7 +1972,7 @@ IB.Upgrades = (() => {
       S.later(R, .6, () => S.areaDamage(R, x, y, 85 + r * 4, 1 + r * .4, { type: 'artillery', src: 'artillery', depth: 1, proc: .4, falloff: true, max: 30 })); } } });
   fam({ id: 'mines', name: 'Automated Minefield', cat: 'automation', tags: ['summon', 'blast'], syn: ['multiball', 'debris'],
     text: 'Destroyed bricks leave mines that explode when a ball or enemy passes.',
-    desc: r => `Up to ${6 + r} mines; each blast deals ${(.8 + r * .3).toFixed(1)}× in 70px.`,
+    desc: r => `Up to ${6 + r} mines; each blast deals ${(.8 + r * .3).toFixed(1)}× within 0.6 brick widths.`,
     hooks: { kill(R, r, ev) { if (R.mines.length < 6 + r && !ev.t.enemy) R.mines.push({ x: ev.x, y: ev.y, alive: true }); },
       tick(R, r) { for (const m of R.mines) { if (!m.alive) continue; const trig = R.balls.some(b => dist2(b.x, b.y, m.x, m.y) < 24 * 24) || R.enemies.some(e => e.alive && dist2(cx(e), cy(e), m.x, m.y) < 30 * 30);
         if (trig) { m.alive = false; S.areaDamage(R, m.x, m.y, 70, .8 + r * .3, { type: 'mine', src: 'mines', depth: 1, proc: .4, max: 12 }); } } R.mines = R.mines.filter(m => m.alive); } } });
@@ -2071,7 +2147,7 @@ IB.Upgrades = (() => {
   const shard = p => p.type === 'debris' || p.type === 'fragment' || p.kind === 'missile' || p.kind === 'spore';
   fam({ id: 'gravity', name: 'Gravitational Mass', cat: 'ball', tags: ['blast', 'multiball'], syn: ['debris', 'fragmentation', 'forge', 'mines', 'orbitals'],
     text: 'Balls drag nearby shards along, aiming them and making them hit harder.',
-    desc: r => `Debris, fragments and missiles within ${Math.min(320, 160 + r * 15)}px of a ball home in and deal +${pct(.25 + r * .1)}.`,
+    desc: r => `Debris, fragments and missiles within ${IB.U.bw(Math.min(320, 160 + r * 15))} of a ball home in and deal +${pct(.25 + r * .1)}.`,
     hooks: { tick(R, r) { const rad2 = Math.min(320, 160 + r * 15) ** 2;
       for (const p of R.proj) { if (p.gboost || !shard(p)) continue; if (R.balls.some(b => dist2(b.x, b.y, p.x, p.y) < rad2)) { p.gboost = true; p.raw *= 1.25 + r * .1; p.home = Math.max(p.home || 0, 5); p.grav = 0; p.life += .8; if (R.evo.orbitfield) p.raw *= 1.5; } } } } });
   fam({ id: 'prism', name: 'Crystallization', cat: 'status', tags: ['status', 'summon'], syn: ['turret', 'fragmentation', 'barrage', 'excess'],
@@ -2196,7 +2272,7 @@ IB.Upgrades = (() => {
     hooks: { preHit(R, r, ev) { const cap = R.M.energyCap + (R.mod.energyCap || 0); ev.raw *= 1 + Math.min(1, R.energy / cap) * (.3 + r * .12) * (R.evo.arcflash ? 2 : 1); } } });
   fam({ id: 'comet', name: 'Comet Trail', cat: 'ball', tags: ['fire', 'speed'], syn: ['overdrive', 'combustion', 'homing'],
     text: 'Your main ball scorches bricks it flies past — more at high speed.',
-    desc: r => `Every 0.2s the main ball burns bricks within ${24 + r * 2}px for ${pct(.15 + r * .05)} ball damage × game speed (max ×3).`,
+    desc: r => `Every 0.2s the main ball burns bricks within ${IB.U.bw(24 + r * 2)} for ${pct(.15 + r * .05)} ball damage × game speed (max ×3).`,
     hooks: { tick(R, r, dt) { R.counters.com = (R.counters.com || 0) + dt; if (R.counters.com < .2) return; R.counters.com = 0;
       const k = (.15 + r * .05) * Math.min(3, R.time.mult) * (R.evo.supernova ? 1.5 : 1), rad = (24 + r * 2) * (R.evo.supernova ? 2 : 1);
       for (const b of R.balls) { if (!b.main || b.stuck || b.held) continue; for (const t of S.near(R, b.x, b.y, b.r + rad).slice(0, 4)) { S.damage(R, t, b.power * k, { type: 'fire', src: 'comet', depth: 1, proc: .25 }); if (R.upg.combustion) St.apply(R, t, 'heat', 6, { src: 'comet' }); } } },
@@ -2221,8 +2297,96 @@ IB.Upgrades = (() => {
       IB.Bus.emit('wave', {}); const hit = R.bricks.filter(b => b.alive).sort((a, b) => b.y - a.y).slice(0, 30);
       hit.forEach((b, i) => S.later(R, .02 * i, () => { if (b.alive) S.damage(R, b, (.4 + r * .1) * (R.evo.tsunami ? 1.5 : 1), { type: 'impact', src: 'tidal', depth: 1, proc: .25 }); })); } } });
 
+  /* ============ NEW MECHANICS (each one is visible in the arena) ============ */
+  // Pinball Bumpers: round posts in the open space above the paddle. Physics lives in sim.js (R.bumpers); this adds the payoff.
+  const bumpN = r => Math.min(4, 1 + Math.floor(r / 3)), bumpPow = r => .25 + r * .05, bumpZap = r => .5 + r * .15;
+  fam({ id: 'bumpers', name: 'Pinball Bumpers', cat: 'ball', tags: ['bounce'], syn: ['elastic', 'kinetic', 'portals'],
+    text: 'Pinball bumpers stand above your paddle. Every bump powers up the ball and zaps a brick.',
+    desc: r => `${bumpN(r)} bumper${bumpN(r) > 1 ? 's' : ''} (more at ranks 3, 6, 9) stand in the open space above your paddle. A ball that bumps one bounces off, its next hit deals +${pct(bumpPow(r))}, and the bumper zaps the nearest brick for ${pct(bumpZap(r))} ball damage.`,
+    milestones: { 5: 'Each bump zaps 2 bricks.', 10: 'Bumpers are 30% bigger.' },
+    hooks: { levelStart(R, r) { R.bumpTarget = Math.max(R.bumpTarget || 0, bumpN(r) + (R.evo.pinball ? 1 : 0)); R.bumpBig = r >= 10 ? 1.3 : 1; },
+      bumper(R, r, ev) { const b = ev.ball; b.next *= 1 + bumpPow(r);
+        const ts = S.near(R, ev.bumper.x, ev.bumper.y, 320).sort((a, c) => dist2(ev.bumper.x, ev.bumper.y, cx(a), cy(a)) - dist2(ev.bumper.x, ev.bumper.y, cx(c), cy(c))).slice(0, (r >= 5 ? 2 : 1) + (R.evo.pinball ? 1 : 0));
+        for (const t of ts) { IB.Bus.emit('arc', { x1: ev.bumper.x, y1: ev.bumper.y, x2: cx(t), y2: cy(t), col: 'rgba(240,200,120,.9)' }); S.damage(R, t, bumpZap(r) * b.power, { type: 'shock', src: 'bumpers', depth: 1, proc: .4 }); }
+        if (R.evo.pinball) S.run(R, 'wall', { ball: b, side: 'bumper' }); } } });
+
+  // Polarity: bricks are amber or blue; the ball flips colour at every paddle rebound. Same colour = big hit.
+  const polMul = r => Math.min(3, 1.5 + r * .1);
+  fam({ id: 'polarity', name: 'Polarity', cat: 'paddle', tags: ['timing'], syn: ['timing', 'mark', 'chaos'],
+    text: 'Bricks turn amber or blue. Your ball flips colour at each rebound: hit the matching colour for big damage.',
+    desc: r => `Every brick is amber or blue (a coloured stripe), and so is your ball (its ring). Each paddle rebound flips the ball's colour. Hitting a brick of the same colour deals ×${polMul(r).toFixed(1)}; the other colour deals ×0.85.`,
+    milestones: { 5: 'A matching kill turns a nearby brick to your colour.', 10: 'Perfect rebounds let the ball keep its colour.' },
+    hooks: { levelStart(R) { for (const t of R.bricks) t.pol = R.rng() < .5 ? 0 : 1; R.polOn = true; },
+      paddle(R, r, ev) { if (r >= 10 && ev.perfect) return; ev.ball.pol = (ev.ball.pol || 0) ? 0 : 1; },
+      spawnBall(R, r, b) { b.pol = R.rng() < .5 ? 0 : 1; },
+      preHit(R, r, ev) { const t = ev.t; if (t.pol == null) t.pol = R.rng() < .5 ? 0 : 1; const same = (ev.ball.pol || 0) === t.pol;
+        ev.raw *= same ? polMul(r) * (R.evo.dipole ? 1.2 : 1) : .85; ev.polMatch = same;
+        if (same && R.evo.dipole) { const ns = S.near(R, cx(t), cy(t), 300, t).filter(n => n.pol === t.pol).slice(0, 2); for (const n of ns) arc(R, cx(t), cy(t), n, ev.raw * .35, 1, 'dipole', { depth: 1, proc: .3 }); } },
+      kill(R, r, ev) { if (r < 5 || ev.deep || !ev.ball || ev.ball.pol == null || ev.t.pol !== ev.ball.pol) return; const n = S.nearest(R, ev.x, ev.y, ev.t, x => x.pol !== ev.ball.pol); if (n && dist2(ev.x, ev.y, cx(n), cy(n)) < 200 * 200) n.pol = ev.ball.pol; } } });
+
+  // Midas Touch: destruction gilds neighbouring bricks (worth 4× points and scrap).
+  const gildP = r => Math.min(.35, .1 + r * .025);
+  fam({ id: 'midas', name: 'Midas Touch', cat: 'economy', tags: ['economy'], syn: ['bounty', 'treasure', 'dividend'],
+    text: 'Destroying bricks can turn a neighbour to gold: gilded bricks are worth 4× points and give scrap.',
+    desc: r => `Each brick you destroy has a ${pct(gildP(r))} chance to gild a nearby brick (gold outline). Gilded bricks are worth 4× points, drop +1 scrap and take +${pct(.1 + r * .03)} damage.`,
+    milestones: { 5: 'Bosses and elites: gilding chance doubles.' },
+    hooks: { kill(R, r, ev) {
+        if (ev.t.gilded) { R.scrap += 1 * R.M.scrap * R.mod.scrap; if (R.evo.kingmidas) { IB.Bus.emit('blast', { x: ev.x, y: ev.y, rad: 140, type: 'gold' }); S.areaDamage(R, ev.x, ev.y, 150, 1.5 * (ev.ball ? ev.ball.power : 1), { type: 'impact', src: 'midas', depth: (ev.depth || 0) + 1, proc: .3, max: 8, exclude: ev.t }); } }
+        if (ev.deep) return; const p = gildP(r) * (r >= 5 && (R.levelInfo.elite || R.boss) ? 2 : 1); if (R.rng() > p) return;
+        const cand = S.near(R, ev.x, ev.y, 220, ev.t).filter(t => !t.gilded && !t.indestructible && !t.enemy);
+        for (let i = 0; i < (R.evo.kingmidas ? 2 : 1) && cand.length; i++) { const t = cand.splice((R.rng() * cand.length) | 0, 1)[0]; t.gilded = true; t.reward *= 4; IB.Bus.emit('gild', t); } },
+      preHit(R, r, ev) { if (ev.t.gilded) ev.raw *= 1.1 + r * .03; } } });
+
+  // Brace Lance: keep the paddle still to charge; the next rebound fires a lance straight up the column.
+  const lanceT = r => Math.max(.3, .8 - r * .04), lanceDmg = r => 1.2 + r * .3, lanceN = r => 6 + r;
+  fam({ id: 'lance', name: 'Brace Lance', cat: 'paddle', tags: ['timing', 'impact'], syn: ['charge', 'pierce', 'metronome'],
+    text: 'Hold the paddle still to brace it. The next rebound fires a lance straight up through the bricks above.',
+    desc: r => `Keep the paddle still for ${lanceT(r).toFixed(2)}s (it glows) to brace. The next rebound fires a lance straight up that hits up to ${lanceN(r)} bricks in that column for ${lanceDmg(r).toFixed(1)}× ball damage each.`,
+    milestones: { 5: 'The braced rebound also energizes the ball (×1.5 next hit).' },
+    hooks: { tick(R, r, dt) { const p = R.paddle; p.still = Math.abs(p.vx) < 60 && R.state === 'play' ? (p.still || 0) + dt : 0; R.braced = p.still >= lanceT(r); },
+      paddle(R, r, ev) { const p = R.paddle; if (!(p.still >= lanceT(r))) return; p.still = 0; R.braced = false;
+        const xs = R.evo.impaler ? [p.x - 60, p.x, p.x + 60] : [p.x], w = 44 + r * 2;
+        for (const x of xs) { R.zones.push({ kind: 'bolt', x, w, t: .3 }); const ts = S.query(R, x - w / 2, 0, x + w / 2, p.y - 10, []).filter(t => t.alive).sort((a, b) => b.y - a.y).slice(0, lanceN(r));
+          ts.forEach((t, i) => S.later(R, .015 * i, () => { if (t.alive) S.damage(R, t, lanceDmg(r) * ev.ball.power, { type: 'impact', src: 'lance', depth: 1, proc: .5, ignoreArmor: !!R.evo.impaler }); })); }
+        IB.Bus.emit('lance', { x: p.x, y: p.y }); if (r >= 5) ev.ball.next *= 1.5; } } });
+
+  // Wormhole Pair: two linked portals at the sides. Passing through powers the ball and shocks the bricks between them.
+  const portPow = r => 1.3 + r * .05, portLine = r => .4 + r * .1;
+  fam({ id: 'portals', name: 'Wormhole Pair', cat: 'ball', tags: ['bounce'], syn: ['homing', 'memory', 'bumpers'],
+    text: 'Two linked wormholes open at the sides. A ball entering one exits the other, powered up, shocking everything in between.',
+    desc: r => `A ball that enters a wormhole comes out of the other one with the same speed and direction, its next hit at ×${portPow(r).toFixed(2)}. Each pass sends a shock along the line between them: ${pct(portLine(r))} ball damage to every brick it crosses.`,
+    milestones: { 5: 'Each pass also bursts 6 fragments out of the exit.' },
+    hooks: { levelStart(R, r) { const lo = Math.max(...R.bricks.filter(t => t.alive).map(t => t.y + t.h), 300); const y1 = Math.min(C.paddle.y - 200, lo + 60 + R.rng() * 60), y2 = Math.min(C.paddle.y - 200, lo + 60 + R.rng() * 60);
+        R.portals = [{ x: 70, y: y1, r: 30 }, { x: C.W - 70, y: y2, r: 30 }]; },
+      tick(R, r, dt) { const P = R.portals; if (!P) return;
+        for (const b of R.balls) { if (!b.alive || b.stuck || b.held) continue; b.portT = Math.max(0, (b.portT || 0) - dt); if (b.portT > 0) continue;
+          for (let i = 0; i < 2; i++) { const a = P[i], o = P[1 - i]; const pull = R.evo.eventhorizon ? 140 : 0;
+            if (pull && dist2(b.x, b.y, a.x, a.y) < pull * pull) S.steerBall(b, a.x, a.y, 2.5 * dt);
+            if (dist2(b.x, b.y, a.x, a.y) > (a.r + b.r) ** 2) continue;
+            b.x = o.x + (o.x < C.W / 2 ? 1 : -1) * (o.r + b.r + 2); b.y = o.y; if ((o.x < C.W / 2 && b.vx < 0) || (o.x > C.W / 2 && b.vx > 0)) b.vx = -b.vx;
+            b.portT = .5; b.next *= portPow(r) * (R.evo.eventhorizon ? 1.5 : 1); IB.Bus.emit('portal', { x1: a.x, y1: a.y, x2: o.x, y2: o.y });
+            const n = 24; const seen = new Set(); for (let k = 1; k < n; k++) { const x = a.x + (o.x - a.x) * k / n, y = a.y + (o.y - a.y) * k / n; for (const t of S.query(R, x - 6, y - 6, x + 6, y + 6, [])) if (t.alive && !seen.has(t)) { seen.add(t); S.damage(R, t, portLine(r) * b.power, { type: 'shock', src: 'portals', depth: 1, proc: .3 }); } }
+            if (r >= 5) S.burstFragments(R, b.x, b.y, 6, .35 * b.power, 'portals');
+            break; } } } } });
+
+  // Metronome: rebounds on the beat hit much harder and build a streak.
+  const beatWin = r => Math.min(.2, .12 + r * .008), beatMul = r => 1.5 + r * .1;
+  fam({ id: 'metronome', name: 'Metronome', cat: 'paddle', tags: ['timing'], syn: ['timing', 'combo', 'streak', 'lance'],
+    text: 'Your paddle pulses once a second. Rebounds on the beat hit much harder and build a streak.',
+    desc: r => `The paddle pulses once per real second (a ring flashes). A rebound within ${beatWin(r).toFixed(2)}s of a pulse is on the beat: its next hit deals ×${beatMul(r).toFixed(1)}, +5% more per beat in a row (up to 10). Missing the beat resets the streak.`,
+    milestones: { 5: 'On-beat rebounds also release a shockwave around the paddle.' },
+    hooks: { paddle(R, r, ev) { const ph = R.realT % 1, d = Math.min(ph, 1 - ph), on = d <= beatWin(r) || (R.evo.syncopation && ev.perfect);
+        if (!on) { R.beat = 0; return; } R.beat = Math.min(10, (R.beat || 0) + 1); ev.ball.next *= (beatMul(r) + R.beat * .05) * (R.evo.syncopation ? 1.3 : 1); IB.Bus.emit('beat', { x: R.paddle.x, y: R.paddle.y, n: R.beat });
+        if (r >= 5) S.areaDamage(R, R.paddle.x, R.paddle.y - 60, 180, .6 * ev.ball.power, { type: 'shock', src: 'metronome', depth: 1, proc: .3, max: 10 }); } } });
+
   /* ============ EVOLUTIONS ============ */
   const EVO = [
+    { id: 'pinball', name: 'Pinball Wizard', needs: ['bumpers', 'elastic'], text: '+1 bumper. Every bump counts as a wall bounce (feeding Elasticity) and zaps one more brick.' },
+    { id: 'dipole', name: 'Dipole Storm', needs: ['polarity', 'chain'], text: 'Matching-colour hits deal 20% more and arc to the 2 nearest bricks of the same colour.' },
+    { id: 'kingmidas', name: 'King Midas', needs: ['midas', 'bounty'], text: 'Gilding spreads to 2 bricks at once, and gilded bricks burst into gold shrapnel (1.5× ball damage around them) when destroyed.' },
+    { id: 'impaler', name: 'Impaler', needs: ['lance', 'charge'], text: 'Lances fire three abreast and ignore armor.' },
+    { id: 'eventhorizon', name: 'Event Horizon', needs: ['portals', 'homing'], text: 'Wormholes pull nearby balls in, and each pass powers the ball 50% more.' },
+    { id: 'syncopation', name: 'Syncopation', needs: ['metronome', 'timing'], text: 'Perfect rebounds always count as on the beat, and on-beat hits deal 30% more.' },
     { id: 'railgun', name: 'Precision Railgun', needs: ['magnet', 'charge'], text: 'Released captured balls become rail shots: enormous pierce budget and double charge.' },
     { id: 'demolition', name: 'Demolition Engine', needs: ['charges', 'shockwave'], text: 'Detonations also send a wider shockwave and plant charges on survivors.' },
     { id: 'grid', name: 'Electrical Grid', needs: ['chain', 'tether'], text: 'Tethers throw chain arcs; chains always leap between balls.' },
@@ -2278,7 +2442,8 @@ IB.Upgrades = (() => {
   const PAIRS = ('combustion-frost combustion-poison poison-corrosion corrosion-weakpoint mark-weakpoint weakpoint-timing homing-weakpoint shockwave-overkill debris-pierce mines-conversion turret-drone artillery-charges '
     + 'reservoir-overkill cleave-pierce mass-monolith swarm-tether delayed-chain combo-race flawless-streak ascension-timing recursion-chain adaptive-mass elastic-homing kinetic-dash echo-net gravity-mines '
     + 'prism-pierce infection-fracture splitter-elastic anchor-net capnet-battery bulwark-plating dividend-treasure conductor-orbitals barrage-kinetic executioner-mark frost-shockwave cleave-collapse '
-    + 'rowbreak-fracture charm-flawless sentry-artillery magma-debris permafrost-catalyst keen-critelem keen-timing livewire-engine comet-elastic comet-race').split(' ').map(p => p.split('-'));
+    + 'rowbreak-fracture charm-flawless sentry-artillery magma-debris permafrost-catalyst keen-critelem keen-timing livewire-engine comet-elastic comet-race '
+    + 'bumpers-elastic bumpers-kinetic bumpers-portals polarity-timing polarity-mark polarity-chaos midas-bounty midas-treasure midas-dividend lance-charge lance-pierce lance-metronome portals-homing portals-memory metronome-timing metronome-combo metronome-streak').split(' ').map(p => p.split('-'));
   for (const [a, b] of PAIRS.concat(EVO.map(e => e.needs))) { if (!byId[a] || !byId[b]) continue; if (!byId[a].syn.includes(b)) byId[a].syn.push(b); if (!byId[b].syn.includes(a)) byId[b].syn.push(a); }
   for (const u of L) { u.syn = u.syn.filter(k => byId[k] && k !== u.id); for (const k of u.syn) if (!byId[k].syn.includes(u.id)) byId[k].syn.push(u.id); }
 
@@ -2309,6 +2474,7 @@ IB.Upgrades = (() => {
       const ranks = (R.rng() < R.M.doubleCard ? 2 : 1) + (R.minimal ? 1 : 0);
       out.push({ kind: R.upg[u.id] ? 'rank' : 'new', id: u.id, ranks });
     }
+    if (R.M.ledger && out.length) { R.ledgerN = (R.ledgerN || 0) + 1; if (R.ledgerN >= R.M.ledger) { R.ledgerN = 0; const c = out[(R.rng() * out.length) | 0]; if (c.kind !== 'evo') { c.ranks = (c.ranks || 1) + 1; c.ledger = true; } } }
     return out;
   }
   function cardInfo(R, c) {
@@ -2320,6 +2486,7 @@ IB.Upgrades = (() => {
       inter: interacts(R, u).map(id => byId[id].name), evoPaths: EVO.filter(e => e.needs.includes(u.id)).map(e => `${e.name} (with ${byId[e.needs.find(k => k !== u.id)].name})`), milestones: ms };
   }
   function take(R, c) {
+    S.mark(R, c.kind === 'evo' ? 'evo' : 'upg', c.id);
     if (c.kind === 'evo') { R.evo[c.id] = true; if (R.M.evoBonus) for (const k of evoById[c.id].needs) S.addUpgrade(R, k, R.M.evoBonus, true); S.rebuildHooks(R); IB.Bus.emit('evolve', { id: c.id }); if (R.save) (R.save.discovered ||= {})['evo:' + c.id] = true; return; }
     S.addUpgrade(R, c.id, c.ranks || 1);
   }
@@ -2737,7 +2904,7 @@ IB.Abilities = (() => {
   const pw = (R, id) => R.M.abilityPower * 1.1 ** (R.M.mastery[id] || 0) * (R.mod.ability || 1);
   const A = [
     { id: 'detonator', name: 'Detonator', energy: 40, cd: 6, cost: 300, text: 'Detonate every planted charge at once. With none planted, it plants two charges on the 8 most damaged targets and fires them.',
-      masteryText: r => `Power ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Plants on 12 targets.' : ' (Rank 3: 12 targets.)'}${r >= 6 ? ' Detonations chain sequentially for +30%.' : ' (Rank 6: sequential chain +30%.)'}`,
+      masteryText: r => `Ability damage ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Plants on 12 targets.' : ' (Rank 3: 12 targets.)'}${r >= 6 ? ' Detonations chain sequentially for +30%.' : ' (Rank 6: sequential chain +30%.)'}`,
       use(R, k) { const m = R.M.mastery.detonator || 0; let ts = R.bricks.filter(t => t.alive && t.st && t.st.charges);
         if (!ts.length) { ts = R.bricks.filter(t => t.alive).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, m >= 3 ? 12 : 8); for (const t of ts) IB.Status.apply(R, t, 'charge', 2, { max: 6 }); }
         ts.forEach((t, i) => S.later(R, m >= 6 ? i * .05 : .02, () => IB.Upgrades.detonate(R, t, k * 1.5 * (m >= 6 ? 1.3 : 1), 'detonator'))); return ts.length > 0; } },
@@ -2746,7 +2913,7 @@ IB.Abilities = (() => {
       use(R, k) { const m = R.M.mastery.rail || 0, p = R.paddle, w = m >= 3 ? 46 : 28; const xs = m >= 6 ? [p.x - 120, p.x, p.x + 120] : [p.x];
         for (const x of xs) { for (const t of S.query(R, x - w / 2, 0, x + w / 2, p.y, [])) S.damage(R, t, 6 * k, { type: 'ability', src: 'rail', depth: 1, proc: .5, canCrit: true }); R.zones.push({ kind: 'rail', x, w, t: .3 }); } return true; } },
     { id: 'singularity', name: 'Singularity', energy: 60, cd: 10, cost: 900, text: 'Open a gravity well over the densest cluster: it drags balls and debris inward, grinds nearby targets, then collapses in a blast.',
-      masteryText: r => `Power ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Absorbs hostile shots.' : ' (Rank 3: absorbs hostile shots.)'}${r >= 6 ? ' Larger radius.' : ' (Rank 6: larger.)'}`,
+      masteryText: r => `Ability damage ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Absorbs hostile shots.' : ' (Rank 3: absorbs hostile shots.)'}${r >= 6 ? ' Larger radius.' : ' (Rank 6: larger.)'}`,
       use(R, k) { const m = R.M.mastery.singularity || 0, alive = R.bricks.filter(t => t.alive); if (!alive.length) return false;
         let best = alive[0], bn = 0; for (let i = 0; i < 20; i++) { const t = IB.U.pick(alive, R.rng); const n = S.near(R, cx(t), cy(t), 110).length; if (n > bn) { bn = n; best = t; } }
         const x = cx(best), y = cy(best) + 30, rad = m >= 6 ? 170 : 120;
@@ -2850,7 +3017,7 @@ IB.Curses = (() => {
   const nets = R => (R.M.netStart || 0) + ((R.mod && R.mod.netMax) || 0) + (R.upg.net ? 1 : 0);
   const RELEVANT = { unstable: R => nets(R) >= 1, exposed: R => nets(R) >= 1 || (R.M.shield || 0) + ((R.mod && R.mod.shieldMax) || 0) >= 1, fragile: multi, hunger: R => R.abilities.length > 0, overload: R => R.abilities.length > 0, rot: R => R.scrap >= 5 || R.M.routes.merchant };
   const offerable = R => L.filter(c => !R.curses.includes(c.id) && (!RELEVANT[c.id] || RELEVANT[c.id](R)));
-  function add(R, id) { if (R.curses.includes(id)) return; R.curses.push(id); const c = byId[id]; if (c.acquire) c.acquire(R); S.rebuildHooks(R); if (R.save) (R.save.discovered ||= {})['curse:' + id] = true; IB.Bus.emit('curse', { id }); }
+  function add(R, id) { if (R.curses.includes(id)) return; R.curses.push(id); S.mark(R, 'curse', id); const c = byId[id]; if (c.acquire) c.acquire(R); S.rebuildHooks(R); if (R.save) (R.save.discovered ||= {})['curse:' + id] = true; IB.Bus.emit('curse', { id }); }
   function remove(R, id) { R.curses = R.curses.filter(c => c !== id); if (id === 'adapt') R.curseAdapt = false; S.rebuildHooks(R); }
   const pointBonus = R => R.curses.reduce((s, id) => s + byId[id].pts, 0) * (1 + R.M.risk);
   function adapt(R, t, type) { const a = t._adapt ||= { type: null, n: 0 }; if (a.type === type) a.n++; else { a.type = type; a.n = 0; } return Math.max(.4, 1 - a.n * .08); }
@@ -2867,14 +3034,14 @@ IB.Pickups = (() => {
     { id: 'patch', good: true, name: 'Barrier Patch', text: '+1 safety-net charge.', apply: R => { R.net.charges = Math.min(Math.max(R.net.max, 1) + 1, R.net.charges + 1); } },
     { id: 'cell', good: true, name: 'Energy Cell', text: '+50 energy.', apply: R => S.gainEnergy(R, 50 / (R.M.energyGain * R.mod.energy)) },
     { id: 'recharge', good: true, name: 'Ability Recharge', text: 'All ability cooldowns end.', apply: R => { for (const a of R.abilities) a.cd = 0; } },
-    { id: 'wide', good: true, name: 'Wide Paddle', dur: 10, text: 'Paddle 40% wider.', mod: { paddleW: 1.4 } },
+    { id: 'wide', good: true, name: 'Wide Paddle', dur: 10, stack: 3, text: 'Paddle 40% wider. Catching another adds +40% more (up to 3 stacks) and refreshes the time.', mod: { paddleW: 1.4 } },
     { id: 'seeker', good: true, name: 'Seeker', dur: 8, text: 'Balls home onto targets.', hooks: { tick(R, r, dt) { for (const b of R.balls) { if (b.stuck || b.held || b.vy > 0) continue; const t = S.nearest(R, b.x, b.y); if (t) S.steerBall(b, t.x + t.w / 2, t.y + t.h / 2, 2.5 * dt); } } } },
     { id: 'incend', good: true, name: 'Incendiary', dur: 8, text: 'Hits apply heavy heat.', hooks: { hit(R, r, ev) { IB.Status.apply(R, ev.t, 'heat', 60); } } },
     { id: 'turretT', good: true, name: 'Field Turret', dur: 10, text: 'A temporary turret fires twice a second.',
       hooks: { tick(R, r, dt) { R.counters.ftur = (R.counters.ftur || 0) + dt; if (R.counters.ftur < .5) return; R.counters.ftur = 0; const p = R.paddle, t = S.nearest(R, p.x, p.y - 200); if (!t) return;
         const a = Math.atan2(t.y + t.h / 2 - p.y, t.x + t.w / 2 - p.x); S.shoot(R, { x: p.x, y: p.y - 6, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, raw: .6, type: 'turret', src: 'fieldturret', r: 4, life: 2, depth: 1, proc: .3, kind: 'bolt' }); } } },
     { id: 'cache', good: true, name: 'Scrap Cache', text: '+5 scrap.', apply: R => { R.scrap += 5; } },
-    { id: 'golden', good: true, name: 'Golden Hour', dur: 10, text: '+100% points.', mod: { points: 2 } },
+    { id: 'golden', good: true, name: 'Golden Hour', dur: 10, stack: 2, text: '+100% points. A second one stacks to +200% and refreshes the time.', mod: { points: 2 } },
     { id: 'disrupt', good: true, name: 'Disruptor', text: 'Clears hostile shots, stuns enemies.', apply: R => { R.hostile = []; for (const e of R.enemies) e.stunT = 3; } },
     { id: 'accelB', good: false, name: 'Accelerant', text: 'Level timer +10s: game speed jumps.', apply: R => { R.time.t += 10; } },
     { id: 'sluggish', good: false, name: 'Sluggish Paddle', dur: 6, text: 'Paddle moves at half speed.', apply: R => { R.paddle.sluggish = 6; } },
@@ -2901,7 +3068,9 @@ IB.Pickups = (() => {
   ];
   const byId = {}; for (const p of L) byId[p.id] = p;
   function roll(R, good) { const c = L.filter(p => p.good === good && !p.relic); return IB.U.pick(c, R.rng).id; }
-  function addTemp(R, id, dur) { const ex = R.temp.find(e => e.id === id); if (ex) ex.t = Math.max(ex.t, dur); else R.temp.push({ id, t: dur, dur }); refresh(R); S.rebuildHooks(R); }
+  function addTemp(R, id, dur) { const ex = R.temp.find(e => e.id === id), p = byId[id];
+    if (ex) { ex.t = Math.max(ex.t, dur); ex.dur = Math.max(ex.dur, dur); if (p && p.stack) ex.n = Math.min(p.stack, (ex.n || 1) + 1); }   // stackable pickups grow; others just refresh
+    else R.temp.push({ id, t: dur, dur, n: 1 }); refresh(R); S.rebuildHooks(R); }
   function collect(R, id) {
     const p = byId[id]; if (!p) return;
     if (p.apply) p.apply(R);
@@ -2914,7 +3083,7 @@ IB.Pickups = (() => {
     IB.Bus.emit('pickup', { id, good: p.good });
     IB.Bus.emit('pickupText', { x: R.paddle.x, y: R.paddle.y - 80, text: (p.relic ? '★ ' : p.good ? '+ ' : '− ') + p.name + (p.relic ? ' (relic)' : ''), good: p.good });
   }
-  function refresh(R) { const m = { paddleW: 1, paddleSpeed: 1, points: 1, ballSpeed: 1, repel: 1 }; for (const e of R.temp) { const p = byId[e.id]; if (p && p.mod) for (const k in p.mod) m[k] *= p.mod[k]; } R.tempMod = m; }
+  function refresh(R) { const m = { paddleW: 1, paddleSpeed: 1, points: 1, ballSpeed: 1, repel: 1 }; for (const e of R.temp) { const p = byId[e.id]; if (p && p.mod) for (const k in p.mod) m[k] *= 1 + (p.mod[k] - 1) * (e.n || 1); } R.tempMod = m; }
   return { list: L, byId, roll, collect, refresh, addTemp };
 })();
 
@@ -2926,7 +3095,7 @@ IB.Relics = (() => {
   const S = IB.Sim, St = () => IB.Status;
   const L = [
     { id: 'steelcore', cap: 10, name: 'Steel Core', icon: 'hammer', text: '+12% all damage.', hooks: { mods(R, c, m) { m.dmg *= 1 + .12 * c; } } },
-    { id: 'wideframe', cap: 5, name: 'Wide Frame', icon: 'width', text: 'Paddle +18 px wider.', hooks: { mods(R, c, m) { m.paddleW += 18 * c; } } },
+    { id: 'wideframe', cap: 5, name: 'Wide Frame', icon: 'width', text: 'Paddle 12% wider.', hooks: { mods(R, c, m) { m.paddleW += 18 * c; } } },
     { id: 'sparenet', cap: 3, name: 'Spare Net', icon: 'net', text: '+1 safety net every level.', hooks: { mods(R, c, m) { m.netMax += c; } } },
     { id: 'luckycoin', cap: 5, name: 'Lucky Coin', icon: 'clover', text: '+20% good pickups.', hooks: { mods(R, c, m) { m.pickupGood *= 1 + .2 * c; } } },
     { id: 'cell', cap: 8, name: 'Spare Cell', icon: 'battery2', text: '+25 energy capacity.', hooks: { mods(R, c, m) { m.energyCap = (m.energyCap || 0) + 25 * c; } } },
@@ -2940,7 +3109,19 @@ IB.Relics = (() => {
     { id: 'twinshot', cap: 5, name: 'Twin Shot', icon: 'replication', text: 'Every 8th paddle rebound (−1 per extra copy, min 3) splits off an extra ball.',
       hooks: { paddle(R, c, ev) { R.counters.twin = (R.counters.twin || 0) + 1; if (R.counters.twin >= Math.max(3, 9 - c)) { R.counters.twin = 0; const b = ev.ball; S.spawnBall(R, b.x, b.y - 10, { power: b.power * .6, vx: -b.vx * .6, vy: b.vy }); } } } },
     { id: 'scraphook', cap: 5, name: 'Scrap Hook', icon: 'cog', text: '+1 scrap every 8 kills.', hooks: { kill(R, c, ev) { if (ev.deep) return; R.counters.hook = (R.counters.hook || 0) + c; if (R.counters.hook >= 8) { R.counters.hook = 0; R.scrap += 1; } } } },
-    { id: 'lodestone', cap: 3, name: 'Lodestone', icon: 'magnet', text: 'Good pickups drift toward your paddle.', hooks: { mods(R, c, m) { m.pickupPull = (m.pickupPull || 0) + c; } } },
+    { id: 'lodestone', cap: 3, name: 'Lodestone', icon: 'magnet', text: 'Good pickups drift sideways toward your paddle as they fall (+1 magnet strength per copy).', hooks: { mods(R, c, m) { m.pickupPull = (m.pickupPull || 0) + c; } } },
+    { id: 'hourglass', cap: 3, name: 'Sand Hourglass', icon: 'timebank', text: 'Game speed starts rising 6 s later in every level (+6 s per copy).', hooks: { mods(R, c, m) { m.grace = (m.grace || 0) + 6 * c; } } },
+    { id: 'mirror', cap: 3, name: 'Cracked Mirror', icon: 'reflect', text: '15% of direct hits (+15% per copy) are mirrored: the brick in the mirror-image spot on the other side of the arena takes 60% of the hit.',
+      hooks: { hit(R, c, ev) { if (!ev.direct || ev.src === 'mirror' || R.rng() > .15 * c) return; const mx = IB.CFG.W - ev.x, ts = S.query(R, mx - 8, ev.y - 8, mx + 8, ev.y + 8, []).filter(t => t.alive && t !== ev.t); if (!ts.length) return;
+        IB.Bus.emit('arc', { x1: ev.x, y1: ev.y, x2: mx, y2: ev.y, col: 'rgba(220,230,240,.8)' }); S.damage(R, ts[0], .6 * (ev.ball ? ev.ball.power * ev.ball.next : 1), { type: 'impact', src: 'mirror', depth: 1, proc: .3 }); } } },
+    { id: 'moon', cap: 2, name: 'Pocket Moon', icon: 'orbitals', text: 'A small moon circles the arena, grinding the bricks it passes (60% ball damage per touch, +60% per copy) and gently bending nearby balls.',
+      hooks: { levelStart(R) { R.moon = { a: R.rng() * 7, x: 0, y: 0, t: 0 }; }, tick(R, c, dt) { const m = R.moon; if (!m) return; m.a += dt * .45; m.x = IB.CFG.W / 2 + Math.cos(m.a) * 380; m.y = 320 + Math.sin(m.a) * 120; m.t += dt;
+        for (const b of R.balls) if (b.alive && !b.stuck && !b.held && (b.x - m.x) ** 2 + (b.y - m.y) ** 2 < 120 * 120) S.steerBall(b, m.x, m.y, .9 * dt);
+        if (m.t < .25) return; m.t = 0; for (const t of S.near(R, m.x, m.y, 50)) S.damage(R, t, .6 * c, { type: 'impact', src: 'moon', depth: 1, proc: .2 }); } } },
+    { id: 'ironwill', cap: 3, name: 'Iron Will', icon: 'bulwark', text: 'On your last life: +40% damage per copy.', hooks: { preHit(R, c, ev) { if (R.lives === 1) ev.raw *= 1 + .4 * c; } } },
+    { id: 'spareparts', cap: 5, name: 'Spare Parts', icon: 'cog', text: 'Each extra ball you lose gives +1 scrap per copy.', hooks: { ballOut(R, c, ev) { if (!ev.ball.main && !ev.ball.ghost) R.scrap += c; } } },
+    { id: 'clockheart', cap: 2, name: 'Clockwork Heart', icon: 'second', text: 'Every 30 real seconds in a level (20 s with 2 copies), +1 safety-net charge.',
+      hooks: { tick(R, c) { if (R.state !== 'play') return; R.chT = (R.chT || 0) + (R.rdt || 0); if (R.chT >= (c >= 2 ? 20 : 30)) { R.chT = 0; R.net.charges = Math.min(8, R.net.charges + 1); IB.Bus.emit('net', { x: IB.CFG.W / 2 }); } } } },
     { id: 'heart', name: 'Spare Heart', icon: 'reconstruct', text: '+1 life right away (instant, not stacking).', instant: true, apply(R) { R.lives = Math.min(IB.CFG.maxLives, R.lives + 1); } },
   ];
   const byId = {}; for (const r of L) byId[r.id] = r;
@@ -2955,12 +3136,13 @@ IB.Relics = (() => {
   function add(R, id) {
     const d = byId[id]; if (!d) return;
     if (d.instant) d.apply(R); else { R.relics[id] = (R.relics[id] || 0) + 1; S.rebuildHooks(R); }
+    S.mark(R, 'relic', id);
     if (R.save) (R.save.discovered ||= {})['relic:' + id] = true;
     IB.Bus.emit('relic', { id });
   }
   const roll = R => IB.U.pick(L, R.rng).id;
   /** Three different relics to choose from (events, bosses, merchants). */
-  const offer = (R, n = 3) => IB.U.shuffle(L.slice(), R.rng).slice(0, n).map(r => r.id);
+  const offer = (R, n = 3, noInstant) => IB.U.shuffle(L.filter(r => !noInstant || !r.instant), R.rng).slice(0, n).map(r => r.id);
   return { list: L, byId, add, roll, offer, effective, overflow };
 })();
 
@@ -2970,15 +3152,16 @@ IB.Relics = (() => {
    Every choice is a real trade-off; nothing here is a free strict upgrade. */
 IB.Route = (() => {
   const S = IB.Sim, U = IB.Upgrades, { pick, shuffle, fmt } = IB.U, C = IB.CFG;
+  /* What each route stop gives. A "draft" = the screen after a level where you pick 1 upgrade card out of 3. */
   const NODES = {
-    battle: { name: 'Battle', icon: 'flag', text: 'A normal level.', pros: ['Upgrade draft'], cons: [] },
-    elite: { name: 'Elite', icon: 'horns', text: 'A tougher level.', pros: ['2.5× points', '+1 draft choice'], cons: ['+80% brick health', 'More armor & enemies'] },
-    treasure: { name: 'Treasure', icon: 'treasure', text: 'A wall of gold bricks.', pros: ['Lots of points'], cons: ['No draft after'] },
-    merchant: { name: 'Merchant', icon: 'coin', text: 'Shop, then a battle.', pros: ['Ranks, new upgrades and relics for scrap', 'Sell upgrades'], cons: [] },
-    event: { name: 'Event', icon: 'dice', text: 'A choice, then a battle.', pros: ['A choice: relics, ranks or big bonuses', 'Then a normal battle + draft'], cons: ['Most options cost a life, a curse or a tougher level'] },
-    recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest stop, then a battle.', pros: ['Life, curse removal, nets or energy'], cons: [] },
-    vault: { name: 'Research vault', icon: 'flask', text: 'Study, then a battle.', pros: ['New family, +2 ranks or an evolution'], cons: [] },
-    boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', pros: ['Big points', 'Extra draft'], cons: ['Very tough'] },
+    battle: { name: 'Battle', icon: 'flag', text: 'A normal level.', pros: ['After it: 1 draft (pick 1 of 3 upgrade cards), same as most stops'], cons: ['No bonus — the safe default'] },
+    elite: { name: 'Elite', icon: 'horns', text: 'A tougher level.', pros: ['This level gives 2.5× points', 'Its draft shows 4 cards instead of 3'], cons: ['This level only: +80% brick health', 'This level only: more armor and enemies'] },
+    treasure: { name: 'Treasure', icon: 'treasure', text: 'A wall of gold bricks.', pros: ['This level is full of gold bricks: lots of points'], cons: ['No draft after it (no new upgrade)'] },
+    merchant: { name: 'Merchant', icon: 'coin', text: 'Shop first, then a normal level.', pros: ['Spend scrap: ranks, new upgrades, relics, lift a curse', 'Sell upgrades you don’t want for scrap', 'Then a normal level + its draft'], cons: [] },
+    event: { name: 'Event', icon: 'dice', text: 'A choice first, then a normal level.', pros: ['A choice: relics, ranks or big bonuses', 'Then a normal level + its draft'], cons: ['Most options cost something: a life, a curse or a tougher next level'] },
+    recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest stop first, then a normal level.', pros: ['Choose one: +1 life, lift a curse, safety nets or energy', 'Then a normal level + its draft'], cons: [] },
+    vault: { name: 'Research vault', icon: 'flask', text: 'Study first, then a normal level.', pros: ['Choose one: a new upgrade, +2 ranks, or an evolution', 'Then a normal level + its draft'], cons: [] },
+    boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', pros: ['Big points and a relic', '2 drafts after it (you pick 2 upgrades)'], cons: ['Very tough (this level only)'] },
   };
   /** 2–3 route options for the level after `R.level`. */
   function options(R) {
@@ -3000,7 +3183,7 @@ IB.Route = (() => {
     for (const c of fresh) items.push({ kind: 'new', id: c.id, cost: 16 });
     if (R.curses.length) items.push({ kind: 'uncurse', cost: 20 });
     if (!R.curses.includes('blood') && R.lives < C.maxLives) items.push({ kind: 'life', cost: 28 });
-    for (const rid of IB.Relics.offer(R, 2)) items.push({ kind: 'relic', relic: rid, cost: 14 });
+    for (const rid of IB.Relics.offer(R, 2)) items.push({ kind: 'relic', relic: rid, cost: 25 });
     for (const id of owned.slice(0, 6)) items.push({ kind: 'sell', id, gain: Math.round(5 * R.upg[id]) });
     return items;
   }
@@ -3017,19 +3200,19 @@ IB.Route = (() => {
   /* ---------------- recovery & vault ---------------- */
   function recovery(R) {
     const o = [];
-    if (!R.curses.includes('blood') && R.lives < C.maxLives) o.push({ id: 'life', label: 'Restore a life', gain: '+1 life', apply: R => { R.lives++; } });
-    if (R.curses.length) o.push({ id: 'uncurse', label: `Lift ${IB.Curses.byId[R.curses[0]].name}`, gain: 'Curse removed', apply: R => IB.Curses.remove(R, R.curses[0]) });
-    o.push({ id: 'nets', label: 'Reinforce', gain: '+2 safety nets next level', apply: R => { R.bonusNet = (R.bonusNet || 0) + 2; } });
-    o.push({ id: 'charge', label: 'Recharge', gain: 'Full energy, abilities ready', apply: R => { R.energy = R.M.energyCap; for (const a of R.abilities) a.cd = 0; } });
+    if (!R.curses.includes('blood') && R.lives < C.maxLives) o.push({ id: 'life', label: 'Restore a life', gain: '+1 life', gw: 'now', apply: R => { R.lives++; } });
+    if (R.curses.length) o.push({ id: 'uncurse', label: `Lift ${IB.Curses.byId[R.curses[0]].name}`, gain: `Removes the curse: ${IB.Curses.byId[R.curses[0]].text}`, gw: 'now', refs: [{ curse: R.curses[0], lift: true }], apply: R => IB.Curses.remove(R, R.curses[0]) });
+    o.push({ id: 'nets', label: 'Reinforce', gain: '+2 safety-net charges for the next level', gw: 'next', apply: R => { R.bonusNet = (R.bonusNet || 0) + 2; } });
+    o.push({ id: 'charge', label: 'Recharge', gain: 'Energy bar filled and every ability ready to use', gw: 'now', apply: R => { R.energy = R.M.energyCap; for (const a of R.abilities) a.cd = 0; } });
     return o;
   }
   function vault(R) {
     const o = [];
     const fresh = U.draft(R, 8).filter(c => c.kind === 'new').slice(0, 1)[0];
-    if (fresh) o.push({ id: 'new', label: U.byId[fresh.id].name, fam: fresh.id, gain: 'New upgrade family', apply: R => U.take(R, fresh) });
-    const own = Object.keys(R.upg); if (own.length) { const id = pick(own, R.rng); o.push({ id: 'ranks', label: U.byId[id].name, fam: id, gain: '+2 ranks', apply: R => S.addUpgrade(R, id, 2) }); }
-    const evos = U.eligibleEvos(R); if (evos.length) { const e = pick(evos, R.rng); o.push({ id: 'evo', label: e.name, evo: e.id, gain: 'Evolution', apply: R => U.take(R, { kind: 'evo', id: e.id }) }); }
-    else { const near = U.evos.find(e => !R.evo[e.id] && e.needs.some(k => R.upg[k])); if (near) { const miss = near.needs.find(k => (R.upg[k] || 0) < 3); o.push({ id: 'toward', label: U.byId[miss].name, fam: miss, gain: `+2 ranks (toward ${near.name})`, apply: R => S.addUpgrade(R, miss, 2) }); } }
+    if (fresh) o.push({ id: 'new', label: U.byId[fresh.id].name, fam: fresh.id, gain: 'A new upgrade for your build (rank 1)', gw: 'run', apply: R => U.take(R, fresh) });
+    const own = Object.keys(R.upg); if (own.length) { const id = pick(own, R.rng); o.push({ id: 'ranks', label: U.byId[id].name, fam: id, gain: '+2 ranks to an upgrade you own', gw: 'run', apply: R => S.addUpgrade(R, id, 2) }); }
+    const evos = U.eligibleEvos(R); if (evos.length) { const e = pick(evos, R.rng); o.push({ id: 'evo', label: e.name, evo: e.id, gain: 'Evolution: a free extra power for two upgrades you own', gw: 'run', apply: R => U.take(R, { kind: 'evo', id: e.id }) }); }
+    else { const near = U.evos.find(e => !R.evo[e.id] && e.needs.some(k => R.upg[k])); if (near) { const miss = near.needs.find(k => (R.upg[k] || 0) < 3); o.push({ id: 'toward', label: U.byId[miss].name, fam: miss, gain: `+2 ranks (toward the ${near.name} evolution)`, gw: 'run', apply: R => S.addUpgrade(R, miss, 2) }); } }
     return o;
   }
   /* ---------------- events ----------------
@@ -3039,10 +3222,10 @@ IB.Route = (() => {
   const curseFor = (R, n = 1) => shuffle(IB.Curses.offerable(R), R.rng).slice(0, n);
   const cText = c => `Curse: ${c.name} — ${c.text}`;
   const EVENTS = [
-    { id: 'reliquary', w: .45, name: 'The Reliquary', text: 'Three relics on an altar. Take one, free.', ok: () => true,
+    { id: 'reliquary', w: .3, name: 'The Reliquary', text: 'Three relics on an altar. Take one, free.', ok: () => true,
       choices(R) { return IB.Relics.offer(R, 3).map(id => ({ label: IB.Relics.byId[id].name, relic: id, gain: IB.Relics.byId[id].text, gw: 'run', refs: [{ relic: id }], apply: R => IB.Relics.add(R, id) })); } },
     { id: 'wager', name: 'The Wager', text: 'Bet blood on fortune.', ok: R => R.lives >= 2,
-      choices(R) { const [a, b] = IB.Relics.offer(R, 2); return [{ label: 'Bet a life', gain: `Relics: ${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name}`, gw: 'run', cost: '−1 life', cw: 'now', refs: [{ relic: a }, { relic: b }], apply: R => { R.lives--; IB.Relics.add(R, a); IB.Relics.add(R, b); } },
+      choices(R) { const [a, b] = IB.Relics.offer(R, 2, true); return [{ label: 'Bet a life', gain: `Relics: ${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name}`, gw: 'run', cost: '−1 life', cw: 'now', refs: [{ relic: a }, { relic: b }], apply: R => { R.lives--; IB.Relics.add(R, a); IB.Relics.add(R, b); } },
         { label: 'Walk away', gain: '+6 scrap', gw: 'now', apply: R => { R.scrap += 6; } }]; } },
     { id: 'exchange', name: 'The Foundry Exchange', text: 'Melt one upgrade into another.', ok: R => Object.keys(R.upg).length >= 2,
       choices(R) { const own = shuffle(Object.keys(R.upg), R.rng); const out = [];
@@ -3057,7 +3240,7 @@ IB.Route = (() => {
       choices(R) { return curseFor(R, 2).map(c => ({ label: `Sign: ${c.name}`, gain: `+20% damage · +${Math.round(c.pts * 100 * (1 + R.M.risk))}% points`, gw: 'run', cost: cText(c), cw: 'run', refs: [{ curse: c.id }], apply: R => { R.contract = (R.contract || 0) + 1; IB.Curses.add(R, c.id); S.rebuildHooks(R); } }))
           .concat([{ label: 'Decline', apply: () => {} }]); } },
     { id: 'trial', name: 'The Time Trial', text: 'Beat the clock for a big bonus.', ok: () => true,
-      choices(R) { return [{ label: 'Accept', gain: '+150% of that level’s points if you clear it before game speed reaches Dangerous (×1.6)', gw: 'next', cost: 'The next level is an Elite (+80% brick health, more armor and enemies)', cw: 'next', apply: R => { R.trial = true; R.nextLevel.kind = 'elite'; } },
+      choices(R) { return [{ label: 'Accept', gain: '+150% of that level’s points if you clear it before game speed reaches Dangerous (×1.6)', gw: 'next', cost: 'That level only: an Elite (+80% brick health, more armor and enemies)', cw: 'next', apply: R => { R.trial = true; R.nextLevel.kind = 'elite'; } },
         { label: 'Decline', apply: () => {} }]; } },
     { id: 'salvage', name: 'The Salvage Merchant', text: 'Trade resources for parts.', ok: R => Object.keys(R.upg).length >= 1 && (R.energy >= 16 || R.scrap >= 12),
       choices(R) { const own = Object.keys(R.upg), id = pick(own, R.rng), o = [];
@@ -3065,7 +3248,7 @@ IB.Route = (() => {
         o.push({ label: 'Buy parts', gain: `${U.byId[id].name} +2 ranks`, gw: 'now', cost: '12 scrap', cw: 'now', can: R => R.scrap >= 12, refs: [{ fam: id, add: 2 }], apply: R => { R.scrap -= 12; S.addUpgrade(R, id, 2); } });
         return o.concat([{ label: 'Leave', apply: () => {} }]); } },
     { id: 'siege', name: 'The Siege Challenge', text: 'A tougher wall for a double draft.', ok: () => true,
-      choices(R) { return [{ label: 'Accept', gain: 'Two upgrade drafts after it instead of one', gw: 'next', cost: 'The next level is a siege: elite toughness and 20% more bricks', cw: 'next', apply: R => { R.nextLevel.kind = 'siege'; R.bonusDraft = (R.bonusDraft || 0) + 1; } },
+      choices(R) { return [{ label: 'Accept', gain: 'After that level: 2 drafts instead of 1, so you pick 2 upgrades (each from its own set of cards)', gw: 'next', cost: 'That level only: a siege, with elite brick health (+80%) and 20% more bricks', cw: 'next', apply: R => { R.nextLevel.kind = 'siege'; R.bonusDraft = (R.bonusDraft || 0) + 1; } },
         { label: 'Decline', apply: () => {} }]; } },
     { id: 'altar', name: 'The Cursed Altar', text: 'Pay in blood or in curses.', ok: R => IB.Curses.offerable(R).length > 0 || (R.curses.length && R.lives > 1),
       choices(R) { const out = [];
@@ -3080,7 +3263,7 @@ IB.Route = (() => {
           { label: 'Walk away', apply: () => {} }]; } },
     { id: 'hunt', name: 'The Hunt', text: 'A marked machine waits ahead.', ok: () => true,
       choices(R) { const id = IB.Relics.roll(R);
-        return [{ label: 'Take the contract', gain: `Clear it without losing a life: relic ${IB.Relics.byId[id].name} and +15 scrap`, gw: 'next', cost: 'The next level is an Elite. Lose a life there and you get nothing', cw: 'next', refs: [{ relic: id }],
+        return [{ label: 'Take the contract', gain: `Clear it without losing a life: relic ${IB.Relics.byId[id].name} and +15 scrap`, gw: 'next', cost: 'That level only: an Elite (+80% brick health). Lose a life there and you get nothing', cw: 'next', refs: [{ relic: id }],
           apply: R => { R.hunt = id; R.nextLevel.kind = 'elite'; } },
           { label: 'Pass', apply: () => {} }]; } },
   ];
@@ -3088,9 +3271,9 @@ IB.Route = (() => {
   /** Sometimes an event also leaves a relic lying around. Usually it is guarded or costs something; only occasionally is it free. */
   function relicOption(R) {
     const id = IB.Relics.roll(R), d = IB.Relics.byId[id], x = R.rng(), base = { relic: id, gain: `${d.name}: ${d.text}`, gw: 'run', refs: [{ relic: id }] };
-    if (x < .25) return Object.assign(base, { label: 'Take the unguarded relic', apply: R => IB.Relics.add(R, id) });
-    if (x < .55) return Object.assign(base, { label: 'Take the guarded relic', cost: 'The next level is an Elite (+80% brick health)', cw: 'next', apply: R => { IB.Relics.add(R, id); R.nextLevel.kind = R.nextLevel.kind === 'siege' ? 'siege' : 'elite'; } });
-    if (x < .8) return Object.assign(base, { label: 'Buy the relic', cost: '15 scrap', cw: 'now', can: R => R.scrap >= 15, apply: R => { R.scrap -= 15; IB.Relics.add(R, id); } });
+    if (x < .1) return Object.assign(base, { label: 'Take the unguarded relic', apply: R => IB.Relics.add(R, id) });
+    if (x < .25) return Object.assign(base, { label: 'Take the guarded relic', cost: 'Next level only: an Elite (+80% brick health, more armor and enemies)', cw: 'next', apply: R => { IB.Relics.add(R, id); R.nextLevel.kind = R.nextLevel.kind === 'siege' ? 'siege' : 'elite'; } });
+    if (x < .4) return Object.assign(base, { label: 'Buy the relic', cost: '20 scrap', cw: 'now', can: R => R.scrap >= 20, apply: R => { R.scrap -= 20; IB.Relics.add(R, id); } });
     return null;   // no relic this time
   }
   return { NODES, options, merchant, buyItem, recovery, vault, EVENTS, rollEvent, relicOption };
@@ -3159,6 +3342,7 @@ IB.Flow = (() => {
   function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); if (R.M.routeExtra) for (const o of R.routes) if (o.kind === 'event') o.event = Rt.rollEvent(R).id; }
   function chooseRoute(R, i) {
     const o = R.routes && R.routes[i]; if (!o || R.phase !== 'route') return false;
+    R.pendingAlts = R.routes.filter((x, j) => j !== i).map(x => x.event ? [x.kind, x.event] : [x.kind]); R.pendingVia = o.kind;
     R.routes = null;
     if (['battle', 'elite', 'treasure', 'boss'].includes(o.kind)) { startNext(R, R.nextLevel.kind !== 'battle' && o.kind === 'battle' ? R.nextLevel.kind : o.kind); return true; }
     R.phase = 'stop'; R.stop = { kind: o.kind, then: o.then || 'battle' };
@@ -3172,7 +3356,7 @@ IB.Flow = (() => {
   function withRelic(R, e) { const o = e.choices(R); if (e.id !== 'reliquary') { const r = Rt.relicOption(R); if (r) o.splice(Math.max(0, o.length - 1), 0, r); } return o; }
   function stopChoose(R, i) {
     const st = R.stop; if (!st || !st.opts) return false; const o = st.opts[i]; if (!o || (o.can && !o.can(R))) return false;
-    R.lastEvent = null; o.apply(R); st.chosen = true; if (R.lastEvent) IB.Bus.emit('eventResult', { text: R.lastEvent }); return leaveStop(R);
+    R.lastEvent = null; R.pendingPick = (st.event ? Rt.EVENTS.find(e => e.id === st.event).name + ': ' : '') + o.label; o.apply(R); st.chosen = true; if (R.lastEvent) IB.Bus.emit('eventResult', { text: R.lastEvent }); return leaveStop(R);
   }
   function leaveStop(R) { const then = R.stop.then; R.stop = null; startNext(R, R.nextLevel.kind && R.nextLevel.kind !== 'battle' ? R.nextLevel.kind : then); return true; }
   function startNext(R, kind) { R.nextLevel = { kind: 'battle' }; R.phase = 'level'; S.startLevel(R, R.level + 1, kind); }
@@ -3245,12 +3429,13 @@ IB.Save = (() => {
   /** Leave cheat mode: progress is reset too (so no cheated save survives without cheats); only preferences are kept. */
   function cheatReset(old) { const s = wipe(); if (old && old.settings) s.settings = Object.assign(s.settings, old.settings); if (old && old.tips) s.tips = old.tips; return s; }
   /* ---------- run snapshots (resume) ---------- */
-  const BKEYS = ['hp', 'alive', 'armor', 'bounty', 'weak', 'weakMult', 'scrapVal'];
+  const BKEYS = ['hp', 'alive', 'armor', 'bounty', 'weak', 'weakMult', 'scrapVal', 'pol', 'gilded', 'reward'];
   function snapshot(R) {
     if (!R || R.runOver) return null;
     const snap = { seed: R.seed, level: R.level, lives: R.lives, points: R.points, scrap: R.scrap, energy: R.energy, upg: R.upg, evo: R.evo, curses: R.curses,
       banished: R.banished, reserved: R.reserved, rerolls: R.rerolls, banishes: R.banishes, stats: R.stats, flawless: R.flawless, streak: R.streak || 0, fragments: R.fragments,
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, hunt: R.hunt || null, noLevelEnergy: !!R.noLevelEnergy, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
+      path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
       challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
     if (R.phase === 'level' && R.levelInfo) {
@@ -3265,7 +3450,7 @@ IB.Save = (() => {
     for (const id of Object.keys(R.upg)) delete R.upg[id];
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
-      bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, hunt: snap.hunt || null, noLevelEnergy: !!snap.noLevelEnergy, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
+      path: snap.path || [], pendingVia: snap.pendingVia || null, pendingAlts: snap.pendingAlts || null, pendingPick: snap.pendingPick || null, pendingMarks: snap.pendingMarks || null, bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, hunt: snap.hunt || null, noLevelEnergy: !!snap.noLevelEnergy, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
       cards: snap.cards, routes: snap.routes, draftsLeft: snap.draftsLeft, afterDraft: snap.afterDraft, extraChoice: snap.extraChoice,
       secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
     if (R.curses.includes('adapt')) R.curseAdapt = true;
@@ -3546,13 +3731,19 @@ IB.Cards = (() => {
   });
   I.thunderhead = ['M6 13a4 4 0 0 1 1-7.9A5 5 0 0 1 17 6a3.5 3.5 0 0 1 1 7z', bolt(12, 17, .45)];
   I.bloodpact = [drop(12, 12, 1), l(9, 13, 15, 13)];
+  I.bumpers = [c(8, 9, 4), c(16, 15, 4), c(8, 9, 1.5), c(16, 15, 1.5), l(3, 21, 21, 21)];
+  I.polarity = ['M7 4v9a5 5 0 0 0 10 0V4', l(4, 4, 10, 4), l(14, 4, 20, 4), l(7, 8, 10, 8), l(14, 8, 17, 8)];
+  I.midas = [c(12, 13, 7), 'M9 10l3-4 3 4', l(9, 14, 15, 14)];
+  I.lance = [l(12, 2, 12, 18), 'M8.5 6L12 2l3.5 4', l(7, 21, 17, 21), l(9, 18, 15, 18)];
+  I.portals = [c(6.5, 12, 4.5), c(17.5, 12, 4.5), c(6.5, 12, 1.5), c(17.5, 12, 1.5), l(11, 12, 13, 12)];
+  I.metronome = ['M7 21h10L13.5 3h-3z', l(12, 16, 17, 6), l(9, 17, 15, 17)];
   I.tidal = ['M2 16q3-3 6 0t6 0t6 0', 'M2 20q3-3 6 0t6 0t6 0', 'M5 10q4-6 10-2'];
   I.relic = [pg(12, 2, 20.7, 7, 20.7, 17, 12, 22, 3.3, 17, 3.3, 7), star(12, 12, 4.5, 5)];
   I.keystones = [pg(12, 3, 20, 9, 17, 20, 7, 20, 4, 9), l(12, 3, 12, 20)];
   /* ---- clearer one-liners (kept short; glossary terms are underlined in the game and explained on hover) ---- */
   const SHORT2 = {
     replication: 'Every few kills, an extra ball spawns.', pierce: 'Ball passes through bricks it destroys.', elastic: 'Wall bounces power up the next hit.',
-    homing: 'Ball curves gently toward bricks.', orbitals: 'Orbs circle the ball and hit bricks.', fusion: 'Extra balls attract and merge into bigger ones.',
+    homing: 'Ball curves gently toward bricks.', orbitals: 'Orbs circle the ball and hit bricks.', fusion: 'Extra balls attract and merge into big ones.',
     fragmentation: 'Big hits spray shards at nearby bricks.', phase: 'Every 5 s the ball passes through bricks.', mass: 'Ball grows heavier with each brick hit.',
     memory: 'Kills send an echo along the ball path.', tether: 'A beam between your balls hurts bricks.', splitter: 'Rebounds split off short-lived ghost balls.',
     monolith: 'One giant, hard-hitting main ball.', swarm: 'Extra small balls that grow with kills.', chain: 'Hits can arc lightning to nearby bricks.',
@@ -3575,9 +3766,11 @@ IB.Cards = (() => {
     plating: 'New speed bands give nets and absorbs.', overpressure: 'At high speed, hits burst outward.', anchor: 'Your last ball rewinds instead of being lost.',
     net: 'Floor nets bounce falling balls.', lastball: 'Your last ball hits much harder.', compensation: 'Each lost ball powers up the rest.',
     streak: 'Levels without losing a life stack power.', reconstruct: 'Clears give fragments that rebuild lives.', absorption: 'Plating blocks enemy shots.',
-    reflect: 'Blocked shots fire back at bricks.', bounty: 'Gilded bricks pay big points.', flawless: 'No-life-lost streaks boost points.',
+    reflect: 'Blocked shots fire back at bricks.', bounty: 'Bounty bricks pay huge points.', flawless: 'No-life-lost streaks boost points.',
     treasure: 'Overkill damage pays points.', dividend: 'Scrap boosts your damage.', ascension: 'Perfects stack power; edge hits lose it.',
     recursion: 'Chain effects can echo again.', adaptive: 'Hitting the same brick again ramps damage.', gravity: 'Balls pull shards in and boost them.',
+    bumpers: 'Pinball bumpers power up the ball.', polarity: 'Match the ball colour to the brick.', midas: 'Kills turn neighbours to gold.',
+    lance: 'Hold still, then fire a lance upward.', portals: 'Two linked wormholes power the ball.', metronome: 'Rebounds on the beat hit harder.',
   };
   /* ---- glossary: every term used in descriptions ---- */
   const GLOSS = {
@@ -3685,6 +3878,26 @@ IB.Cards = (() => {
     'phase': ['Phasing', 'Passing through bricks without bouncing, while still damaging them.'],
   });
   Object.assign(GLOSS, {
+    'target': ['Target', 'Anything you can damage: a brick, an enemy or a boss part.'],
+    'kill': ['Kill', 'Destroying a brick or enemy (anything that reaches 0 health).'],
+    'shot': ['Shot', 'A projectile fired by an enemy, a boss or a hostile brick. Getting hit stuns the paddle.'],
+    'debris': ['Debris', 'Chunks thrown out when a brick is destroyed (with Debris Weaponization). They fly on and damage what they hit.'],
+    'column': ['Column', 'A vertical line of bricks (the same x position, all the way up).'],
+    'lightning': ['Lightning', 'Shock damage that jumps from target to target. It counts as shock for statuses.'],
+    'plate': ['Armor plate', 'One layer of armor. Each plate cuts damage until it is stripped (see Armor).'],
+    'cluster': ['Densest cluster', 'The spot with the most living bricks packed together; area effects aim there.'],
+    'beam': ['Beam', 'A straight line of damage hitting everything along it.'],
+    'stun': ['Stun', 'A stunned paddle can’t move or hit for a moment (from hostile shots).'],
+    'weapon': ['Automated weapon', 'Anything that fires on its own: turrets, drones, artillery, mines, sentries.'],
+    'infection': ['Infection', 'Poison that spreads: an infected brick passes it to neighbours when it dies.'],
+    'lava': ['Lava', 'Burning ground left behind (Molten Core): bricks touching it keep taking fire damage.'],
+    'gravity': ['Gravity well', 'A point that pulls balls, debris and fragments toward it.'],
+    'drone': ['Drone', 'A small helper that flies around, shooting down hostile shots and striking bricks.'],
+    'time bank': ['Time Bank', 'Stores calm time while the game is slow; spend it later to wind the level timer back.'],
+    'catch': ['Catch', 'Getting the paddle under a falling ball or pickup.'],
+    'points': ['Points', 'Earned by destroying bricks; spent in the Workshop between runs. Higher speed bands and combos give more.'],
+    'workshop': ['Workshop', 'Permanent upgrades bought with points between runs. They apply to every future run.'],
+    'secondary': ['Secondary ball', 'Any extra ball besides your main ball. Losing one costs nothing.'],
     'trialchip': ['Time Trial (this level)', 'Clear this level before game speed reaches Dangerous (×1.6) to earn +150% of its points.'],
     'huntchip': ['Hunt (this level)', 'Clear this elite level without losing a life to win the promised relic and +15 scrap.'],
     'lost ball': ['Lost ball', 'A ball that falls past the paddle (and past any safety net). Losing your last ball costs a life.'],
@@ -3716,7 +3929,7 @@ IB.Cards = (() => {
     'fusion': ['Fusion', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
     'fuse': ['Fuse', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
   });
-  const ALIAS = { 'lost balls': 'lost ball', 'balls lost': 'lost ball', 'ball lost': 'lost ball', clears: 'clear', cleared: 'clear', clearing: 'clear', 'full charge': 'fully charged', 'full charges': 'fully charged', rewinds: 'rewind', rewound: 'rewind', lives: 'life', hazards: 'hazard', fusing: 'fusion', fused: 'fusion', fuses: 'fusion', 'difficult clears': 'difficult', 'gold bricks': 'gold brick', strongboxes: 'strongbox', 'fuse bricks': 'fuse brick', 'level timer': 'level timer', releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
+  const ALIAS = { targets: 'target', kills: 'kill', killed: 'kill', shots: 'shot', columns: 'column', plates: 'plate', stunned: 'stun', stuns: 'stun', weapons: 'weapon', 'automated weapons': 'weapon', infected: 'infection', drones: 'drone', 'gravity well': 'gravity', 'densest cluster': 'cluster', beams: 'beam', catches: 'catch', caught: 'catch', 'secondary balls': 'secondary', 'extra balls': 'secondary', 'extra ball': 'secondary', 'lost balls': 'lost ball', 'balls lost': 'lost ball', 'ball lost': 'lost ball', clears: 'clear', cleared: 'clear', clearing: 'clear', 'full charge': 'fully charged', 'full charges': 'fully charged', rewinds: 'rewind', rewound: 'rewind', lives: 'life', hazards: 'hazard', fusing: 'fusion', fused: 'fusion', fuses: 'fusion', 'difficult clears': 'difficult', 'gold bricks': 'gold brick', strongboxes: 'strongbox', 'fuse bricks': 'fuse brick', 'level timer': 'level timer', releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
     neighbor: 'neighbour', neighbors: 'neighbour', neighbours: 'neighbour', absorbed: 'absorb', absorbs: 'absorb', absorbing: 'absorb', drafts: 'draft', rings: 'ring',
     'game-seconds': 'game-second', 'game seconds': 'game-second', 'game-s': 'game-second', 'real seconds': 'real second', satellites: 'satellite', storeys: 'storey', escalates: 'escalation',
     telegraphed: 'telegraph', formations: 'formation', phased: 'phase', phasing: 'phase', fragments: 'fragment', statuses: 'status', bolts: 'bolt', projectiles: 'projectile', missiles: 'missile', enemies: 'enemy' };
@@ -3732,6 +3945,12 @@ IB.Cards = (() => {
   }
   /* ---- what specific pairs do together (beyond the shared +10% synergy damage) ---- */
   const SYNTEXT = {
+    'bumpers+elastic': 'Pinball Wizard: bumps count as wall bounces and stack Elasticity.', 'bumpers+kinetic': 'Bumped balls carry both bonuses into the next hit.', 'bumpers+portals': 'Bumpers send balls into wormholes for double power-ups.',
+    'polarity+timing': 'Perfect rebounds pick your colour on purpose at Polarity rank 10.', 'mark+polarity': 'Marked bricks of your colour take both bonuses.', 'chaos+polarity': 'Two random-colour systems: big swings both ways.',
+    'bounty+midas': 'King Midas: gilding spreads and gilded bricks burst into shrapnel.', 'midas+treasure': 'Overkill on gilded bricks pays 4× the points.', 'dividend+midas': 'Gilded bricks drop scrap, and scrap raises your damage.',
+    'charge+lance': 'Impaler: lances fire three abreast and ignore armor.', 'lance+pierce': 'The lance clears a column; the ball pierces through what is left.', 'lance+metronome': 'Brace, then release on the beat: two multipliers on one rebound.',
+    'homing+portals': 'Event Horizon: wormholes pull balls in; each pass powers 50% more.', 'memory+portals': 'Trajectory echoes replay through the wormholes too.',
+    'metronome+timing': 'Syncopation: perfect rebounds always count as on the beat.', 'combo+metronome': 'On-beat rebounds keep the ball hitting, so combos climb.', 'metronome+streak': 'Rhythm and survival: two stacking bonuses for steady play.',
     'combustion+frost': 'Thermal shock: heat and chill on one brick burst for big damage and strip armor.',
     'combustion+poison': 'Toxic flare: poison on a burning brick explodes.',
     'corrosion+poison': 'Rot: 3+ corrosion stacks make poison hit 50% harder.',
@@ -3763,7 +3982,7 @@ IB.Cards = (() => {
     memory: r => [['Echo damage', pct(.4 + r * .1)], ['Cooldown', '1.5 s']],
     steering: r => [['Reserve', f1(1.5 + r * .4) + ' s'], ['Turn', f1(2.4 + r * .3) + ' rad/s'], ['Refill per rebound', f1(.5 + r * .1) + ' s']],
     tether: r => [['Line damage', pct(.5 + r * .25) + '/s']],
-    gravity: r => [['Pull range', mn(320, 160 + r * 15) + ' px'], ['Shard bonus', '+' + pct(.25 + r * .1)]],
+    gravity: r => [['Pull range', IB.U.bwShort(mn(320, 160 + r * 15))], ['Shard bonus', '+' + pct(.25 + r * .1)]],
     splitter: r => [['Every', `${mx(3, 8 - (r >> 1))} rebounds`], ['Ghost power', pct(.5 + r * .05)], ['Ghost life', f1(2.5 + r * .2) + ' s']],
     monolith: r => [['Main ball damage', '×' + f1(1.5 + r * .3)], ['Absorbs new balls', '35% each']],
     swarm: r => [['Extra balls', mn(6, 1 + (r >> 1))], ['Ball damage', '60%'], ['Growth per kill', '+' + pct(.01 * r)]],
@@ -3771,8 +3990,8 @@ IB.Cards = (() => {
     collapse: r => [['First storey', pct(mn(.9, .6 + r * .2)) + ' of blow'], ['Storeys', mn(6, 1 + Math.floor(r / 3))]],
     overkill: r => [['Carried', pct(mn(.9, .4 + r * .1))], ['Split into', mn(4, r > 5 ? 1 + Math.floor((r - 5) / 3) : 1)]],
     fracture: r => [['Per crack', '+' + pct(.04 + r * .01)], ['Spread chance', pct(mn(1, .3 + r * .05))]],
-    charges: r => [['Charges per brick', 3 + Math.floor(r / 3)], ['Blast per charge', f2(.5 + r * .15) + '×'], ['Radius', mn(160, 60 + r * 5) + ' px']],
-    shockwave: r => [['Every', `${mx(2, 5 - Math.floor(r / 3))} hits`], ['Ring damage', pct((.4 + r * .1) * (r > 14 ? 1 + (r - 14) * .08 : 1))], ['Radius', mn(260, 90 + r * 12) + ' px']],
+    charges: r => [['Charges per brick', 3 + Math.floor(r / 3)], ['Blast per charge', f2(.5 + r * .15) + '×'], ['Radius', IB.U.bwShort(mn(160, 60 + r * 5))]],
+    shockwave: r => [['Every', `${mx(2, 5 - Math.floor(r / 3))} hits`], ['Ring damage', pct((.4 + r * .1) * (r > 14 ? 1 + (r - 14) * .08 : 1))], ['Radius', IB.U.bwShort(mn(260, 90 + r * 12))]],
     debris: r => [['Chunks', mn(5, 2 + Math.floor(r / 3))], ['Chunk damage', pct(.3 + r * .1)]],
     reservoir: r => [['Stored', pct(mn(.8, .2 + r * .05))], ['Released to', mn(6, 3 + mx(0, Math.floor((r - 12) / 4))) + ' bricks']],
     cleave: r => [['Behind takes', pct(.3 + r * .1)], ['Depth', r >= 5 ? 2 : 1]],
@@ -3796,7 +4015,7 @@ IB.Cards = (() => {
     kinetic: r => [['Max bonus', '+' + pct(.35 + r * .15)]],
     dash: r => [['Cooldown', f2(mx(.8, 2.6 - r * .15)) + ' s'], ['Energized hits', 1 + Math.floor(r / 3)], ['Power', '×' + f2(1.5 + r * .25)]],
     echo: r => [['Echo rebounds', (1 + r) + '/level']],
-    parry: r => [['Needs speed', mx(300, 700 - r * 40) + ' px/s'], ['Return bolt', (2 + r) + '×']],
+    parry: r => [['Needs speed', IB.U.bwShort(mx(300, 700 - r * 40)) + '/s'], ['Return bolt', (2 + r) + '×']],
     bulwark: r => [['Edge deflects', 'shots, +1 absorb'], ['Edge rebound', '+' + pct(.3 + r * .1)]],
     barrage: r => [['Bolts', mn(7, 2 + Math.floor(r / 3))], ['Bolt damage', pct((.25 + r * .08) * (r > 15 ? 1 + (r - 15) * .05 : 1))]],
     battery: r => [['Charge rate', pct(1 + r * .15)], ['Discharge', f1(2 + r * .8) + '×']],
@@ -3806,7 +4025,7 @@ IB.Cards = (() => {
     heatsink: r => [['Erupts at', '300 heat'], ['Firestorm', f1(1 + r * .4) + '×']],
     turret: r => [['Fires every', f2(mx(.3, 1.5 - r * .08)) + ' s'], ['Damage', pct(.45 + r * .15)], ['Barrels', r >= 5 ? 2 : 1]],
     drone: r => [['Intercept', f2(mx(.35, 1.2 - r * .08)) + ' s'], ['Strike', f2(.8 + r * .25) + '×']],
-    artillery: r => [['Shell every', f1(mx(2.5, 8 - r * .45)) + ' s'], ['Shell', f1(1 + r * .4) + '×'], ['Radius', 85 + r * 4 + ' px']],
+    artillery: r => [['Shell every', f1(mx(2.5, 8 - r * .45)) + ' s'], ['Shell', f1(1 + r * .4) + '×'], ['Radius', IB.U.bwShort(85 + r * 4)]],
     mines: r => [['Max mines', 6 + r], ['Blast', f1(.8 + r * .3) + '×']],
     forge: r => [['Material per missile', mx(4, 10 - (r >> 1))], ['Missile', f2(1.2 + r * .45) + '×']],
     conversion: r => [['Ally lasts', 8 + r * 2 + ' s'], ['Ally shots', pct(.4 + r * .15)]],
@@ -3839,11 +4058,17 @@ IB.Cards = (() => {
     permafrost: r => [['Frozen take', '+' + Math.round(mn(1, .1 + r * .04) * 100) + '%'], ['Chill on death', 40 + r * 5]],
     keen: r => [['Crit chance', '+' + Math.round(mn(.4, .05 + r * .015) * 100) + '%'], ['Crit damage', '+' + r * 8 + '%'], ['Slash', pct(.4 + r * .05)]],
     livewire: r => [['At full energy', '+' + Math.round((.3 + r * .12) * 100) + '% dmg']],
-    comet: r => [['Burn radius', 24 + r * 2 + ' px'], ['Burn', pct(.15 + r * .05) + ' × speed']],
+    comet: r => [['Burn radius', IB.U.bwShort(24 + r * 2)], ['Burn', pct(.15 + r * .05) + ' × speed']],
     thunderhead: r => [['Every', `${mx(5, 12 - (r >> 1))} kills`], ['Strikes', 3 + Math.floor(r / 2)], ['Strike damage', pct(.6 + r * .15)]],
     bloodpact: r => [['Per missing life', '+' + Math.round((.2 + r * .06) * 100) + '% direct']],
     tidal: r => [['Every', `${mx(12, 25 - r)} kills`], ['Bricks hit', 'up to 30'], ['Wave damage', pct(.4 + r * .1)]],
     adaptive: r => [['Per repeat hit', '+' + pct(.2 + r * .1)], ['Max', 5]],
+    bumpers: r => [['Bumpers', mn(4, 1 + Math.floor(r / 3))], ['After a bump', '+' + pct(.25 + r * .05) + ' next hit'], ['Zap', pct(.5 + r * .15) + ' ball dmg']],
+    polarity: r => [['Matching colour', '×' + f1(mn(3, 1.5 + r * .1))], ['Other colour', '×0.85']],
+    midas: r => [['Gild chance per kill', pct(mn(.35, .1 + r * .025))], ['Gilded bricks', '4× points, +1 scrap'], ['Gilded take', '+' + pct(.1 + r * .03) + ' damage']],
+    lance: r => [['Hold still for', f2(mx(.3, .8 - r * .04)) + ' s'], ['Lance', f1(1.2 + r * .3) + '× per brick'], ['Bricks hit', 6 + r]],
+    portals: r => [['Exit power', '×' + f2(1.3 + r * .05)], ['Shock line', pct(.4 + r * .1) + ' ball dmg']],
+    metronome: r => [['On-beat window', '±' + f2(mn(.2, .12 + r * .008)) + ' s'], ['On-beat hit', '×' + f1(1.5 + r * .1)], ['Streak bonus', '+5% per beat']],
   };
   const SHORT = {
     replication: 'Kills spawn extra balls.', pierce: 'Ball punches through bricks it destroys.', elastic: 'Wall bounces charge the next hit.', homing: 'Ball bends toward targets.',
@@ -3863,11 +4088,11 @@ IB.Cards = (() => {
     overdrive: 'Speed becomes damage.', emergency: 'Slow-mo saves near-misses.', delayed: 'Hits repeat a second later.', borrowed: 'Frozen speed early, faster later.', race: 'Fast clears pay out.',
     plating: 'Speed bands grant protection.', overpressure: 'High speed makes hits burst.', anchor: 'Rewind a lost ball.', net: 'Floor net catches balls.', lastball: 'Last ball hits harder.',
     compensation: 'Lost balls empower the rest.', streak: 'Flawless levels stack power.', reconstruct: 'Hard clears rebuild lives.', absorption: 'Plating absorbs shots.', reflect: 'Absorbed shots fire back.',
-    bounty: 'Gilded bricks pay big.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
+    bounty: 'Bounty bricks pay huge points.', flawless: 'No-loss streak pays more.', treasure: 'Overkill pays points.', dividend: 'Scrap makes you stronger.', ascension: 'Perfects stack, edges lose.',
     recursion: 'Chain effects echo.', adaptive: 'Repeated hits ramp up.',
-    thunderhead: 'Kills summon lightning strikes.', bloodpact: 'Fewer lives = harder hits.', tidal: 'Kills build waves that sweep the wall.',
+    thunderhead: 'Kills summon lightning strikes.', bloodpact: 'Fewer lives left = more damage.', tidal: 'Kills build waves that sweep the wall.',
     rowbreak: 'Hits shake the whole row.', charm: 'More good pickups; catches fire shards.', sentry: 'Wall guns shoot bricks.', magma: 'Burning bricks drip lava below.',
-    permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy = harder hits.', comet: 'Main ball scorches what it passes.',
+    permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy bar = more damage.', comet: 'Main ball scorches what it passes.',
   };
   // Workshop node presentation: icon + stats + stacking rule
   const NI = { imp_dmg: 'hammer', imp_crit: 'crosshair', imp_critdmg: 'critdmg', imp_boss: 'crown', imp_armor: 'armorcrack', man_balls: 'balls3', man_secondary: 'alloy', pad_width: 'width', pad_agility: 'drive',
@@ -3876,7 +4101,7 @@ IB.Cards = (() => {
     en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
     rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
     pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', pk_cache: 'relic', pad_serve: 'perfect', ec_combo: 'combo', ks_vault: 'potion', ks_relic: 'relic', ks_twin: 'balls3', ks_carto: 'signpost', ks_heirloom: 'crown', ks_overload: 'battery2',
-    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', en_start: 'battery2', pk_potency: 'potion' };
+    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', cr_pinball: 'bumpers', en_overflow: 'excess', rs_ledger: 'cards', def_comeback: 'bloodpact', en_start: 'battery2', pk_potency: 'potion' };
   const starterFam = n => n.kind === 'unlock' && n.name.startsWith('Starter: ') ? Object.keys(IB.Upgrades.byId).find(k => n.name.slice(9) === IB.Upgrades.byId[k].name) : null;
   function nodeIcon(n) { if (n.ability) return 'a_' + n.ability; const f = starterFam(n); if (f) return f; if (n.branch === 'cross') return 'evo'; return NI[n.id] || 'sparkle'; }
   /** Stacking rule shown in the Workshop detail panel. */
@@ -3898,7 +4123,7 @@ IB.Cards = (() => {
     imp_dmg: ['All damage', r => '×' + IB.U.fmtL(r * Math.log(1.08))], imp_crit: ['Crit chance', r => pct(mn(r, 20) * .025) + (r > 20 ? ` · +${(r - 20) * 6}% crit dmg` : ''), 20],
     imp_critdmg: ['Crit damage', r => x2(2 + r * .15)], imp_boss: ['Boss & elite damage', r => x2(1.1 ** r)], imp_armor: ['Armor stripped per hit', r => `${1 + r} plates`],
     man_balls: ['Balls per serve', r => `${1 + mn(r, 3)}` + (r > 3 ? ` · +${(r - 3) * 8}% ball dmg` : ''), 3], man_secondary: ['Extra-ball damage', r => pct(.5 + r * .06)],
-    pad_width: ['Paddle width', r => `+${mn(r, 10) * 6}px` + (r > 10 ? ` · +${(r - 10) * 4}% rebound` : ''), 10], pad_agility: ['Key speed', r => `+${mn(r, 10) * 8}%` + (r > 10 ? ` · +${(r - 10) * 3}% perfect` : ''), 10],
+    pad_width: ['Paddle width', r => `+${IB.U.padPct(mn(r, 10) * 6)} width` + (r > 10 ? ` · +${(r - 10) * 4}% rebound` : ''), 10], pad_agility: ['Key speed', r => `+${mn(r, 10) * 8}%` + (r > 10 ? ` · +${(r - 10) * 3}% perfect` : ''), 10],
     pad_perfect: ['Perfect hit bonus', r => x2(1.5 + r * .1) + ` · zone ${12 + mn(r, 10)}%`], dem_blast: ['Explosion damage', r => x2(1.08 ** r)],
     dem_chain: ['Chain strength', r => pct(.5 + mn(r, 10) * .03) + (r > 10 ? ` · +${(r - 10) * 4}% secondary` : ''), 10], dem_volatile: ['Explosive bricks', () => '2× as common, 2× blast'],
     el_fire: ['Heat & burn', r => x2(1.07 ** r)], el_frost: ['Chill & shatter', r => x2(1.07 ** r)], el_poison: ['Poison', r => x2(1.07 ** r)], el_corrode: ['Corrosion', r => x2(1.07 ** r)], el_shock: ['Arc damage', r => x2(1.07 ** r)],
@@ -3914,24 +4139,26 @@ IB.Cards = (() => {
     rs_pick: ['Starter choice', () => 'Pick 1 of 3'], rs_evo: ['Evolution offers', r => pct(.25 + mn(r, 5) * .1) + (r > 5 ? ` · +${r - 5} ranks` : ''), 5],
     ex_merchant: ['Route', () => 'Merchants'], ex_treasure: ['Route', () => 'Treasure'], ex_recovery: ['Route', () => 'Recovery'], ex_vault: ['Route', () => 'Research vaults'],
     ex_start: ['Start up to level', r => `${1 + r * 5}`], ex_mut: ['Bosses', () => 'Mutate, +60% pts'], ex_risk: ['Curse points', r => `+${r * 10}%`],
-    imp_first: ['First hit each level', r => `×${3 + r}`], ec_record: ['Points past your best', r => `+${r * 20}%`], def_second: ['Last-life save', () => 'Once per run'],
+    imp_first: ['First hit each level', r => `×${3 + r}`], ec_record: ['Points past your best', r => `+${r * 20}%`], def_second: ['Last Stand: bricks lose', r => `${[50, 50, 65, 80][Math.min(3, r || 1)]}% health`, 3],
     en_start: ['Energy at level start', r => `+${mn(r, 10) * 10}` + (r > 10 ? ` · +${(r - 10) * 2}% power` : ''), 10], pk_potency: ['Pickup duration', r => `+${r * 8}%`],
     pk_cache: ['Relics at start', r => `${Math.max(1, r)}`], pad_serve: ['First rebound', () => 'always perfect'], ec_combo: ['Combo lasts', r => `+${(Math.min(r, 5) * .6).toFixed(1)}s` + (r > 5 ? ` · +${(r - 5) * 2}% pts` : ''), 5],
     ks_vault: ['Pickups last', () => 'whole level'], ks_relic: ['Relic drops', r => `×${1 + Math.max(1, r)}`], ks_twin: ['Extra main ball', () => '70% power'],
     ks_carto: ['Route options', () => '+1, events named'], ks_heirloom: ['Free upgrades at start', r => `${Math.max(1, r)} at rank 2`], ks_overload: ['Energy', () => 'cap ×2, costs −25%'],
+    cr_pinball: ['Bumpers in every level', r => `${r || 1}`, 3], en_overflow: ['Overflow damage cap', r => `+${15 * (r || 1)}%`, 5], rs_ledger: ['Stamped card', r => `every ${6 - Math.min(3, r || 1)}th draft`, 3],
+    def_comeback: ['After losing a life', r => `+${60 + 20 * (r || 1)}% for 8 s`, 5],
     ks_evolab: ['Evolutions need', () => 'rank 2'], ks_momentum: ['Damage per level reached', r => `+${Math.max(1, r)}% (max +200%)`], ks_bossbreak: ['Boss damage', r => `+${40 * r}%`], ks_insight: ['Every 5th level', () => '+1 pick'],
     pk_luck: ['Good pickups', r => `+${mn(r, 10) * 10}%` + (r > 10 ? ` · +${(r - 10) * 5}% duration` : ''), 10], pk_magnet: ['Pickup pull', r => `${r || 1}/3`],
     pk_hazard: ['Hazards', r => `−${mn(r, 10) * 4}% · −${mn(r, 10) * 5}% time` + (r > 10 ? ` · +${(r - 10) * 2} energy` : ''), 10],
   };
   function nodeShort(n) {
     if (NODE[n.id]) return NODE[n.id][0];
-    if (n.ability) { const a = IB.Abilities.byId[n.ability]; return n.kind === 'unlock' ? (a.text.split(/(?<=\.)\s/)[0]) : 'Ability strength'; }
+    if (n.ability) { const a = IB.Abilities.byId[n.ability]; return n.kind === 'unlock' ? (a.text.split(/(?<=\.)\s/)[0]) : `Makes ${a.name} stronger`; }
     if (starterFam(n)) return 'Run upgrade, owned from the start';
     return n.desc(1);
   }
   function nodeValue(n, r) {
     if (NODE[n.id]) return NODE[n.id][1](r);
-    if (n.ability && n.kind !== 'unlock') return '×' + f2(1.1 ** r);
+    if (n.ability && n.kind !== 'unlock') return r ? IB.Abilities.byId[n.ability].masteryText(r).replace(/\s*\(Rank \d+:[^)]*\)/g, '').replace(/\.$/, '') : 'not trained';
     if (starterFam(n)) return `rank ${r || 1} at start`;
     if (n.kind === 'cross' || n.branch === 'cross') return r ? 'Active' : 'Inactive';
     return r ? 'Owned' : '—';
@@ -3966,21 +4193,43 @@ IB.Render = (() => {
     box: { a: '#7a6444', b: '#4a3a24', speck: '#c4a060', edge: '#241a0e' }, fuse: { a: '#5a2e26', b: '#341814', speck: '#d0603a', edge: '#180806' },
     relay: { a: '#5a5e62', b: '#383b3e', speck: '#b0643a', edge: '#1c1d1f' }, boss: { a: '#5b5048', b: '#2f2823', speck: '#6e6258', edge: '#15110e' },
   };
+  let minR = 0, minPadH = 0;
+  const POL = ['#e8a33a', '#4aa3e0'];   // Polarity: amber, blue
   let cv, ctx, scale = 1, dpr = 1, bg = null, sprites = new Map(), cracks = new Map(), settings = { fx: 1, shake: 1, reducedMotion: false, numbers: true };
   const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], chunks: [], motes: [], sweep: 0, flash: 0, combo: null, shake: 0 };
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); }
   function setSettings(s) { settings = Object.assign(settings, s); }
+  /* View: zoom > 1 is the portrait camera — the arena is shown bigger and the view slides sideways to follow the play. */
+  let zoom = 1, camX = 0, qcap = 2, lastW = 0, lastH = 0;
+  const view = () => ({ camX, viewW: C.W / zoom, zoom });
+  function setZoomMode(m) {
+    const portrait = typeof matchMedia !== 'undefined' && matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
+    zoom = !portrait || m === 'off' ? 1 : m === 'auto' ? 1.5 : Math.max(1, +m || 1); camX = Math.min(Math.max(0, camX), C.W - C.W / zoom); return zoom;
+  }
+  const QUAL = { high: 2, balanced: 1.5, low: 1 };
+  function setQuality(q) { qcap = QUAL[q] || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 1.5 : 2); if (lastW) resize(lastW, lastH, true); }
+  function lowerQuality() { if (qcap <= 1) return false; qcap = qcap > 1.5 ? 1.5 : 1; if (lastW) resize(lastW, lastH, true); return true; }
   function resize(w, h) {
-    dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
-    if (w < 2 || h < 2) return false;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / C.W;
+    dpr = Math.min(qcap, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    if (w < 2 || h < 2) return false; lastW = w; lastH = h;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / (C.W / zoom);
     sprites.clear(); cracks.clear(); bg = buildBg(); return true;
+  }
+  // follow the paddle and the ball most likely to need catching
+  function updateCam(R, rdt) {
+    if (zoom <= 1 || !R || !R.paddle) { camX = 0; return; }
+    const p = R.paddle, vw = C.W / zoom; let b = null;
+    for (const o of R.balls) if (o.alive && o.vy > 0 && (!b || o.y > b.y)) b = o;
+    const f = b ? p.x * .55 + b.x * .45 : p.x;
+    let t = Math.min(Math.max(f - vw / 2, p.x + p.w / 2 + 30 - vw), p.x - p.w / 2 - 30);   // the paddle is always on screen
+    t = Math.min(Math.max(0, t), C.W - vw);
+    camX += (t - camX) * Math.min(1, (rdt || .016) * 7);
   }
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   function noise(g, w, h, col, n, sz = 1.2) { g.fillStyle = col; for (let i = 0; i < n; i++) { const x = Math.random() * w, y = Math.random() * h; g.globalAlpha = .15 + Math.random() * .35; g.fillRect(x, y, sz, sz); } g.globalAlpha = 1; }
   const T = () => IB.Theme.get().cv;
   function buildBg() {
-    const c = mk(cv.width, cv.height), g = c.getContext('2d'); g.scale(scale, scale); const th = T();
+    const c = mk(C.W * scale, C.H * scale), g = c.getContext('2d'); g.scale(scale, scale); const th = T();
     const gr = g.createLinearGradient(0, 0, 0, C.H); gr.addColorStop(0, th.top); gr.addColorStop(1, th.bot);
     g.fillStyle = gr; g.fillRect(0, 0, C.W, C.H);
     // riveted iron plates
@@ -4077,6 +4326,9 @@ IB.Render = (() => {
     Bus.on('tremor', e => { for (const [x, y] of e.row) fx.arcs.push({ x1: e.x, y1: e.y, x2: x, y2: y, life: .16, max: .16, col: 'rgba(200,170,120,.8)' }); cap(fx.arcs, 60); });
     Bus.on('lava', e => { fx.arcs.push({ x1: e.x, y1: e.y, x2: e.x, y2: e.y2, life: .25, max: .25, col: 'rgba(230,110,40,.9)' }); cap(fx.arcs, 60); });
     Bus.on('opening', e => ring(e.x, e.y, 60, 'rgba(240,210,140,.9)', 3));
+    Bus.on('portal', a => { fx.arcs.push({ x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, life: .3, max: .3, col: 'rgba(180,160,250,.9)' }); cap(fx.arcs, 60); });
+    Bus.on('beat', e => ring(e.x, e.y, 70, 'rgba(160,220,200,.9)', 2));
+    Bus.on('gild', t => ring(t.x + t.w / 2, t.y + t.h / 2, 40, 'rgba(240,200,90,.95)', 2));
     Bus.on('arc', a => { fx.arcs.push(Object.assign({ life: .18, max: .18 }, a)); cap(fx.arcs, 60); });
     Bus.on('repair', a => fx.arcs.push(Object.assign({ life: .3, max: .3, kind: 'repair' }, a)));
     Bus.on('intercept', a => fx.arcs.push(Object.assign({ life: .15, max: .15, kind: 'laser' }, a)));
@@ -4107,11 +4359,13 @@ IB.Render = (() => {
   /* ---------------- main draw ---------------- */
   function draw(R, alpha, rdt) {
     updateFx(rdt);
+    updateCam(R, rdt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (bg) ctx.drawImage(bg, 0, 0);
+    if (bg) ctx.drawImage(bg, -camX * scale, 0);
     const sh = fx.shake, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
-    ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
+    ctx.setTransform(scale, 0, 0, scale, (sx - camX) * scale, sy * scale);
     if (!R) return;
+    minR = 3.6 * dpr / scale; minPadH = 7 * dpr / scale;   // never draw the ball or paddle too small to see
     scaleLog = R.scaleLog || 0;
     { const ac = IB.Theme.get().ui.accL; ctx.fillStyle = ac; for (const m of fx.motes) { ctx.globalAlpha = .08 + .06 * Math.sin(m.ph * 2); ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
     drawZones(R, 'under');
@@ -4119,6 +4373,7 @@ IB.Render = (() => {
     drawLinks(R);
     for (const t of R.bricks) if (t.alive) drawBrick(R, t);
     for (const e of R.enemies) if (e.alive) drawEnemy(R, e);
+    drawMech(R, rdt);
     drawMines(R);
     drawPickups(R);
     drawProjectiles(R);
@@ -4135,8 +4390,8 @@ IB.Render = (() => {
     for (const t of fx.texts) { const k = t.life / t.max; ctx.globalAlpha = Math.min(1, k * 2); ctx.font = '700 22px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'center';
       const y = t.y - (1 - k) * 50; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,10,12,.85)'; ctx.strokeText(t.text, t.x, y); ctx.fillStyle = t.col; ctx.fillText(t.text, t.x, y); }
     ctx.globalAlpha = 1;
-    if (R.boss) drawBossBar(R);
     drawOverlayFx();
+    if (R.boss) drawBossBar(R);
     drawPressure(R, rdt);
   }
   function drawLinks(R) {
@@ -4179,6 +4434,9 @@ IB.Render = (() => {
     if (t.bounty) { ctx.strokeStyle = '#d8aa48'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); }
     if (t.weak) { const r = Math.min(w, h) * .38 + Math.sin(R.realT * 8) * 1.5; ctx.strokeStyle = '#f0d08a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, r, 0, 7); ctx.moveTo(x + w / 2 - r - 4, y + h / 2); ctx.lineTo(x + w / 2 - r + 3, y + h / 2); ctx.moveTo(x + w / 2 + r + 4, y + h / 2); ctx.lineTo(x + w / 2 + r - 3, y + h / 2); ctx.stroke(); }
     ctx.globalAlpha = 1;
+    // Polarity colour stripe and Midas gilding
+    if (t.pol != null && R.upg.polarity) { ctx.fillStyle = t.pol ? POL[1] : POL[0]; ctx.fillRect(x + 2, y + 1, w - 4, 4); }
+    if (t.gilded) { ctx.strokeStyle = `rgba(240,200,90,${.75 + .25 * Math.sin(R.realT * 6 + t.x)})`; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
     // hit points — always visible (except during a Blackout hazard)
     const s = R.blackout && !t.boss ? '?' : IB.U.fmtS(t.hp, R.scaleLog), tw = t.role === 'core' ? w * .62 : w, fs = Math.min(h * .58, (tw - 6) / (s.length * .58 + .2), t.role === 'core' ? 30 : 22);
     if (fs >= 7) {
@@ -4262,9 +4520,24 @@ IB.Render = (() => {
     const f = e.hp / e.maxHp; ctx.fillStyle = '#1a1410'; ctx.fillRect(x, y + h + 3, w, 3); ctx.fillStyle = PAL.danger; ctx.fillRect(x, y + h + 3, w * f, 3);
     if (e.shielding && e.shielding.alive) { ctx.strokeStyle = 'rgba(176,100,58,.6)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(e.shielding.x + e.shielding.w / 2, e.shielding.y + e.shielding.h / 2); ctx.stroke(); ctx.setLineDash([]); }
   }
+  /* Pinball bumpers and wormholes */
+  function drawMech(R, rdt) {
+    if (R.bumpers) for (const k of R.bumpers) { k.lit = Math.max(0, (k.lit || 0) - (rdt || 0)); const L = k.lit / .3;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(k.x + 3, k.y + 5, k.r, 0, 7); ctx.fill();
+      const g = ctx.createRadialGradient(k.x - k.r * .3, k.y - k.r * .35, 2, k.x, k.y, k.r); g.addColorStop(0, L ? '#fff2c8' : '#d8c9a8'); g.addColorStop(1, L ? '#e0a040' : '#6e5a3a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(k.x, k.y, k.r * (1 + L * .12), 0, 7); ctx.fill();
+      ctx.strokeStyle = L ? '#ffe7a0' : '#a8875a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(k.x, k.y, k.r * .62, 0, 7); ctx.stroke();
+      if (L) { ctx.strokeStyle = `rgba(255,220,140,${L})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(k.x, k.y, k.r + 10 * (1 - L) + 4, 0, 7); ctx.stroke(); } }
+    if (R.moon && R.relics && R.relics.moon) { const m = R.moon; const g = ctx.createRadialGradient(m.x - 10, m.y - 10, 3, m.x, m.y, 34); g.addColorStop(0, '#e6e2d6'); g.addColorStop(1, '#6d6a62');
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(m.x + 4, m.y + 6, 32, 0, 7); ctx.fill(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, 32, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(80,76,68,.5)'; for (const [dx, dy, rr2] of [[-9, -6, 6], [10, 4, 5], [-2, 12, 4]]) { ctx.beginPath(); ctx.arc(m.x + dx, m.y + dy, rr2, 0, 7); ctx.fill(); } }
+    if (R.portals) R.portals.forEach((o, i) => { const t = R.realT * (i ? -2.2 : 2.2), col = i ? '120,170,240' : '200,140,240';
+      for (let j = 0; j < 3; j++) { ctx.strokeStyle = `rgba(${col},${.85 - j * .22})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x, o.y, o.r - j * 8, t + j, t + j + 4.4); ctx.stroke(); }
+      ctx.fillStyle = `rgba(${col},.18)`; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fill(); });
+  }
   function drawBall(R, b) {
     if (!b.alive) return;
-    const x = b.x, y = b.y, r = b.r;
+    const x = b.x, y = b.y, r = Math.max(b.r, minR);
     const th = T();
     if (!b.stuck && !b.held && b.path.length > 8 && !settings.reducedMotion) { ctx.strokeStyle = th.trail; ctx.lineWidth = r * 1.1; ctx.lineCap = 'round'; ctx.beginPath(); const p = b.path, n = p.length; ctx.moveTo(p[Math.max(0, n - 16)], p[Math.max(1, n - 15)]); for (let i = Math.max(0, n - 16); i < n; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.stroke(); ctx.lineCap = 'butt'; }
     ctx.globalAlpha = b.phased || b.ghost ? .45 : 1;
@@ -4273,6 +4546,7 @@ IB.Render = (() => {
     if (b.main) { g.addColorStop(0, th.ballA); g.addColorStop(.45, th.ballB); g.addColorStop(1, th.ballC); } else { g.addColorStop(0, th.secA); g.addColorStop(.5, th.secB); g.addColorStop(1, th.secC); }
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     ctx.globalAlpha = 1;
+    if (R.upg.polarity) { ctx.strokeStyle = POL[b.pol || 0]; ctx.lineWidth = Math.max(3, r * .45); ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 7); ctx.stroke(); }
     if (R.upg.combustion && b.main && !settings.reducedMotion) { ctx.fillStyle = 'rgba(224,120,47,.55)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x - b.vx * .012 * (i + 1) + (Math.random() - .5) * 4, y - b.vy * .012 * (i + 1), r * (.6 - i * .15), 0, 7); ctx.fill(); } }
     if (R.upg.frost && b.main) { ctx.strokeStyle = 'rgba(200,225,235,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.stroke(); }
     if (R.upg.chain && b.main && Math.random() < .3) { ctx.strokeStyle = 'rgba(232,220,160,.8)'; ctx.lineWidth = 1; ctx.beginPath(); const a = Math.random() * 7; ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7)); ctx.stroke(); }
@@ -4288,7 +4562,7 @@ IB.Render = (() => {
     if (b.grabbed) { ctx.strokeStyle = 'rgba(179,64,42,.8)'; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke(); }
   }
   function drawPaddle(R) {
-    const p = R.paddle, x = p.x - p.w / 2, y = p.y, w = p.w, h = p.h;
+    const p = R.paddle, x = p.x - p.w / 2, y = p.y, w = p.w, h = Math.max(p.h, minPadH);
     if (R.upg.echo && R.echoCharges > 0 && R.echoX != null) { ctx.strokeStyle = 'rgba(196,147,74,.45)'; ctx.setLineDash([5, 4]); rr(ctx, R.echoX - w / 2, y + 24, w, 8, 4); ctx.stroke(); ctx.setLineDash([]); }
     ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, x + 3, y + 6, w, h, h / 2); ctx.fill();
     const th = T(), g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, p.stun > 0 ? '#8a8378' : th.padA); g.addColorStop(1, p.stun > 0 ? '#4a463f' : th.padB);
@@ -4302,6 +4576,11 @@ IB.Render = (() => {
     if (p.charge > 0) { ctx.fillStyle = 'rgba(224,120,47,.85)'; ctx.fillRect(x + 14, y + h - 4, (w - 28) * p.charge / 1.5, 3); }
     if (p.stun > 0) { ctx.strokeStyle = PAL.shock; ctx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const sx = x + Math.random() * w; ctx.beginPath(); ctx.moveTo(sx, y - 2); ctx.lineTo(sx + 5, y - 9); ctx.lineTo(sx + 2, y - 12); ctx.stroke(); } }
     if (p.dashT > 0) { ctx.fillStyle = 'rgba(226,187,114,.25)'; rr(ctx, x - p.dashDir * 40, y, w, h, h / 2); ctx.fill(); }
+    if (R.braced) { const a = .55 + .35 * Math.sin(R.realT * 14); ctx.strokeStyle = `rgba(240,210,140,${a})`; ctx.lineWidth = 3; rr(ctx, x - 4, y - 4, w + 8, h + 8, h); ctx.stroke();
+      ctx.fillStyle = `rgba(240,210,140,${a * .5})`; ctx.beginPath(); ctx.moveTo(p.x - 7, y - 8); ctx.lineTo(p.x, y - 22); ctx.lineTo(p.x + 7, y - 8); ctx.fill(); }
+    if (R.upg.metronome) { const ph = R.realT % 1, k = Math.max(0, 1 - Math.min(ph, 1 - ph) / .22);   // the ring flashes on each beat
+      if (k > 0) { ctx.strokeStyle = `rgba(160,220,200,${k * .9})`; ctx.lineWidth = 2 + k * 2; rr(ctx, x - 6 - k * 6, y - 6 - k * 4, w + 12 + k * 12, h + 12 + k * 8, h); ctx.stroke(); }
+      if (R.beat > 1) { ctx.font = '700 15px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(160,220,200,.95)'; ctx.fillText('♪×' + R.beat, p.x, y + h + 18); } }
     // shield pips
     for (let i = 0; i < R.shield.charges; i++) { ctx.fillStyle = PAL.copper; ctx.beginPath(); ctx.arc(x + 20 + i * 9, y - 6, 3, 0, 7); ctx.fill(); }
   }
@@ -4418,6 +4697,7 @@ IB.Render = (() => {
     ctx.globalAlpha = 1;
   }
   function drawBossBar(R) {
+    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) / 2 * scale, 0);   // centred on screen, not in the world
     const B = R.boss, core = B.core; const f = clamp(core.hp / core.maxHp, 0, 1);
     const x = 300, w = C.W - 600, y = 14;
     ctx.fillStyle = 'rgba(16,12,9,.85)'; rr(ctx, x - 10, y - 6, w + 20, 34, 6); ctx.fill(); ctx.strokeStyle = PAL.brassD; ctx.lineWidth = 1.5; ctx.stroke();
@@ -4432,6 +4712,7 @@ IB.Render = (() => {
   function onBand(e) { if (e.up && e.band >= 1) { bandFlash = 2.2; bandFlashI = e.band; } }
   const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
   function drawPressure(R, rdt) {
+    ctx.setTransform(scale, 0, 0, scale, -camX * scale, 0);
     if (bandFlash > 0) bandFlash -= rdt || 0;
     const T = R.time, bi = T.band; if (R.state !== 'play' && R.state !== 'serve') return;
     const B = IB.CFG.speed.bands[bi], col = B.col;
@@ -4440,6 +4721,7 @@ IB.Render = (() => {
       for (const side of [0, 1]) { const g = ctx.createLinearGradient(side ? C.W : 0, 0, side ? C.W - 70 : 70, 0); g.addColorStop(0, hexA(col, k)); g.addColorStop(1, hexA(col, 0)); ctx.fillStyle = g; ctx.fillRect(side ? C.W - 70 : 0, 0, 70, C.H); }
     }
     if (bi < 1 && bandFlash <= 0) return;
+    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) * scale, 0);   // gauge sticks to the screen's top-right corner
     // gauge
     const f = bandFlash > 0 ? Math.max(0, bandFlash - 1.6) / .6 : 0, sc = 1 + f * .35, w = 290, h = 54, x = C.W - 16 - w, y = 12;
     ctx.save(); ctx.translate(x + w, y); ctx.scale(sc, sc); ctx.translate(-w, 0);
@@ -4453,7 +4735,7 @@ IB.Render = (() => {
     for (let i = 0; i < 5; i++) { ctx.fillStyle = i <= bi ? IB.CFG.speed.bands[i].col : 'rgba(255,255,255,.18)'; ctx.fillRect(w - 12 - (5 - i) * 14 + 2, 38, 11, 6); }
     ctx.restore();
   }
-  return { init, resize, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
+  return { init, resize, view, setZoomMode, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
 })();
 
 </script>
@@ -4505,6 +4787,11 @@ IB.Audio = (() => {
     Bus.on('net', () => { if (ok('net', .1)) tone(260, .25, 'triangle', .1, 1.4); });
     Bus.on('upgrade', () => tone(700, .18, 'triangle', .07, 1.3));
     Bus.on('evolve', () => [392, 523, 659, 880].forEach((f, i) => tone(f, .5, 'triangle', .08, 1, i * .07)));
+    Bus.on('bump', () => { if (ok('bump', .05)) { tone(520, .09, 'triangle', .07, 1.5); noise(.04, .1, 2400, 1, 'highpass'); } });
+    Bus.on('beat', e => { if (ok('beat', .1)) tone(880 + Math.min(10, e.n) * 40, .12, 'sine', .07); });
+    Bus.on('portal', () => { if (ok('portal', .08)) tone(300, .25, 'sine', .07, 2.2); });
+    Bus.on('lance', () => { if (ok('lance', .1)) { tone(180, .2, 'sawtooth', .06, 3); noise(.15, .15, 1800); } });
+    Bus.on('gild', () => { if (ok('gild', .06)) tone(1500, .14, 'triangle', .05); });
     Bus.on('abilityReady', () => { tone(880, .07, 'sine', .05); tone(1320, .12, 'sine', .05, 1, .07); });
     Bus.on('relic', () => { tone(660, .1, 'triangle', .07); tone(990, .14, 'triangle', .07, 1, .08); tone(1320, .2, 'triangle', .06, 1, .16); });
     Bus.on('purchase', () => { tone(1200, .08, 'triangle', .07); tone(1600, .1, 'triangle', .06, 1, .06); });
@@ -4566,7 +4853,7 @@ IB.UI = (() => {
   }
   let touchTT = 0, lastPtr = 'mouse', ovShownAt = 0, pickDown = null;
   // a card is picked only when the press both starts and ends on it (dragging or sliding off cancels)
-  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; pickDown = e.target.closest ? e.target.closest('[data-act=pick],[data-act=starter],[data-act=stop]') : null; }, true);
+  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; pickDown = e.target.closest ? e.target.closest('[data-act=pick],[data-act=starter],[data-act=stop],[data-act=route]') : null; }, true);
   function onAct(e) {
     if (lastPtr !== 'mouse' && e.target.closest && e.target.closest('.term, .card [data-tt]')) { e.preventDefault(); e.stopPropagation(); showTT(e.target.closest('.term, .card [data-tt]')); return; }   // on touch, icons and terms inside a card explain themselves instead of picking it
     if (e.target.id === 'tip' && G.tipOpen) { G.closeTip(); return; }   // tapping the dimmed area around a tip closes it   // a term inside a card explains itself instead of picking the card
@@ -4612,7 +4899,7 @@ IB.UI = (() => {
       case 'banish': banishMode = !banishMode; showOverlay('draft'); break;
       case 'reserve': e.stopPropagation(); if (IB.Flow.reserve(R, i)) { G.saveRun(); showOverlay('draft'); } break;
       case 'skip': G.skipDraft(); break;
-      case 'route': G.chooseRoute(i); break;
+      case 'route': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; G.chooseRoute(i); break;
       case 'stop': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; G.stopChoose(i); break;
       case 'buyItem': { const it = R.stop.items[i]; if (IB.Route.buyItem(R, it)) { IB.Bus.emit('purchase', {}); G.saveRun(); } showOverlay('stop'); break; }
       case 'leave': G.leaveStop(); break;
@@ -4620,6 +4907,8 @@ IB.UI = (() => {
       case 'resetTips': G.save.tips = {}; G.persist(); toast('Tips will show again.'); break;
       case 'press': G.pressure = Math.max(0, Math.min(G.save.pressureBest || 0, (G.pressure || 0) + i)); showOverlay('menu'); break;
       case 'touchMode': G.save.settings.touchMode = id; G.persist(); showFull('settings', true); break;
+      case 'quality': G.save.settings.quality = id; G.persist(); IB.Render.setQuality(id); showFull('settings', true); break;
+      case 'zoom': G.save.settings.zoom = id; G.persist(); G.applyView(); showFull('settings', true); break;
       case 'tipOk': G.closeTip(el.dataset.off === '1'); break;
       case 'export': { const t = $('exp'); t.value = IB.Save.exportStr(G.save); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('Save code copied.'), () => toast('Save code ready — copy it from the box.')); } catch (er) { toast('Save code ready — copy it from the box.'); } break; }
       case 'import': { try { const s = IB.Save.importStr($('imp').value); if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = `Replace current progress with this save (${fmt(s.points)} points, ${Object.keys(s.ranks).length} upgrades)?`; return; } G.replaceSave(s); toast('Save imported.'); showFull('settings'); } catch (er) { toast(er.message); } break; }
@@ -4678,6 +4967,7 @@ IB.UI = (() => {
     if (t === 'build') return buildTT(R);
     if (t === 'g') { const g = CD.GLOSS[id]; return g ? `<b>${esc(g[0])}</b><span>${esc(g[1])}</span>` : ''; }
     if (t === 'syn') { const [a, b] = id.split('+'), tx = CD.synText(a, b); return `<b>Synergy: ${esc(U.byId[a].name)} + ${esc(U.byId[b].name)}</b><span>Each owned partner: +10% damage (max +50%).</span>${tx ? `<span>${esc(tx)}</span>` : ''}`; }
+    if (t === 'm' || t === 'malt') return mapTT(t, id);
     if (t === 'n') { const n = M.byId[id]; return n ? `<b>${esc(n.name.replace('Starter: ', ''))}</b><span>${gl(n.desc((G.save.ranks[id] || 0) || 1))}</span>` : ''; }
     if (t === 'ch') { const c = IB.Challenges.byId[id]; return `<b>Challenge: ${esc(c.name)}</b>${c.rules.map(x => `<span class="cost">${esc(x)}</span>`).join('')}${c.perks.map(x => `<span class="gain">${esc(x)}</span>`).join('')}<span class="k">Goals: level ${IB.Challenges.TIERS.join(' / ')} · reward ${esc(c.reward.text)} each</span>`; }
     if (t === 'h') return hudTT(id, R);
@@ -4689,7 +4979,7 @@ IB.UI = (() => {
     const B = IB.CFG.speed.bands, T = R.time, cap = R.M.energyCap + (R.mod.energyCap || 0);
     switch (id) {
       case 'level': return `<b>Level ${R.level}${R.levelInfo ? ' · ' + esc(R.levelInfo.archName) : ''}</b><span>Bricks get tougher and more numerous every level. Every ${IB.CFG.scale.bossEvery}th level is a boss.</span>${R.challenge ? `<span class="k">Challenge: ${esc(IB.Challenges.byId[R.challenge].name)}</span>` : ''}`;
-      case 'lives': return `<b>Lives: ${R.lives}</b><span>You lose one when your last ball falls. Game speed then resets to ×1.</span>${R.M.secondChance ? `<span class="gain">Second Chance ${R.secondUsed ? 'used' : 'ready'}</span>` : ''}`;
+      case 'lives': return `<b>Lives: ${R.lives}</b><span>You lose one when your last ball falls. Game speed then resets to ×1.</span>${R.M.secondChance ? `<span class="gain">Last Stand ${R.secondUsed ? 'used' : 'ready'}</span>` : ''}`;
       case 'speed': return `<b>Game speed ×${T.mult.toFixed(2)}</b><span>Rises the longer a level takes. Resets each level and when you lose a life.</span>
         <div class="sts">${B.map((b, i) => `<div class="st"><span style="color:${b.col}">${i === T.band ? '▶ ' : ''}${b.name}</span><b>×${b.at}</b></div>`).join('')}</div>`;
       case 'points': return `<b>${fmt(R.points)} points this run</b><span>Banked for the Workshop when the run ends.</span><span class="k">Point bonus now: +${Math.round((R.mod.points - 1) * 100)}%${R.M.record && R.level > R.bestAtStart ? ` · Record Breaker +${Math.round(R.M.record * 100)}%` : ''}</span>`;
@@ -4733,7 +5023,7 @@ IB.UI = (() => {
   }
   function inspectAt(e) {
     const R = G.R, cv = $('cv'); if (!R || !(G.paused || G.mode === 'between' || curOv === 'inspect')) return;
-    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * IB.CFG.W, y = (e.clientY - r.top) / r.height * IB.CFG.H;
+    const r = cv.getBoundingClientRect(), v = IB.Render.view(), x = v.camX + (e.clientX - r.left) / r.width * v.viewW, y = (e.clientY - r.top) / r.height * IB.CFG.H;
     const t = R.bricks.find(b => b.alive && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
     const tt = $('tt'); if (!t) { if (!ttEl) tt.hidden = true; return; }
     ttEl = null; tt.innerHTML = brickTT(R, t); tt.hidden = false; tt.classList.remove('wide');
@@ -4765,7 +5055,51 @@ IB.UI = (() => {
     if (!kind) { ov.hidden = true; p.innerHTML = ''; curOv = null; return; }
     if (kind !== curOv) { ovShownAt = performance.now(); cardOpen.clear(); }
     curOv = kind; ov.hidden = false; ov.classList.toggle('inspect', kind === 'inspect'); p.innerHTML = SCREENS[kind](data); ov.scrollTop = 0;
+    const rm = $('rmap'); if (rm) rm.scrollLeft = rm.scrollWidth;   // the present is on the right
     const act = navigator.userActivation; if (!act || act.hasBeenActive) { const f = p.querySelector('.primary, .card, button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  /* ---------------- run map: left = start of the run, right = now ---------------- */
+  const KCOL = { battle: '#8d949c', elite: '#c4553f', siege: '#c4553f', treasure: '#d9b35a', merchant: '#7fb069', event: '#a98bd6', recovery: '#5fb0a0', vault: '#6f9fd6', boss: '#e0703a' };
+  const KNAME = k => (IB.Route.NODES[k] || { name: k === 'siege' ? 'Siege' : 'Level' }).name;
+  const KICON = k => (IB.Route.NODES[k] || IB.Route.NODES.battle).icon;
+  const MARK = { life: ['♥', 'var(--danger)', 'Lost a life'], relic: ['⬡', '#d9b35a', 'Relic'], curse: ['☠', '#b07ad0', 'Curse'], evo: ['★', 'var(--accL)', 'Evolution'], upg: ['+', 'var(--good)', 'Upgrade'] };
+  let mapR = null;
+  function mapHTML(R, withOptions) {
+    mapR = R; const P = R.path || [], step = 64, H = withOptions ? 220 : 170, mid = withOptions ? 104 : 74, x0 = 34;
+    const xs = P.map((_, i) => x0 + i * step), lastX = xs.length ? xs[xs.length - 1] : x0;
+    const opts = withOptions && R.routes ? R.routes : [], ox = lastX + 130, oy = opts.length === 1 ? [mid] : opts.length === 2 ? [mid - 52, mid + 52] : [mid - 74, mid, mid + 74];
+    const W = (opts.length ? ox + 150 : lastX + 60);
+    let lines = '', nodes = '';
+    P.forEach((st, i) => {
+      const x = xs[i], px = i ? xs[i - 1] : null, col = KCOL[st.k] || KCOL.battle;
+      if (px != null) lines += `<line x1="${px}" y1="${mid}" x2="${x}" y2="${mid}" class="ml"/>`;
+      st.alts.slice(0, 2).forEach((a, j) => { const ay = mid + (j ? 56 : -56), ax = x - 6;
+        if (px != null) lines += `<line x1="${px}" y1="${mid}" x2="${ax}" y2="${ay}" class="ml alt"/>`;
+        nodes += `<span class="rn alt" style="left:${ax}px;top:${ay}px;--c:${KCOL[a[0]] || KCOL.battle}" data-tt="malt:${i}:${j}">${svg(KICON(a[0]), 11)}</span>`; });
+      if (st.via && !['battle', 'elite', 'treasure', 'boss'].includes(st.via)) nodes += `<span class="rn stop" style="left:${x - step / 2}px;top:${mid}px;--c:${KCOL[st.via]}" data-tt="m:${i}">${svg(KICON(st.via), 10)}</span>`;
+      const ups = st.m.filter(m => m[0] === 'upg').length, other = st.m.filter(m => m[0] !== 'upg');
+      const mk = other.slice(0, 4).map(m => `<i style="color:${MARK[m[0]][1]}">${MARK[m[0]][0]}</i>`).join('') + (ups ? `<i style="color:var(--good)">+${ups}</i>` : '');
+      nodes += `<span class="rn${st.end ? ' end' : ''}${i === P.length - 1 ? ' cur' : ''}" style="left:${x}px;top:${mid}px;--c:${col}" data-tt="m:${i}">${svg(KICON(st.k), 15)}<b>${st.lvl}</b></span>`;
+      if (mk) nodes += `<span class="rmk" style="left:${x}px;top:${mid + 23}px" data-tt="m:${i}">${mk}</span>`;
+    });
+    opts.forEach((o, i) => { const y = oy[i], col = KCOL[o.kind] || KCOL.battle;
+      lines += `<path d="M${lastX} ${mid} C ${lastX + 60} ${mid}, ${ox - 60} ${y}, ${ox} ${y}" class="ml opt" style="stroke:${col}"/>`;
+      nodes += `<button class="rn opt" style="left:${ox}px;top:${y}px;--c:${col}" data-act="route" data-i="${i}" aria-label="${esc(KNAME(o.kind))}">${svg(KICON(o.kind), 20)}</button>
+        <span class="rlab" style="left:${ox + 30}px;top:${y}px;color:${col}">${'ABC'[i]} · ${esc(KNAME(o.kind))}${o.event ? `<small>${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</small>` : ''}</span>`; });
+    if (!P.length && !opts.length) return '';
+    return `<div class="rmap" id="rmap"><div class="rtrack" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true">${lines}</svg>${nodes}</div></div>
+      <div class="rleg">${Object.entries(MARK).map(([k, [g, c, n]]) => `<span><i style="color:${c}">${g}</i>${n}</span>`).join('')}<span><i class="dot alt"></i>Option not taken</span><span><i class="dot stop"></i>Stop before the level</span></div>`;
+  }
+  function mapTT(t, id) {
+    const R = mapR; if (!R || !R.path) return '';
+    if (t === 'malt') { const [i, j] = id.split(':').map(Number), st = R.path[i], a = st && st.alts[j]; if (!a) return '';
+      return `<b>Not taken: ${esc(KNAME(a[0]))}</b><span>${a[1] ? esc(IB.Route.EVENTS.find(e => e.id === a[1]).name) + ' · ' : ''}${esc((IB.Route.NODES[a[0]] || {}).text || '')}</span><span class="k">Offered before level ${st.lvl}</span>`; }
+    const st = R.path[+id]; if (!st) return '';
+    const nm = m => m[0] === 'upg' ? (U.byId[m[1]] ? U.byId[m[1]].name : m[1]) : m[0] === 'evo' ? (U.evoById[m[1]] ? U.evoById[m[1]].name : m[1]) : m[0] === 'relic' ? (IB.Relics.byId[m[1]] ? IB.Relics.byId[m[1]].name : m[1]) : m[0] === 'curse' ? (IB.Curses.byId[m[1]] ? IB.Curses.byId[m[1]].name : m[1]) : '';
+    const rows = st.m.map(m => `<span><i style="color:${MARK[m[0]][1]};font-style:normal">${MARK[m[0]][0]}</i> ${esc(MARK[m[0]][2])}${nm(m) ? ': ' + esc(nm(m)) : ''}</span>`).join('');
+    return `<b>Level ${st.lvl} · ${esc(KNAME(st.k))}</b>${st.via && st.via !== st.k ? `<span>Route: ${esc(KNAME(st.via))}${st.pick ? ` — chose “${esc(st.pick)}”` : ''}</span>` : ''}
+      ${rows}${st.clr ? `<span class="k">Cleared in the ${esc(IB.CFG.speed.bands[st.band || 0].name)} speed band</span>` : st.end ? '<span class="cost">The run ended here</span>' : ''}
+      ${st.alts.length ? `<span class="k">Also offered: ${st.alts.map(a => esc(KNAME(a[0]))).join(', ')}</span>` : ''}`;
   }
   const SCREENS = {
     menu() {
@@ -4798,9 +5132,10 @@ IB.UI = (() => {
     draft() { return draftScreen(false); },
     route() {
       const R = G.R, N = IB.Route.NODES, nx = R.level + 1;
-      return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick a path.'} Scrap: ${Math.floor(R.scrap)}</p>
-        <div class="cards">${R.routes.map((o, i) => { const d = N[o.kind], hard = o.kind === 'elite' || o.kind === 'boss';
-          return `<button class="card${hard ? ' bad' : ''}" data-act="route" data-i="${i}" style="--c:${hard ? 'var(--danger)' : 'var(--acc)'}"><div class="top">${disc(d.icon, hard ? 'var(--danger)' : 'var(--acc)', 40)}<div><span class="cat">${o.then ? 'Stop → boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'Stop → battle' : 'Level'}</span><h3>${esc(d.name)}</h3></div></div>
+      return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick a branch on the map, or a card below.'} Scrap: ${Math.floor(R.scrap)}</p>
+        ${mapHTML(R, true)}
+        <div class="cards">${R.routes.map((o, i) => { const d = N[o.kind], col = KCOL[o.kind] || KCOL.battle;
+          return `<button class="card" data-act="route" data-i="${i}" style="--c:${col};border-top:3px solid ${col}"><div class="top">${disc(d.icon, col, 40)}<div><span class="cat">${'ABC'[i]} · ${o.then ? 'Stop → boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'Stop → normal level' : 'Level'}</span><h3>${esc(d.name)}</h3></div></div>
             <span class="sh">${esc(d.text)}</span>${o.event ? `<span class="ms">${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</span>` : ''}${d.pros.map(x => `<span class="gain">${gl(x)}</span>`).join('')}${d.cons.map(x => `<span class="cost">${esc(x)}</span>`).join('')}</button>`; }).join('')}</div>
         ${miniBuild(R)}`;
     },
@@ -4813,7 +5148,9 @@ IB.UI = (() => {
           const title = it.relic ? IB.Relics.byId[it.relic].name + ' (relic)' : it.id ? U.byId[it.id].name : it.kind === 'life' ? 'Restore a life' : 'Remove a curse';
           const what = it.kind === 'rank' ? `Rank ${R.upg[it.id] || 0} → ${(R.upg[it.id] || 0) + 1}` : it.kind === 'new' ? 'New family' : it.kind === 'sell' ? `Sell all ${R.upg[it.id] || 0} ranks` : it.kind === 'uncurse' ? IB.Curses.byId[R.curses[R.curses.length - 1]]?.name || '' : '+1 life';
           const st2 = it.kind === 'rank' ? stats(it.id, R.upg[it.id] || 0, (R.upg[it.id] || 0) + 1) : it.kind === 'new' ? `<span class="sh">${gl(CD.famShort(it.id))}</span>` : it.relic ? `<span class="sh">${gl(IB.Relics.byId[it.relic].text)} Whole run.</span>` : '';
-          return `<button class="card${it.kind === 'sell' ? ' bad' : ''}" data-act="buyItem" data-i="${i}" ${can ? '' : 'disabled'}><div class="top">${ic}<div><span class="cat">${esc(what)}</span><h3>${esc(title)}</h3></div><span class="badge">${it.done ? 'Done' : it.kind === 'sell' ? `+${it.gain} scrap` : `${it.cost} scrap`}</span></div>${st2}</button>`; }).join('')}</div>
+          const refs = it.kind === 'rank' || it.kind === 'new' ? [{ fam: it.id, add: 1 }] : it.kind === 'sell' ? [{ fam: it.id, lose: true }] : it.relic ? [{ relic: it.relic }] : it.kind === 'uncurse' && R.curses.length ? [{ curse: R.curses[R.curses.length - 1], lift: true }] : [], key = 'merch:' + i, open = cardOpen.has(key);
+          return `<div class="cardw"><button class="card${it.kind === 'sell' ? ' bad' : ''}" data-act="buyItem" data-i="${i}" ${can ? '' : 'disabled'}><div class="top">${ic}<div><span class="cat">${esc(what)}</span><h3>${esc(title)}</h3></div><span class="badge">${it.done ? 'Done' : it.kind === 'sell' ? `+${it.gain} scrap` : `${it.cost} scrap`}</span></div>${st2}</button>
+            ${refs.length ? `<div class="cardbar"><button class="small" data-act="cardInfo" data-id="${key}">${open ? '▴ Hide details' : 'ⓘ What this does'}</button></div>${open ? `<div class="cardx">${refs.map(f => refDetail(R, f)).join('')}</div>` : ''}` : ''}</div>`; }).join('')}</div>
         <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to battle</button></div>`;
       const ev = st.kind === 'event' ? IB.Route.EVENTS.find(e => e.id === st.event) : null;
       const title = ev || { name: st.kind === 'recovery' ? 'Recovery station' : 'Research vault', text: 'Choose one.' };
@@ -4833,6 +5170,7 @@ IB.UI = (() => {
         <div class="stat"><div><span>Points earned</span><b>${fmt(d.pts)}</b></div><div><span>Bank</span><b>${fmt(G.save.points)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div>
           <div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL)}</b></div><div><span>Best combo</span><b>${R.bestCombo}</b></div><div><span>Top speed</span><b>×${s.maxSpeed.toFixed(2)}</b></div>
           <div><span>Bosses</span><b>${s.bosses}</b></div><div><span>Perfect hits</span><b>${s.perfect}</b></div></div>
+        ${(R.path || []).length ? `<h3>Your run</h3>${mapHTML(R, false)}` : ''}
         <h3>Damage by source</h3><div class="bars">${top.map(([k, v]) => `<div><span>${esc(srcName(k))}</span><i style="width:${Math.max(2, Math.exp(v - mx) * 100)}%"></i><em>${IB.U.fmtL(v)}</em></div>`).join('')}</div>
         ${Object.keys(R.upg).length ? `<h3 style="margin:8px 0">Build</h3><div class="mini">${buildStrip(R)}</div>` : ''}
         <div class="row end" style="margin-top:12px"><button data-act="menu">Main menu</button><button data-act="summaryShop">Workshop</button><button class="primary" data-act="newRun" data-lvl="1">New run</button></div>`;
@@ -4863,7 +5201,7 @@ IB.UI = (() => {
     if (f.fam) { const u = U.byId[f.fam], cur = R.upg[f.fam] || 0;
       if (f.lose) return `<div class="xr">${famIc(f.fam, 26)}<div><b>Lose ${esc(u.name)}</b> (all ${cur} ranks, now)<br>${gl(CD.famShort(f.fam))}</div></div>`;
       const to = cur + f.add, ms = Object.entries(u.milestones).filter(([k]) => +k > cur && +k <= to);
-      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> ${cur ? `rank ${cur} → ${to}` : `new, rank ${to}`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span>${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Rank ${k}: ${gl(v)}</span>`).join('')}</div></div>`; }
+      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> ${cur ? `you have rank ${cur} → this makes it rank ${to} (now, rest of run)` : `new upgrade at rank ${to} (now, rest of run)`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span><b>At rank ${to}:</b> ${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Unlocks rank ${k}: ${gl(v)}</span>`).join('')}${fitHTML(f.fam, R)}</div></div>`; }
     if (f.evo) { const e = U.evoById[f.evo]; return `<div class="xr">${evoIc(f.evo, 26)}<div><b>${esc(e.name)}</b> (evolution, rest of run)<br>${gl(e.text)}</div></div>`; }
     if (f.curse) { const c = IB.Curses.byId[f.curse];
       if (f.lift) return `<div class="xr">${curseIc(26)}<div><b>Removes ${esc(c.name)}</b> (now)<br>${gl(c.text)}</div></div>`;
@@ -4966,6 +5304,7 @@ IB.UI = (() => {
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
       <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
+      ${c.ledger ? '<span class="ms" data-tt="n:rs_ledger">✦ Stamped by Draft Ledger: +1 extra rank</span>' : ''}
       ${stats(u.id, info.rank, info.to)}
       ${next ? `<span class="ms">☆ Rank ${next[0]}: ${gl(next[1])}</span>` : ''}
       ${works.length ? `<div class="works">Synergy with your ${works.slice(0, 6).map(k => `<span data-tt="syn:${[u.id, k].join('+')}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
@@ -4978,7 +5317,7 @@ IB.UI = (() => {
   function cardWrap(R, c, i, starter) {
     const open = cardOpen.has(c.kind + ':' + c.id), info = U.cardInfo(R, c);
     const exact = c.kind === 'evo' ? gl(U.evoById[c.id].text) + ' ' + U.evoById[c.id].needs.map(k => `<br><b>${esc(U.byId[k].name)}:</b> ${gl(U.byId[k].desc(R.upg[k] || 1))}`).join('')
-      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('');
+      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R);
     return `<div class="cardw">${card(R, c, i, starter)}
       <div class="cardbar"><button class="small" data-act="cardInfo" data-id="${c.kind}:${c.id}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ Exact effect'}</button>
         ${!starter && R.M.reserve && !R.reserved && !c.reserved && c.kind !== 'evo' ? `<button class="small" data-act="reserve" data-i="${i}">Reserve for later</button>` : ''}</div>
@@ -5013,25 +5352,43 @@ IB.UI = (() => {
     const sumCost = k => { let t = 0; for (let i = r; i < k; i++) t += M.cost(n, i); return t; };
     const reqs = n.req ? Object.entries(n.req) : [], unl = M.nodes.filter(x => x.req && x.req[n.id]);
     const eq = n.ability && n.kind === 'unlock' && r ? `<button data-act="equip" data-id="${n.ability}">${s.loadout.includes(n.ability) ? 'Unequip' : `Equip (${s.loadout.length}/${Mx.slots} slots)`}</button>` : '';
-    return `<div class="row">${nodeIc(n, 46)}<div><h3>${esc(n.name.replace('Starter: ', ''))}</h3>${kindTag(n)}</div></div>
-      <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
-      <div class="sts">${r ? `<div class="st"><span>Now (rank ${r})</span><b>${esc(CD.nodeValue(n, r))}</b></div>` : ''}${mx ? '' : `<div class="st"><span>Next (rank ${r + 1})</span><b class="up">${esc(CD.nodeValue(n, r + 1))}</b></div>`}</div>
-      ${CD.starterFam(n) ? starterBox(n, mx ? r : r + 1) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
-      ${n.minBest ? `<span class="${(s.stats.bestLevel || 0) >= n.minBest ? 'gain' : 'cost'}">Needs a best run of level ${n.minBest} (yours: ${s.stats.bestLevel || 0})</span>` : ''}
-      ${rows.length > 1 ? `<table><tr><th>Rank</th><th>Effect</th><th>Cost from now</th></tr>${rows.map(k => `<tr class="${k === r ? 'cur' : ''}"><td>${k}</td><td>${esc(CD.nodeValue(n, k))}</td><td>${k <= r ? '✓' : fmt(sumCost(k))}</td></tr>`).join('')}</table>` : ''}
-      ${reqs.length ? `<div class="req"><b style="font-size:14px">Requires</b>${reqs.map(([k, v]) => { const ok = (s.ranks[k] || 0) >= v; return `<button data-act="sel" data-id="${k}">${nodeIc(M.byId[k], 24)} ${esc(M.byId[k].name)} rank ${v} <span class="${ok ? 'ok' : 'no'}" style="margin-left:auto">${ok ? '✓' : `${s.ranks[k] || 0}/${v}`}</span></button>`; }).join('')}</div>` : ''}
-      ${unl.length ? `<div class="req"><b style="font-size:14px">Unlocks</b>${unl.map(x => `<button data-act="sel" data-id="${x.id}">${nodeIc(x, 24)} ${esc(x.name.replace('Starter: ', ''))} <span style="margin-left:auto;color:var(--mute)">at rank ${x.req[n.id]}</span></button>`).join('')}</div>` : ''}
-      ${mx ? '<span class="gain">Fully owned</span>' : av ? `<div class="row"><button class="primary" data-act="buy" data-id="${n.id}" data-n="1" ${s.points >= c ? '' : 'disabled'}>Buy · ${fmt(c)}</button>
+    const sf = CD.starterFam(n), eff = k => sf ? starterEff(sf, k) : CD.nodeValue(n, k);
+    const buy = mx ? '<span class="gain">Fully owned</span>' : av ? `<div class="row buybar"><button class="primary" data-act="buy" data-id="${n.id}" data-n="1" ${s.points >= c ? '' : 'disabled'}>Buy · ${fmt(c)}</button>
         ${n.max - r >= 10 ? `<button data-act="buy" data-id="${n.id}" data-n="10" ${s.points >= cost10 ? '' : 'disabled'}>+10 · ${fmt(cost10)}</button>` : ''}
-        ${bulk.count > 1 ? `<button data-act="buy" data-id="${n.id}" data-n="max">Max +${bulk.count}</button>` : ''}${eq}</div>` : `<span class="cost">Locked — buy the requirements first</span>`}${mx ? eq : ''}`;
+        ${bulk.count > 1 ? `<button data-act="buy" data-id="${n.id}" data-n="max">Max +${bulk.count}</button>` : ''}${s.points < c ? `<span class="cost">Need ${fmt(c - s.points)} more points</span>` : ''}${eq}</div>` : `<div class="row buybar"><span class="cost">Locked — buy the requirements below first</span></div>`;
+    return `<div class="row">${nodeIc(n, 46)}<div><h3>${esc(n.name.replace('Starter: ', ''))}</h3>${kindTag(n)}</div></div>
+      ${buy}${mx ? eq : ''}
+      <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
+      ${sf ? '' : `<div class="sts">${r ? `<div class="st"><span>Now (rank ${r})</span><b>${esc(CD.nodeValue(n, r))}</b></div>` : ''}${mx ? '' : `<div class="st"><span>Next (rank ${r + 1})</span><b class="up">${esc(CD.nodeValue(n, r + 1))}</b></div>`}</div>`}
+      ${sf ? starterBox(n, Math.max(1, r), mx ? r : r + 1) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
+      ${n.minBest ? `<span class="${(s.stats.bestLevel || 0) >= n.minBest ? 'gain' : 'cost'}">Needs a best run of level ${n.minBest} (yours: ${s.stats.bestLevel || 0})</span>` : ''}
+      ${rows.length > 1 ? `<table><tr><th>Rank</th><th>${sf ? `${esc(U.byId[sf].name)} at the start of each run` : 'Effect'}</th><th>Cost from now</th></tr>${rows.map(k => `<tr class="${k === r ? 'cur' : ''}"><td>${k}</td><td>${esc(eff(k))}</td><td>${k <= r ? '✓' : fmt(sumCost(k))}</td></tr>`).join('')}</table>` : ''}
+      ${reqs.length ? `<div class="req"><b style="font-size:14px">Requires</b>${reqs.map(([k, v]) => { const ok = (s.ranks[k] || 0) >= v; return `<button data-act="sel" data-id="${k}">${nodeIc(M.byId[k], 24)} ${esc(M.byId[k].name)} rank ${v} <span class="${ok ? 'ok' : 'no'}" style="margin-left:auto">${ok ? '✓' : `${s.ranks[k] || 0}/${v}`}</span></button>`; }).join('')}</div>` : ''}
+      ${unl.length ? `<div class="req"><b style="font-size:14px">Unlocks</b>${unl.map(x => `<button data-act="sel" data-id="${x.id}">${nodeIc(x, 24)} ${esc(x.name.replace('Starter: ', ''))} <span style="margin-left:auto;color:var(--mute)">at rank ${x.req[n.id]}</span></button>`).join('')}</div>` : ''}`;
+  }
+  /** One compact line of what a run upgrade does at rank k, e.g. "Extra ball: every 7 kills · Max balls: 3". */
+  function starterEff(id, k) { const st = CD.famStats(id, k); return st.length ? st.slice(0, 2).map(([a, v]) => `${a}: ${v}`).join(' · ') : 'rank ' + k; }
+  /** How an upgrade fits a build: synergy partners and the evolutions it belongs to (owned pieces are marked in a run). */
+  function fitHTML(id, R) {
+    const u = U.byId[id]; if (!u) return ''; const own = R ? R.upg : {}, need = R ? R.M.evoRank || 3 : 3;
+    const partners = u.syn.filter(k => U.byId[k]), evos = U.evos.filter(e => e.needs.includes(id));
+    const p = partners.map(k => `<span class="fitp${own[k] ? ' have' : ''}" data-tt="u:${k}">${famIc(k, 20)}${esc(U.byId[k].name)}${own[k] ? ' ✓' : ''}</span>`).join('');
+    const ev = evos.map(e => { const other = e.needs.find(k => k !== id), o = own[other] || 0, done = R && R.evo[e.id];
+      return `<div class="fite" data-tt="e:${e.id}">${evoIc(e.id, 22)}<div><b>${esc(e.name)}</b>${done ? ' <span class="gain">owned</span>' : ''} <span class="lead" style="margin:0">needs this + ${esc(U.byId[other].name)}${R ? ` (yours: ${o}/${need})` : ''}, both rank ${need}</span><br><span>${gl(e.text)}</span></div></div>`; }).join('');
+    const active = partners.filter(k => own[k]).length;
+    return `<div class="fit"><b>How it fits${R ? ' your build' : ' a build'}</b>
+      ${partners.length ? `<div class="lead" style="margin:2px 0">Synergy partners: owning both gives +10% damage each (up to 5 partners)${R ? ` · you own ${active}` : ''}.</div><div class="fitps">${p}</div>` : '<div class="lead" style="margin:0">No synergy partners.</div>'}
+      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}</div>`;
   }
   /** Starter nodes: show the run upgrade they give, the same way a draft card would. */
-  function starterBox(n, rk) {
+  function starterBox(n, cur, rk) {
     const id = CD.starterFam(n), u = U.byId[id]; if (!u) return '';
-    return `<div class="sbox"><div class="row">${famIc(id, 34)}<div><b>${esc(u.name)}</b> <span class="lead" style="margin:0">run upgrade · starts at rank ${rk}</span><br><span>${gl(CD.famShort(id))}</span></div></div>
-      ${stats(id, rk, rk)}<div class="rule" style="color:var(--ink)">${gl(u.desc(rk))}</div>
+    return `<div class="sbox"><div class="lead" style="margin:0">This Workshop upgrade puts a run upgrade in your build before level 1:</div>
+      <div class="row">${famIc(id, 34)}<div><b>${esc(u.name)}</b> <span class="lead" style="margin:0">run upgrade · ${rk > cur ? `rank ${cur} → <b>${rk}</b> at the start` : `rank ${rk} at the start`}</span><br><span>${gl(CD.famShort(id))}</span></div></div>
+      ${stats(id, rk > cur && (G.save.ranks[n.id] || 0) ? cur : rk, rk)}<div class="rule" style="color:var(--ink)"><b>At rank ${rk}:</b> ${gl(u.desc(rk))}</div>
       ${Object.keys(u.milestones).length ? `<div class="rule">${Object.entries(u.milestones).map(([k, v]) => `${+k <= rk ? '★' : '☆'} Rank ${k}: ${gl(v)}`).join('<br>')}</div>` : ''}
-      <span class="lead" style="margin:0">You can still rank it higher in runs, and it counts for synergies and evolutions.</span></div>`;
+      ${fitHTML(id, null)}
+      <span class="lead" style="margin:0">In runs it can still be ranked higher from drafts, like any other upgrade.</span></div>`;
   }
   function drawLinks() {
     const bd = document.querySelector('.board'); if (!bd) return; const svgEl = bd.querySelector('.links'); if (!svgEl) return;
@@ -5217,6 +5574,9 @@ IB.UI = (() => {
         <h3>Palette</h3><div class="pal">${pals}</div>
         <h3>Help</h3>${chk('tips', 'Show tutorial tips')}<div><button data-act="resetTips">Show all tips again</button></div>
         <h3>Audio</h3>${rng('master', 'Master volume', 0, 1, .05)}${rng('sfx', 'Effects volume', 0, 1, .05)}<div><button data-act="audioTest">Test sound</button></div>
+        <h3>Graphics</h3>
+        <label>Resolution<span class="row">${[['auto', 'Auto (drops if the game stutters)'], ['high', 'High'], ['balanced', 'Balanced'], ['low', 'Low (fastest)']].map(([v, n]) => `<button class="small ${(s.quality || 'auto') === v ? 'primary' : ''}" data-act="quality" data-id="${v}">${n}</button>`).join('')}</span></label>
+        <label>Phone held upright: arena zoom<span class="row">${[['auto', 'Bigger (1.5×, view follows the ball)'], ['1.8', 'Biggest (1.8×)'], ['off', 'Off (whole arena, small)']].map(([v, n]) => `<button class="small ${(s.zoom || 'auto') === v ? 'primary' : ''}" data-act="zoom" data-id="${v}">${n}</button>`).join('')}</span></label>
         <h3>Visuals</h3>${rng('fx', 'Effects intensity', .2, 1, .1)}${rng('shake', 'Screen shake', 0, 1, .1)}${chk('reducedMotion', 'Reduced motion')}${chk('numbers', 'Damage numbers')}
         <h3>Controls</h3>${chk('mouseCapture', 'Capture the mouse while playing (Esc releases it)')}
         <label>Touch control<span class="row"><button class="small ${s.touchMode !== 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="pad">Trackpad drag (finger never covers the paddle)</button><button class="small ${s.touchMode === 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="direct">Paddle follows finger</button></span></label>
@@ -5232,7 +5592,7 @@ IB.UI = (() => {
     },
   };
   /* ---------------- HUD ---------------- */
-  const cache = {}, abReady = [];
+  const cache = {}, abReady = [], abPopAt = [];
   const set = (id, v, prop = 'textContent') => { if (cache[id + prop] === v) return; cache[id + prop] = v; $(id)[prop] = v; };
   function hud(R) {
     if (!R) return;
@@ -5252,7 +5612,9 @@ IB.UI = (() => {
         return `<button class="ab off" data-slot="${i}" type="button" data-tt="a:${a.id}"><span class="ki">${svg('a_' + a.id, 22)}<kbd>${'QER'[i]}</kbd></span><span><span class="n">${esc(d.name)}</span><span class="c"></span></span><i class="cd"></i></button>`; }).join('')
         : `<div class="ab off noab" data-tt="g:ability"><span class="ki">${svg('power', 22)}</span><span><span class="n">No ability</span><span class="c">Unlock in Workshop</span></span></div>`; }
     R.abilities.forEach((a, i) => { const btn = abEl.children[i]; if (!btn) return; const d = IB.Abilities.byId[a.id], cost = Math.round(d.energy * (R.M.overload ? .75 : 1)), ready = a.cd <= 0 && R.energy >= cost;
-      if (ready !== !!abReady[i]) { btn.classList.toggle('ready', ready); btn.classList.toggle('off', !ready); if (ready) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); IB.Bus.emit('abilityReady', {}); } }
+      if (ready !== !!abReady[i]) { btn.classList.toggle('ready', ready); btn.classList.toggle('off', !ready);
+        // pop once; if energy flickers around the cost, don't replay it every time
+        if (ready && performance.now() - (abPopAt[i] || -9e9) > 2000) { abPopAt[i] = performance.now(); const two = btn.classList.contains('pop'); btn.classList.toggle('pop', !two); btn.classList.toggle('pop2', two); IB.Bus.emit('abilityReady', {}); } }
       abReady[i] = ready;
       const txt = a.cd > 0 ? `${a.cd.toFixed(1)}s` : ready ? `Ready · ${cost} energy` : `Needs ${cost} energy`, c = btn.querySelector('.c'); if (c.textContent !== txt) c.textContent = txt;
       btn.querySelector('.cd').style.width = (a.cd > 0 ? 100 - a.cd / d.cd * 100 : Math.min(100, R.energy / cost * 100)) + '%'; });
@@ -5271,7 +5633,7 @@ IB.UI = (() => {
     if (R.upg.anchor) res.push(rs('Anchor', R.anchor || 0, null, 'u:anchor'));
     if (R.upg.ascension) res.push(rs('Ascend', R.asc || 0, null, 'u:ascension'));
     set('res', res.join(''), 'innerHTML');
-    const chips = R.temp.map(e => { const p = IB.Pickups.byId[e.id]; return `<span class="fxc ${p.good ? 'good' : 'bad'}" data-tt="p:${e.id}">${pickIc(e.id, 22)}${esc(p.name)} ${e.t > 1e5 ? 'this level' : e.t.toFixed(0) + 's'}<i style="width:${Math.min(100, e.t / (e.dur || 1) * 100)}%"></i></span>`; });
+    const chips = R.temp.map(e => { const p = IB.Pickups.byId[e.id]; return `<span class="fxc ${p.good ? 'good' : 'bad'}" data-tt="p:${e.id}">${pickIc(e.id, 22)}${esc(p.name)}${e.n > 1 ? ' ×' + e.n : ''} ${e.t > 1e5 ? 'this level' : e.t.toFixed(0) + 's'}<i style="width:${Math.min(100, e.t / (e.dur || 1) * 100)}%"></i></span>`; });
     if (R.overcharge > 0) chips.push(`<span class="fxc good">${pickIc('overcharge', 22)}Overcharge ×${R.overcharge}</span>`);
     if (R.jinx > 0) chips.push(`<span class="fxc bad">${pickIc('jinx', 22)}Jinx ×${R.jinx}</span>`);
     if (R.upg.emergency) chips.push(`<span class="fxc${R.emg > 0 ? ' good' : ''}" data-tt="u:emergency">${famIc('emergency', 22)}Emergency ×${R.emg || 0}</span>`);
@@ -5303,7 +5665,7 @@ IB.UI = (() => {
   G.saveRun = () => { if (G.R && !G.R.runOver) { G.save.run = IB.Save.snapshot(G.R); G.persist(); } };
   G.replaceSave = (s) => { G.save = s; G.R = null; G.persist(); G.applySettings(); };
   G.applySettings = () => { const s = G.save.settings; IB.Theme.apply(s.palette || 'nightfall'); IB.Audio.set({ master: s.master, sfx: s.sfx }); IB.Render.setSettings({ fx: s.fx, shake: s.shake, reducedMotion: s.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches, numbers: s.numbers }); if (!s.mouseCapture) unlockMouse(); };
-  G.applySettings();
+  G.applySettings(); IB.Render.setQuality(G.save.settings.quality || 'auto');
 
   /* ---------- flow ---------- */
   function enterPhase() {
@@ -5356,7 +5718,7 @@ IB.UI = (() => {
   IB.Bus.on('levelStart', ({ R }) => { if (R === G.R && G.mode === 'play') levelTips(R); });
   IB.Bus.on('evolve', e => UI.toast('Evolution: ' + IB.Upgrades.evoById[e.id].name));
   IB.Bus.on('lifeGained', () => UI.toast('A life was rebuilt.'));
-  IB.Bus.on('secondChance', () => UI.toast('Second Chance! You survive on 1 life.'));
+  IB.Bus.on('secondChance', () => UI.toast('LAST STAND! 1 life left — the bricks crack open and every hit is critical.'));
   // hit-stop on big moments
   let hitStop = 0;
   IB.Bus.on('kill', ev => { if (ev.t.boss && ev.t.role === 'core') hitStop = .12; else if (ev.crit && ev.amt > ev.t.maxHp * 3) hitStop = Math.max(hitStop, .03); });
@@ -5385,7 +5747,8 @@ IB.UI = (() => {
   document.addEventListener('pointerlockerror', () => { mouse.locked = false; if (performance.now() - mouse.unlockedAt > 1500 || ++mouse.errors >= 3) mouse.disabled = true; });
 
   /* ---------- input ---------- */
-  const toField = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * C.W; };
+  // screen → arena coordinates (accounts for the portrait zoom camera)
+  const toField = e => { const r = cv.getBoundingClientRect(), v = IB.Render.view(); return v.camX + (e.clientX - r.left) / r.width * v.viewW; };
   const lastTap = { left: 0, right: 0 };
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('textarea, input')) return;
@@ -5452,7 +5815,7 @@ IB.UI = (() => {
   }
   function touchMove(e) {
     if (G.mode !== 'play' || G.paused) return;
-    if (e.pointerType === 'mouse') { if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (C.W / r.width); inp.mouseX = null; } else if (e.currentTarget === cv) inp.mouseX = toField(e); return; }
+    if (e.pointerType === 'mouse') { if (mouse.locked) { const r = cv.getBoundingClientRect(); inp.mouseDX += e.movementX * (IB.Render.view().viewW / r.width); inp.mouseX = null; } else inp.mouseX = toField(e); return; }
     if (e.pointerId !== touch.id) return; e.preventDefault();
     if (G.save.settings.touchMode === 'direct') { inp.mouseX = toField(e); return; }
     const r = cv.getBoundingClientRect(), dx = (e.clientX - touch.x) * (C.W / r.width) * (G.save.settings.touchSens || 1.7);
@@ -5464,6 +5827,8 @@ IB.UI = (() => {
     if (G.save.settings.touchMode !== 'direct' && performance.now() - touch.t < 260 && touch.moved < 30 && G.mode === 'play' && !G.paused) inp.launch = true;   // tap = launch
   }
   for (const el of [cv, document.getElementById('tpad')]) { if (!el) continue; el.addEventListener('pointerdown', touchStart); el.addEventListener('pointermove', touchMove); }
+  // a visible mouse keeps steering the paddle even when it slips outside the arena (only the horizontal position matters)
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !mouse.locked && e.target !== cv && G.mode === 'play' && !G.paused && !G.fullOpen && !G.tipOpen && !(e.target.closest && e.target.closest('.ov,.full,.tip'))) inp.mouseX = toField(e); });
   addEventListener('pointerup', touchEnd); addEventListener('pointercancel', touchEnd);
   cv.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('blur', () => { keys.clear(); inp.hold = false; inp.steer = false; pause(); });
@@ -5472,17 +5837,30 @@ IB.UI = (() => {
 
   /* ---------- loop ---------- */
   let last = performance.now(), acc = 0, autosave = 0, hudT = 0;
-  function resize() { if (stage.clientWidth > 1) IB.Render.resize(stage.clientWidth, stage.clientHeight); }
-  new ResizeObserver(resize).observe(stage); resize();
+  // adaptive graphics: if frames are slow for a few seconds, render at a lower resolution (Settings → Graphics)
+  const perf = { list: [], t: 0, push(dt) { this.list.push(dt); if (this.list.length > 120) this.list.shift(); this.t += dt;
+    if (this.t < 3 || this.list.length < 90) return; this.t = 0; const avg = this.list.reduce((a, b) => a + b, 0) / this.list.length;
+    const q = G.save.settings.quality || 'auto'; if (q !== 'auto' || G.mode !== 'play' || G.paused) return;
+    if (avg > 1 / 40 && IB.Render.lowerQuality()) { UI.toast('Lowered the graphics resolution to keep the game smooth (Settings → Graphics).'); this.list.length = 0; } } };
+  // resizing rebuilds the cached art, so ignore sub-pixel jitter and coalesce bursts (mobile address bars, font loads)
+  let rsT = 0, rsW = 0, rsH = 0;
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (w < 2) return; if (Math.abs(w - rsW) < 2 && Math.abs(h - rsH) < 2) return; rsW = w; rsH = h; IB.Render.resize(w, h); }
+  new ResizeObserver(() => { clearTimeout(rsT); rsT = setTimeout(resize, rsW ? 120 : 0); }).observe(stage); resize();
+  G.applyView = () => { const z = IB.Render.setZoomMode(G.save.settings.zoom || 'auto'); stage.style.setProperty('--ar', (1.6 / z).toFixed(4)); rsW = 0; resize(); };
+  G.applyView(); addEventListener('resize', () => G.applyView());
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
+    let dt = Math.max(0, (now - last) / 1000); last = now;
+    // Lag guard: after a stalled frame the game does NOT jump ahead to catch up; it just runs slower for that moment,
+    // so nothing ever happens that you could not see.
+    if (dt > .05) { G.hitches = (G.hitches || 0) + 1; dt = 1 / 60; }
+    perf.push(dt);
     try {
       const R = G.R;
       if (R && G.mode === 'play' && !G.paused && !G.fullOpen && !G.tipOpen) {
         readDir();
         if (hitStop > 0) hitStop -= dt;
-        else { acc = Math.min(acc + dt, C.step * 12); while (acc >= C.step) { S.step(R, C.step, inp); acc -= C.step; } }
+        else { acc = Math.min(acc + dt, C.step * 3); while (acc >= C.step) { S.step(R, C.step, inp); acc -= C.step; } }
         if (R.state === 'clear' && R.phase === 'level' && G.clearAt && now - G.clearAt > 1100) { G.clearAt = 0; F.onClear(R); enterPhase(); }
         autosave += dt; if (autosave > 5) { autosave = 0; G.saveRun(); }
       } else pollPad();

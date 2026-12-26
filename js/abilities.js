@@ -6,7 +6,7 @@ IB.Abilities = (() => {
   const pw = (R, id) => R.M.abilityPower * 1.1 ** (R.M.mastery[id] || 0) * (R.mod.ability || 1);
   const A = [
     { id: 'detonator', name: 'Detonator', energy: 40, cd: 6, cost: 300, text: 'Detonate every planted charge at once. With none planted, it plants two charges on the 8 most damaged targets and fires them.',
-      masteryText: r => `Power ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Plants on 12 targets.' : ' (Rank 3: 12 targets.)'}${r >= 6 ? ' Detonations chain sequentially for +30%.' : ' (Rank 6: sequential chain +30%.)'}`,
+      masteryText: r => `Ability damage ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Plants on 12 targets.' : ' (Rank 3: 12 targets.)'}${r >= 6 ? ' Detonations chain sequentially for +30%.' : ' (Rank 6: sequential chain +30%.)'}`,
       use(R, k) { const m = R.M.mastery.detonator || 0; let ts = R.bricks.filter(t => t.alive && t.st && t.st.charges);
         if (!ts.length) { ts = R.bricks.filter(t => t.alive).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, m >= 3 ? 12 : 8); for (const t of ts) IB.Status.apply(R, t, 'charge', 2, { max: 6 }); }
         ts.forEach((t, i) => S.later(R, m >= 6 ? i * .05 : .02, () => IB.Upgrades.detonate(R, t, k * 1.5 * (m >= 6 ? 1.3 : 1), 'detonator'))); return ts.length > 0; } },
@@ -15,7 +15,7 @@ IB.Abilities = (() => {
       use(R, k) { const m = R.M.mastery.rail || 0, p = R.paddle, w = m >= 3 ? 46 : 28; const xs = m >= 6 ? [p.x - 120, p.x, p.x + 120] : [p.x];
         for (const x of xs) { for (const t of S.query(R, x - w / 2, 0, x + w / 2, p.y, [])) S.damage(R, t, 6 * k, { type: 'ability', src: 'rail', depth: 1, proc: .5, canCrit: true }); R.zones.push({ kind: 'rail', x, w, t: .3 }); } return true; } },
     { id: 'singularity', name: 'Singularity', energy: 60, cd: 10, cost: 900, text: 'Open a gravity well over the densest cluster: it drags balls and debris inward, grinds nearby targets, then collapses in a blast.',
-      masteryText: r => `Power ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Absorbs hostile shots.' : ' (Rank 3: absorbs hostile shots.)'}${r >= 6 ? ' Larger radius.' : ' (Rank 6: larger.)'}`,
+      masteryText: r => `Ability damage ×${fmt(1.1 ** r, 2)}.${r >= 3 ? ' Absorbs hostile shots.' : ' (Rank 3: absorbs hostile shots.)'}${r >= 6 ? ' Larger radius.' : ' (Rank 6: larger.)'}`,
       use(R, k) { const m = R.M.mastery.singularity || 0, alive = R.bricks.filter(t => t.alive); if (!alive.length) return false;
         let best = alive[0], bn = 0; for (let i = 0; i < 20; i++) { const t = IB.U.pick(alive, R.rng); const n = S.near(R, cx(t), cy(t), 110).length; if (n > bn) { bn = n; best = t; } }
         const x = cx(best), y = cy(best) + 30, rad = m >= 6 ? 170 : 120;
@@ -119,7 +119,7 @@ IB.Curses = (() => {
   const nets = R => (R.M.netStart || 0) + ((R.mod && R.mod.netMax) || 0) + (R.upg.net ? 1 : 0);
   const RELEVANT = { unstable: R => nets(R) >= 1, exposed: R => nets(R) >= 1 || (R.M.shield || 0) + ((R.mod && R.mod.shieldMax) || 0) >= 1, fragile: multi, hunger: R => R.abilities.length > 0, overload: R => R.abilities.length > 0, rot: R => R.scrap >= 5 || R.M.routes.merchant };
   const offerable = R => L.filter(c => !R.curses.includes(c.id) && (!RELEVANT[c.id] || RELEVANT[c.id](R)));
-  function add(R, id) { if (R.curses.includes(id)) return; R.curses.push(id); const c = byId[id]; if (c.acquire) c.acquire(R); S.rebuildHooks(R); if (R.save) (R.save.discovered ||= {})['curse:' + id] = true; IB.Bus.emit('curse', { id }); }
+  function add(R, id) { if (R.curses.includes(id)) return; R.curses.push(id); S.mark(R, 'curse', id); const c = byId[id]; if (c.acquire) c.acquire(R); S.rebuildHooks(R); if (R.save) (R.save.discovered ||= {})['curse:' + id] = true; IB.Bus.emit('curse', { id }); }
   function remove(R, id) { R.curses = R.curses.filter(c => c !== id); if (id === 'adapt') R.curseAdapt = false; S.rebuildHooks(R); }
   const pointBonus = R => R.curses.reduce((s, id) => s + byId[id].pts, 0) * (1 + R.M.risk);
   function adapt(R, t, type) { const a = t._adapt ||= { type: null, n: 0 }; if (a.type === type) a.n++; else { a.type = type; a.n = 0; } return Math.max(.4, 1 - a.n * .08); }
@@ -136,14 +136,14 @@ IB.Pickups = (() => {
     { id: 'patch', good: true, name: 'Barrier Patch', text: '+1 safety-net charge.', apply: R => { R.net.charges = Math.min(Math.max(R.net.max, 1) + 1, R.net.charges + 1); } },
     { id: 'cell', good: true, name: 'Energy Cell', text: '+50 energy.', apply: R => S.gainEnergy(R, 50 / (R.M.energyGain * R.mod.energy)) },
     { id: 'recharge', good: true, name: 'Ability Recharge', text: 'All ability cooldowns end.', apply: R => { for (const a of R.abilities) a.cd = 0; } },
-    { id: 'wide', good: true, name: 'Wide Paddle', dur: 10, text: 'Paddle 40% wider.', mod: { paddleW: 1.4 } },
+    { id: 'wide', good: true, name: 'Wide Paddle', dur: 10, stack: 3, text: 'Paddle 40% wider. Catching another adds +40% more (up to 3 stacks) and refreshes the time.', mod: { paddleW: 1.4 } },
     { id: 'seeker', good: true, name: 'Seeker', dur: 8, text: 'Balls home onto targets.', hooks: { tick(R, r, dt) { for (const b of R.balls) { if (b.stuck || b.held || b.vy > 0) continue; const t = S.nearest(R, b.x, b.y); if (t) S.steerBall(b, t.x + t.w / 2, t.y + t.h / 2, 2.5 * dt); } } } },
     { id: 'incend', good: true, name: 'Incendiary', dur: 8, text: 'Hits apply heavy heat.', hooks: { hit(R, r, ev) { IB.Status.apply(R, ev.t, 'heat', 60); } } },
     { id: 'turretT', good: true, name: 'Field Turret', dur: 10, text: 'A temporary turret fires twice a second.',
       hooks: { tick(R, r, dt) { R.counters.ftur = (R.counters.ftur || 0) + dt; if (R.counters.ftur < .5) return; R.counters.ftur = 0; const p = R.paddle, t = S.nearest(R, p.x, p.y - 200); if (!t) return;
         const a = Math.atan2(t.y + t.h / 2 - p.y, t.x + t.w / 2 - p.x); S.shoot(R, { x: p.x, y: p.y - 6, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, raw: .6, type: 'turret', src: 'fieldturret', r: 4, life: 2, depth: 1, proc: .3, kind: 'bolt' }); } } },
     { id: 'cache', good: true, name: 'Scrap Cache', text: '+5 scrap.', apply: R => { R.scrap += 5; } },
-    { id: 'golden', good: true, name: 'Golden Hour', dur: 10, text: '+100% points.', mod: { points: 2 } },
+    { id: 'golden', good: true, name: 'Golden Hour', dur: 10, stack: 2, text: '+100% points. A second one stacks to +200% and refreshes the time.', mod: { points: 2 } },
     { id: 'disrupt', good: true, name: 'Disruptor', text: 'Clears hostile shots, stuns enemies.', apply: R => { R.hostile = []; for (const e of R.enemies) e.stunT = 3; } },
     { id: 'accelB', good: false, name: 'Accelerant', text: 'Level timer +10s: game speed jumps.', apply: R => { R.time.t += 10; } },
     { id: 'sluggish', good: false, name: 'Sluggish Paddle', dur: 6, text: 'Paddle moves at half speed.', apply: R => { R.paddle.sluggish = 6; } },
@@ -170,7 +170,9 @@ IB.Pickups = (() => {
   ];
   const byId = {}; for (const p of L) byId[p.id] = p;
   function roll(R, good) { const c = L.filter(p => p.good === good && !p.relic); return IB.U.pick(c, R.rng).id; }
-  function addTemp(R, id, dur) { const ex = R.temp.find(e => e.id === id); if (ex) ex.t = Math.max(ex.t, dur); else R.temp.push({ id, t: dur, dur }); refresh(R); S.rebuildHooks(R); }
+  function addTemp(R, id, dur) { const ex = R.temp.find(e => e.id === id), p = byId[id];
+    if (ex) { ex.t = Math.max(ex.t, dur); ex.dur = Math.max(ex.dur, dur); if (p && p.stack) ex.n = Math.min(p.stack, (ex.n || 1) + 1); }   // stackable pickups grow; others just refresh
+    else R.temp.push({ id, t: dur, dur, n: 1 }); refresh(R); S.rebuildHooks(R); }
   function collect(R, id) {
     const p = byId[id]; if (!p) return;
     if (p.apply) p.apply(R);
@@ -183,6 +185,6 @@ IB.Pickups = (() => {
     IB.Bus.emit('pickup', { id, good: p.good });
     IB.Bus.emit('pickupText', { x: R.paddle.x, y: R.paddle.y - 80, text: (p.relic ? '★ ' : p.good ? '+ ' : '− ') + p.name + (p.relic ? ' (relic)' : ''), good: p.good });
   }
-  function refresh(R) { const m = { paddleW: 1, paddleSpeed: 1, points: 1, ballSpeed: 1, repel: 1 }; for (const e of R.temp) { const p = byId[e.id]; if (p && p.mod) for (const k in p.mod) m[k] *= p.mod[k]; } R.tempMod = m; }
+  function refresh(R) { const m = { paddleW: 1, paddleSpeed: 1, points: 1, ballSpeed: 1, repel: 1 }; for (const e of R.temp) { const p = byId[e.id]; if (p && p.mod) for (const k in p.mod) m[k] *= 1 + (p.mod[k] - 1) * (e.n || 1); } R.tempMod = m; }
   return { list: L, byId, roll, collect, refresh, addTemp };
 })();

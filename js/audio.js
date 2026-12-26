@@ -45,6 +45,11 @@ IB.Audio = (() => {
     Bus.on('net', () => { if (ok('net', .1)) tone(260, .25, 'triangle', .1, 1.4); });
     Bus.on('upgrade', () => tone(700, .18, 'triangle', .07, 1.3));
     Bus.on('evolve', () => [392, 523, 659, 880].forEach((f, i) => tone(f, .5, 'triangle', .08, 1, i * .07)));
+    Bus.on('bump', () => { if (ok('bump', .05)) { tone(520, .09, 'triangle', .07, 1.5); noise(.04, .1, 2400, 1, 'highpass'); } });
+    Bus.on('beat', e => { if (ok('beat', .1)) tone(880 + Math.min(10, e.n) * 40, .12, 'sine', .07); });
+    Bus.on('portal', () => { if (ok('portal', .08)) tone(300, .25, 'sine', .07, 2.2); });
+    Bus.on('lance', () => { if (ok('lance', .1)) { tone(180, .2, 'sawtooth', .06, 3); noise(.15, .15, 1800); } });
+    Bus.on('gild', () => { if (ok('gild', .06)) tone(1500, .14, 'triangle', .05); });
     Bus.on('abilityReady', () => { tone(880, .07, 'sine', .05); tone(1320, .12, 'sine', .05, 1, .07); });
     Bus.on('relic', () => { tone(660, .1, 'triangle', .07); tone(990, .14, 'triangle', .07, 1, .08); tone(1320, .2, 'triangle', .06, 1, .16); });
     Bus.on('purchase', () => { tone(1200, .08, 'triangle', .07); tone(1600, .1, 'triangle', .06, 1, .06); });

@@ -48,7 +48,7 @@ IB.UI = (() => {
   }
   let touchTT = 0, lastPtr = 'mouse', ovShownAt = 0, pickDown = null;
   // a card is picked only when the press both starts and ends on it (dragging or sliding off cancels)
-  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; pickDown = e.target.closest ? e.target.closest('[data-act=pick],[data-act=starter],[data-act=stop]') : null; }, true);
+  addEventListener('pointerdown', e => { lastPtr = e.pointerType || 'mouse'; pickDown = e.target.closest ? e.target.closest('[data-act=pick],[data-act=starter],[data-act=stop],[data-act=route]') : null; }, true);
   function onAct(e) {
     if (lastPtr !== 'mouse' && e.target.closest && e.target.closest('.term, .card [data-tt]')) { e.preventDefault(); e.stopPropagation(); showTT(e.target.closest('.term, .card [data-tt]')); return; }   // on touch, icons and terms inside a card explain themselves instead of picking it
     if (e.target.id === 'tip' && G.tipOpen) { G.closeTip(); return; }   // tapping the dimmed area around a tip closes it   // a term inside a card explains itself instead of picking the card
@@ -94,7 +94,7 @@ IB.UI = (() => {
       case 'banish': banishMode = !banishMode; showOverlay('draft'); break;
       case 'reserve': e.stopPropagation(); if (IB.Flow.reserve(R, i)) { G.saveRun(); showOverlay('draft'); } break;
       case 'skip': G.skipDraft(); break;
-      case 'route': G.chooseRoute(i); break;
+      case 'route': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; G.chooseRoute(i); break;
       case 'stop': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; G.stopChoose(i); break;
       case 'buyItem': { const it = R.stop.items[i]; if (IB.Route.buyItem(R, it)) { IB.Bus.emit('purchase', {}); G.saveRun(); } showOverlay('stop'); break; }
       case 'leave': G.leaveStop(); break;
@@ -102,6 +102,8 @@ IB.UI = (() => {
       case 'resetTips': G.save.tips = {}; G.persist(); toast('Tips will show again.'); break;
       case 'press': G.pressure = Math.max(0, Math.min(G.save.pressureBest || 0, (G.pressure || 0) + i)); showOverlay('menu'); break;
       case 'touchMode': G.save.settings.touchMode = id; G.persist(); showFull('settings', true); break;
+      case 'quality': G.save.settings.quality = id; G.persist(); IB.Render.setQuality(id); showFull('settings', true); break;
+      case 'zoom': G.save.settings.zoom = id; G.persist(); G.applyView(); showFull('settings', true); break;
       case 'tipOk': G.closeTip(el.dataset.off === '1'); break;
       case 'export': { const t = $('exp'); t.value = IB.Save.exportStr(G.save); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('Save code copied.'), () => toast('Save code ready — copy it from the box.')); } catch (er) { toast('Save code ready — copy it from the box.'); } break; }
       case 'import': { try { const s = IB.Save.importStr($('imp').value); if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = `Replace current progress with this save (${fmt(s.points)} points, ${Object.keys(s.ranks).length} upgrades)?`; return; } G.replaceSave(s); toast('Save imported.'); showFull('settings'); } catch (er) { toast(er.message); } break; }
@@ -160,6 +162,7 @@ IB.UI = (() => {
     if (t === 'build') return buildTT(R);
     if (t === 'g') { const g = CD.GLOSS[id]; return g ? `<b>${esc(g[0])}</b><span>${esc(g[1])}</span>` : ''; }
     if (t === 'syn') { const [a, b] = id.split('+'), tx = CD.synText(a, b); return `<b>Synergy: ${esc(U.byId[a].name)} + ${esc(U.byId[b].name)}</b><span>Each owned partner: +10% damage (max +50%).</span>${tx ? `<span>${esc(tx)}</span>` : ''}`; }
+    if (t === 'm' || t === 'malt') return mapTT(t, id);
     if (t === 'n') { const n = M.byId[id]; return n ? `<b>${esc(n.name.replace('Starter: ', ''))}</b><span>${gl(n.desc((G.save.ranks[id] || 0) || 1))}</span>` : ''; }
     if (t === 'ch') { const c = IB.Challenges.byId[id]; return `<b>Challenge: ${esc(c.name)}</b>${c.rules.map(x => `<span class="cost">${esc(x)}</span>`).join('')}${c.perks.map(x => `<span class="gain">${esc(x)}</span>`).join('')}<span class="k">Goals: level ${IB.Challenges.TIERS.join(' / ')} · reward ${esc(c.reward.text)} each</span>`; }
     if (t === 'h') return hudTT(id, R);
@@ -171,7 +174,7 @@ IB.UI = (() => {
     const B = IB.CFG.speed.bands, T = R.time, cap = R.M.energyCap + (R.mod.energyCap || 0);
     switch (id) {
       case 'level': return `<b>Level ${R.level}${R.levelInfo ? ' · ' + esc(R.levelInfo.archName) : ''}</b><span>Bricks get tougher and more numerous every level. Every ${IB.CFG.scale.bossEvery}th level is a boss.</span>${R.challenge ? `<span class="k">Challenge: ${esc(IB.Challenges.byId[R.challenge].name)}</span>` : ''}`;
-      case 'lives': return `<b>Lives: ${R.lives}</b><span>You lose one when your last ball falls. Game speed then resets to ×1.</span>${R.M.secondChance ? `<span class="gain">Second Chance ${R.secondUsed ? 'used' : 'ready'}</span>` : ''}`;
+      case 'lives': return `<b>Lives: ${R.lives}</b><span>You lose one when your last ball falls. Game speed then resets to ×1.</span>${R.M.secondChance ? `<span class="gain">Last Stand ${R.secondUsed ? 'used' : 'ready'}</span>` : ''}`;
       case 'speed': return `<b>Game speed ×${T.mult.toFixed(2)}</b><span>Rises the longer a level takes. Resets each level and when you lose a life.</span>
         <div class="sts">${B.map((b, i) => `<div class="st"><span style="color:${b.col}">${i === T.band ? '▶ ' : ''}${b.name}</span><b>×${b.at}</b></div>`).join('')}</div>`;
       case 'points': return `<b>${fmt(R.points)} points this run</b><span>Banked for the Workshop when the run ends.</span><span class="k">Point bonus now: +${Math.round((R.mod.points - 1) * 100)}%${R.M.record && R.level > R.bestAtStart ? ` · Record Breaker +${Math.round(R.M.record * 100)}%` : ''}</span>`;
@@ -215,7 +218,7 @@ IB.UI = (() => {
   }
   function inspectAt(e) {
     const R = G.R, cv = $('cv'); if (!R || !(G.paused || G.mode === 'between' || curOv === 'inspect')) return;
-    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * IB.CFG.W, y = (e.clientY - r.top) / r.height * IB.CFG.H;
+    const r = cv.getBoundingClientRect(), v = IB.Render.view(), x = v.camX + (e.clientX - r.left) / r.width * v.viewW, y = (e.clientY - r.top) / r.height * IB.CFG.H;
     const t = R.bricks.find(b => b.alive && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
     const tt = $('tt'); if (!t) { if (!ttEl) tt.hidden = true; return; }
     ttEl = null; tt.innerHTML = brickTT(R, t); tt.hidden = false; tt.classList.remove('wide');
@@ -247,7 +250,51 @@ IB.UI = (() => {
     if (!kind) { ov.hidden = true; p.innerHTML = ''; curOv = null; return; }
     if (kind !== curOv) { ovShownAt = performance.now(); cardOpen.clear(); }
     curOv = kind; ov.hidden = false; ov.classList.toggle('inspect', kind === 'inspect'); p.innerHTML = SCREENS[kind](data); ov.scrollTop = 0;
+    const rm = $('rmap'); if (rm) rm.scrollLeft = rm.scrollWidth;   // the present is on the right
     const act = navigator.userActivation; if (!act || act.hasBeenActive) { const f = p.querySelector('.primary, .card, button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  /* ---------------- run map: left = start of the run, right = now ---------------- */
+  const KCOL = { battle: '#8d949c', elite: '#c4553f', siege: '#c4553f', treasure: '#d9b35a', merchant: '#7fb069', event: '#a98bd6', recovery: '#5fb0a0', vault: '#6f9fd6', boss: '#e0703a' };
+  const KNAME = k => (IB.Route.NODES[k] || { name: k === 'siege' ? 'Siege' : 'Level' }).name;
+  const KICON = k => (IB.Route.NODES[k] || IB.Route.NODES.battle).icon;
+  const MARK = { life: ['♥', 'var(--danger)', 'Lost a life'], relic: ['⬡', '#d9b35a', 'Relic'], curse: ['☠', '#b07ad0', 'Curse'], evo: ['★', 'var(--accL)', 'Evolution'], upg: ['+', 'var(--good)', 'Upgrade'] };
+  let mapR = null;
+  function mapHTML(R, withOptions) {
+    mapR = R; const P = R.path || [], step = 64, H = withOptions ? 220 : 170, mid = withOptions ? 104 : 74, x0 = 34;
+    const xs = P.map((_, i) => x0 + i * step), lastX = xs.length ? xs[xs.length - 1] : x0;
+    const opts = withOptions && R.routes ? R.routes : [], ox = lastX + 130, oy = opts.length === 1 ? [mid] : opts.length === 2 ? [mid - 52, mid + 52] : [mid - 74, mid, mid + 74];
+    const W = (opts.length ? ox + 150 : lastX + 60);
+    let lines = '', nodes = '';
+    P.forEach((st, i) => {
+      const x = xs[i], px = i ? xs[i - 1] : null, col = KCOL[st.k] || KCOL.battle;
+      if (px != null) lines += `<line x1="${px}" y1="${mid}" x2="${x}" y2="${mid}" class="ml"/>`;
+      st.alts.slice(0, 2).forEach((a, j) => { const ay = mid + (j ? 56 : -56), ax = x - 6;
+        if (px != null) lines += `<line x1="${px}" y1="${mid}" x2="${ax}" y2="${ay}" class="ml alt"/>`;
+        nodes += `<span class="rn alt" style="left:${ax}px;top:${ay}px;--c:${KCOL[a[0]] || KCOL.battle}" data-tt="malt:${i}:${j}">${svg(KICON(a[0]), 11)}</span>`; });
+      if (st.via && !['battle', 'elite', 'treasure', 'boss'].includes(st.via)) nodes += `<span class="rn stop" style="left:${x - step / 2}px;top:${mid}px;--c:${KCOL[st.via]}" data-tt="m:${i}">${svg(KICON(st.via), 10)}</span>`;
+      const ups = st.m.filter(m => m[0] === 'upg').length, other = st.m.filter(m => m[0] !== 'upg');
+      const mk = other.slice(0, 4).map(m => `<i style="color:${MARK[m[0]][1]}">${MARK[m[0]][0]}</i>`).join('') + (ups ? `<i style="color:var(--good)">+${ups}</i>` : '');
+      nodes += `<span class="rn${st.end ? ' end' : ''}${i === P.length - 1 ? ' cur' : ''}" style="left:${x}px;top:${mid}px;--c:${col}" data-tt="m:${i}">${svg(KICON(st.k), 15)}<b>${st.lvl}</b></span>`;
+      if (mk) nodes += `<span class="rmk" style="left:${x}px;top:${mid + 23}px" data-tt="m:${i}">${mk}</span>`;
+    });
+    opts.forEach((o, i) => { const y = oy[i], col = KCOL[o.kind] || KCOL.battle;
+      lines += `<path d="M${lastX} ${mid} C ${lastX + 60} ${mid}, ${ox - 60} ${y}, ${ox} ${y}" class="ml opt" style="stroke:${col}"/>`;
+      nodes += `<button class="rn opt" style="left:${ox}px;top:${y}px;--c:${col}" data-act="route" data-i="${i}" aria-label="${esc(KNAME(o.kind))}">${svg(KICON(o.kind), 20)}</button>
+        <span class="rlab" style="left:${ox + 30}px;top:${y}px;color:${col}">${'ABC'[i]} · ${esc(KNAME(o.kind))}${o.event ? `<small>${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</small>` : ''}</span>`; });
+    if (!P.length && !opts.length) return '';
+    return `<div class="rmap" id="rmap"><div class="rtrack" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true">${lines}</svg>${nodes}</div></div>
+      <div class="rleg">${Object.entries(MARK).map(([k, [g, c, n]]) => `<span><i style="color:${c}">${g}</i>${n}</span>`).join('')}<span><i class="dot alt"></i>Option not taken</span><span><i class="dot stop"></i>Stop before the level</span></div>`;
+  }
+  function mapTT(t, id) {
+    const R = mapR; if (!R || !R.path) return '';
+    if (t === 'malt') { const [i, j] = id.split(':').map(Number), st = R.path[i], a = st && st.alts[j]; if (!a) return '';
+      return `<b>Not taken: ${esc(KNAME(a[0]))}</b><span>${a[1] ? esc(IB.Route.EVENTS.find(e => e.id === a[1]).name) + ' · ' : ''}${esc((IB.Route.NODES[a[0]] || {}).text || '')}</span><span class="k">Offered before level ${st.lvl}</span>`; }
+    const st = R.path[+id]; if (!st) return '';
+    const nm = m => m[0] === 'upg' ? (U.byId[m[1]] ? U.byId[m[1]].name : m[1]) : m[0] === 'evo' ? (U.evoById[m[1]] ? U.evoById[m[1]].name : m[1]) : m[0] === 'relic' ? (IB.Relics.byId[m[1]] ? IB.Relics.byId[m[1]].name : m[1]) : m[0] === 'curse' ? (IB.Curses.byId[m[1]] ? IB.Curses.byId[m[1]].name : m[1]) : '';
+    const rows = st.m.map(m => `<span><i style="color:${MARK[m[0]][1]};font-style:normal">${MARK[m[0]][0]}</i> ${esc(MARK[m[0]][2])}${nm(m) ? ': ' + esc(nm(m)) : ''}</span>`).join('');
+    return `<b>Level ${st.lvl} · ${esc(KNAME(st.k))}</b>${st.via && st.via !== st.k ? `<span>Route: ${esc(KNAME(st.via))}${st.pick ? ` — chose “${esc(st.pick)}”` : ''}</span>` : ''}
+      ${rows}${st.clr ? `<span class="k">Cleared in the ${esc(IB.CFG.speed.bands[st.band || 0].name)} speed band</span>` : st.end ? '<span class="cost">The run ended here</span>' : ''}
+      ${st.alts.length ? `<span class="k">Also offered: ${st.alts.map(a => esc(KNAME(a[0]))).join(', ')}</span>` : ''}`;
   }
   const SCREENS = {
     menu() {
@@ -280,9 +327,10 @@ IB.UI = (() => {
     draft() { return draftScreen(false); },
     route() {
       const R = G.R, N = IB.Route.NODES, nx = R.level + 1;
-      return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick a path.'} Scrap: ${Math.floor(R.scrap)}</p>
-        <div class="cards">${R.routes.map((o, i) => { const d = N[o.kind], hard = o.kind === 'elite' || o.kind === 'boss';
-          return `<button class="card${hard ? ' bad' : ''}" data-act="route" data-i="${i}" style="--c:${hard ? 'var(--danger)' : 'var(--acc)'}"><div class="top">${disc(d.icon, hard ? 'var(--danger)' : 'var(--acc)', 40)}<div><span class="cat">${o.then ? 'Stop → boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'Stop → battle' : 'Level'}</span><h3>${esc(d.name)}</h3></div></div>
+      return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick a branch on the map, or a card below.'} Scrap: ${Math.floor(R.scrap)}</p>
+        ${mapHTML(R, true)}
+        <div class="cards">${R.routes.map((o, i) => { const d = N[o.kind], col = KCOL[o.kind] || KCOL.battle;
+          return `<button class="card" data-act="route" data-i="${i}" style="--c:${col};border-top:3px solid ${col}"><div class="top">${disc(d.icon, col, 40)}<div><span class="cat">${'ABC'[i]} · ${o.then ? 'Stop → boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'Stop → normal level' : 'Level'}</span><h3>${esc(d.name)}</h3></div></div>
             <span class="sh">${esc(d.text)}</span>${o.event ? `<span class="ms">${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</span>` : ''}${d.pros.map(x => `<span class="gain">${gl(x)}</span>`).join('')}${d.cons.map(x => `<span class="cost">${esc(x)}</span>`).join('')}</button>`; }).join('')}</div>
         ${miniBuild(R)}`;
     },
@@ -295,7 +343,9 @@ IB.UI = (() => {
           const title = it.relic ? IB.Relics.byId[it.relic].name + ' (relic)' : it.id ? U.byId[it.id].name : it.kind === 'life' ? 'Restore a life' : 'Remove a curse';
           const what = it.kind === 'rank' ? `Rank ${R.upg[it.id] || 0} → ${(R.upg[it.id] || 0) + 1}` : it.kind === 'new' ? 'New family' : it.kind === 'sell' ? `Sell all ${R.upg[it.id] || 0} ranks` : it.kind === 'uncurse' ? IB.Curses.byId[R.curses[R.curses.length - 1]]?.name || '' : '+1 life';
           const st2 = it.kind === 'rank' ? stats(it.id, R.upg[it.id] || 0, (R.upg[it.id] || 0) + 1) : it.kind === 'new' ? `<span class="sh">${gl(CD.famShort(it.id))}</span>` : it.relic ? `<span class="sh">${gl(IB.Relics.byId[it.relic].text)} Whole run.</span>` : '';
-          return `<button class="card${it.kind === 'sell' ? ' bad' : ''}" data-act="buyItem" data-i="${i}" ${can ? '' : 'disabled'}><div class="top">${ic}<div><span class="cat">${esc(what)}</span><h3>${esc(title)}</h3></div><span class="badge">${it.done ? 'Done' : it.kind === 'sell' ? `+${it.gain} scrap` : `${it.cost} scrap`}</span></div>${st2}</button>`; }).join('')}</div>
+          const refs = it.kind === 'rank' || it.kind === 'new' ? [{ fam: it.id, add: 1 }] : it.kind === 'sell' ? [{ fam: it.id, lose: true }] : it.relic ? [{ relic: it.relic }] : it.kind === 'uncurse' && R.curses.length ? [{ curse: R.curses[R.curses.length - 1], lift: true }] : [], key = 'merch:' + i, open = cardOpen.has(key);
+          return `<div class="cardw"><button class="card${it.kind === 'sell' ? ' bad' : ''}" data-act="buyItem" data-i="${i}" ${can ? '' : 'disabled'}><div class="top">${ic}<div><span class="cat">${esc(what)}</span><h3>${esc(title)}</h3></div><span class="badge">${it.done ? 'Done' : it.kind === 'sell' ? `+${it.gain} scrap` : `${it.cost} scrap`}</span></div>${st2}</button>
+            ${refs.length ? `<div class="cardbar"><button class="small" data-act="cardInfo" data-id="${key}">${open ? '▴ Hide details' : 'ⓘ What this does'}</button></div>${open ? `<div class="cardx">${refs.map(f => refDetail(R, f)).join('')}</div>` : ''}` : ''}</div>`; }).join('')}</div>
         <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to battle</button></div>`;
       const ev = st.kind === 'event' ? IB.Route.EVENTS.find(e => e.id === st.event) : null;
       const title = ev || { name: st.kind === 'recovery' ? 'Recovery station' : 'Research vault', text: 'Choose one.' };
@@ -315,6 +365,7 @@ IB.UI = (() => {
         <div class="stat"><div><span>Points earned</span><b>${fmt(d.pts)}</b></div><div><span>Bank</span><b>${fmt(G.save.points)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div>
           <div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL)}</b></div><div><span>Best combo</span><b>${R.bestCombo}</b></div><div><span>Top speed</span><b>×${s.maxSpeed.toFixed(2)}</b></div>
           <div><span>Bosses</span><b>${s.bosses}</b></div><div><span>Perfect hits</span><b>${s.perfect}</b></div></div>
+        ${(R.path || []).length ? `<h3>Your run</h3>${mapHTML(R, false)}` : ''}
         <h3>Damage by source</h3><div class="bars">${top.map(([k, v]) => `<div><span>${esc(srcName(k))}</span><i style="width:${Math.max(2, Math.exp(v - mx) * 100)}%"></i><em>${IB.U.fmtL(v)}</em></div>`).join('')}</div>
         ${Object.keys(R.upg).length ? `<h3 style="margin:8px 0">Build</h3><div class="mini">${buildStrip(R)}</div>` : ''}
         <div class="row end" style="margin-top:12px"><button data-act="menu">Main menu</button><button data-act="summaryShop">Workshop</button><button class="primary" data-act="newRun" data-lvl="1">New run</button></div>`;
@@ -345,7 +396,7 @@ IB.UI = (() => {
     if (f.fam) { const u = U.byId[f.fam], cur = R.upg[f.fam] || 0;
       if (f.lose) return `<div class="xr">${famIc(f.fam, 26)}<div><b>Lose ${esc(u.name)}</b> (all ${cur} ranks, now)<br>${gl(CD.famShort(f.fam))}</div></div>`;
       const to = cur + f.add, ms = Object.entries(u.milestones).filter(([k]) => +k > cur && +k <= to);
-      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> ${cur ? `rank ${cur} → ${to}` : `new, rank ${to}`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span>${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Rank ${k}: ${gl(v)}</span>`).join('')}</div></div>`; }
+      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> ${cur ? `you have rank ${cur} → this makes it rank ${to} (now, rest of run)` : `new upgrade at rank ${to} (now, rest of run)`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span><b>At rank ${to}:</b> ${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Unlocks rank ${k}: ${gl(v)}</span>`).join('')}${fitHTML(f.fam, R)}</div></div>`; }
     if (f.evo) { const e = U.evoById[f.evo]; return `<div class="xr">${evoIc(f.evo, 26)}<div><b>${esc(e.name)}</b> (evolution, rest of run)<br>${gl(e.text)}</div></div>`; }
     if (f.curse) { const c = IB.Curses.byId[f.curse];
       if (f.lift) return `<div class="xr">${curseIc(26)}<div><b>Removes ${esc(c.name)}</b> (now)<br>${gl(c.text)}</div></div>`;
@@ -448,6 +499,7 @@ IB.UI = (() => {
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
       <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
+      ${c.ledger ? '<span class="ms" data-tt="n:rs_ledger">✦ Stamped by Draft Ledger: +1 extra rank</span>' : ''}
       ${stats(u.id, info.rank, info.to)}
       ${next ? `<span class="ms">☆ Rank ${next[0]}: ${gl(next[1])}</span>` : ''}
       ${works.length ? `<div class="works">Synergy with your ${works.slice(0, 6).map(k => `<span data-tt="syn:${[u.id, k].join('+')}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
@@ -460,7 +512,7 @@ IB.UI = (() => {
   function cardWrap(R, c, i, starter) {
     const open = cardOpen.has(c.kind + ':' + c.id), info = U.cardInfo(R, c);
     const exact = c.kind === 'evo' ? gl(U.evoById[c.id].text) + ' ' + U.evoById[c.id].needs.map(k => `<br><b>${esc(U.byId[k].name)}:</b> ${gl(U.byId[k].desc(R.upg[k] || 1))}`).join('')
-      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('');
+      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R);
     return `<div class="cardw">${card(R, c, i, starter)}
       <div class="cardbar"><button class="small" data-act="cardInfo" data-id="${c.kind}:${c.id}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ Exact effect'}</button>
         ${!starter && R.M.reserve && !R.reserved && !c.reserved && c.kind !== 'evo' ? `<button class="small" data-act="reserve" data-i="${i}">Reserve for later</button>` : ''}</div>
@@ -495,25 +547,43 @@ IB.UI = (() => {
     const sumCost = k => { let t = 0; for (let i = r; i < k; i++) t += M.cost(n, i); return t; };
     const reqs = n.req ? Object.entries(n.req) : [], unl = M.nodes.filter(x => x.req && x.req[n.id]);
     const eq = n.ability && n.kind === 'unlock' && r ? `<button data-act="equip" data-id="${n.ability}">${s.loadout.includes(n.ability) ? 'Unequip' : `Equip (${s.loadout.length}/${Mx.slots} slots)`}</button>` : '';
-    return `<div class="row">${nodeIc(n, 46)}<div><h3>${esc(n.name.replace('Starter: ', ''))}</h3>${kindTag(n)}</div></div>
-      <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
-      <div class="sts">${r ? `<div class="st"><span>Now (rank ${r})</span><b>${esc(CD.nodeValue(n, r))}</b></div>` : ''}${mx ? '' : `<div class="st"><span>Next (rank ${r + 1})</span><b class="up">${esc(CD.nodeValue(n, r + 1))}</b></div>`}</div>
-      ${CD.starterFam(n) ? starterBox(n, mx ? r : r + 1) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
-      ${n.minBest ? `<span class="${(s.stats.bestLevel || 0) >= n.minBest ? 'gain' : 'cost'}">Needs a best run of level ${n.minBest} (yours: ${s.stats.bestLevel || 0})</span>` : ''}
-      ${rows.length > 1 ? `<table><tr><th>Rank</th><th>Effect</th><th>Cost from now</th></tr>${rows.map(k => `<tr class="${k === r ? 'cur' : ''}"><td>${k}</td><td>${esc(CD.nodeValue(n, k))}</td><td>${k <= r ? '✓' : fmt(sumCost(k))}</td></tr>`).join('')}</table>` : ''}
-      ${reqs.length ? `<div class="req"><b style="font-size:14px">Requires</b>${reqs.map(([k, v]) => { const ok = (s.ranks[k] || 0) >= v; return `<button data-act="sel" data-id="${k}">${nodeIc(M.byId[k], 24)} ${esc(M.byId[k].name)} rank ${v} <span class="${ok ? 'ok' : 'no'}" style="margin-left:auto">${ok ? '✓' : `${s.ranks[k] || 0}/${v}`}</span></button>`; }).join('')}</div>` : ''}
-      ${unl.length ? `<div class="req"><b style="font-size:14px">Unlocks</b>${unl.map(x => `<button data-act="sel" data-id="${x.id}">${nodeIc(x, 24)} ${esc(x.name.replace('Starter: ', ''))} <span style="margin-left:auto;color:var(--mute)">at rank ${x.req[n.id]}</span></button>`).join('')}</div>` : ''}
-      ${mx ? '<span class="gain">Fully owned</span>' : av ? `<div class="row"><button class="primary" data-act="buy" data-id="${n.id}" data-n="1" ${s.points >= c ? '' : 'disabled'}>Buy · ${fmt(c)}</button>
+    const sf = CD.starterFam(n), eff = k => sf ? starterEff(sf, k) : CD.nodeValue(n, k);
+    const buy = mx ? '<span class="gain">Fully owned</span>' : av ? `<div class="row buybar"><button class="primary" data-act="buy" data-id="${n.id}" data-n="1" ${s.points >= c ? '' : 'disabled'}>Buy · ${fmt(c)}</button>
         ${n.max - r >= 10 ? `<button data-act="buy" data-id="${n.id}" data-n="10" ${s.points >= cost10 ? '' : 'disabled'}>+10 · ${fmt(cost10)}</button>` : ''}
-        ${bulk.count > 1 ? `<button data-act="buy" data-id="${n.id}" data-n="max">Max +${bulk.count}</button>` : ''}${eq}</div>` : `<span class="cost">Locked — buy the requirements first</span>`}${mx ? eq : ''}`;
+        ${bulk.count > 1 ? `<button data-act="buy" data-id="${n.id}" data-n="max">Max +${bulk.count}</button>` : ''}${s.points < c ? `<span class="cost">Need ${fmt(c - s.points)} more points</span>` : ''}${eq}</div>` : `<div class="row buybar"><span class="cost">Locked — buy the requirements below first</span></div>`;
+    return `<div class="row">${nodeIc(n, 46)}<div><h3>${esc(n.name.replace('Starter: ', ''))}</h3>${kindTag(n)}</div></div>
+      ${buy}${mx ? eq : ''}
+      <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
+      ${sf ? '' : `<div class="sts">${r ? `<div class="st"><span>Now (rank ${r})</span><b>${esc(CD.nodeValue(n, r))}</b></div>` : ''}${mx ? '' : `<div class="st"><span>Next (rank ${r + 1})</span><b class="up">${esc(CD.nodeValue(n, r + 1))}</b></div>`}</div>`}
+      ${sf ? starterBox(n, Math.max(1, r), mx ? r : r + 1) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
+      ${n.minBest ? `<span class="${(s.stats.bestLevel || 0) >= n.minBest ? 'gain' : 'cost'}">Needs a best run of level ${n.minBest} (yours: ${s.stats.bestLevel || 0})</span>` : ''}
+      ${rows.length > 1 ? `<table><tr><th>Rank</th><th>${sf ? `${esc(U.byId[sf].name)} at the start of each run` : 'Effect'}</th><th>Cost from now</th></tr>${rows.map(k => `<tr class="${k === r ? 'cur' : ''}"><td>${k}</td><td>${esc(eff(k))}</td><td>${k <= r ? '✓' : fmt(sumCost(k))}</td></tr>`).join('')}</table>` : ''}
+      ${reqs.length ? `<div class="req"><b style="font-size:14px">Requires</b>${reqs.map(([k, v]) => { const ok = (s.ranks[k] || 0) >= v; return `<button data-act="sel" data-id="${k}">${nodeIc(M.byId[k], 24)} ${esc(M.byId[k].name)} rank ${v} <span class="${ok ? 'ok' : 'no'}" style="margin-left:auto">${ok ? '✓' : `${s.ranks[k] || 0}/${v}`}</span></button>`; }).join('')}</div>` : ''}
+      ${unl.length ? `<div class="req"><b style="font-size:14px">Unlocks</b>${unl.map(x => `<button data-act="sel" data-id="${x.id}">${nodeIc(x, 24)} ${esc(x.name.replace('Starter: ', ''))} <span style="margin-left:auto;color:var(--mute)">at rank ${x.req[n.id]}</span></button>`).join('')}</div>` : ''}`;
+  }
+  /** One compact line of what a run upgrade does at rank k, e.g. "Extra ball: every 7 kills · Max balls: 3". */
+  function starterEff(id, k) { const st = CD.famStats(id, k); return st.length ? st.slice(0, 2).map(([a, v]) => `${a}: ${v}`).join(' · ') : 'rank ' + k; }
+  /** How an upgrade fits a build: synergy partners and the evolutions it belongs to (owned pieces are marked in a run). */
+  function fitHTML(id, R) {
+    const u = U.byId[id]; if (!u) return ''; const own = R ? R.upg : {}, need = R ? R.M.evoRank || 3 : 3;
+    const partners = u.syn.filter(k => U.byId[k]), evos = U.evos.filter(e => e.needs.includes(id));
+    const p = partners.map(k => `<span class="fitp${own[k] ? ' have' : ''}" data-tt="u:${k}">${famIc(k, 20)}${esc(U.byId[k].name)}${own[k] ? ' ✓' : ''}</span>`).join('');
+    const ev = evos.map(e => { const other = e.needs.find(k => k !== id), o = own[other] || 0, done = R && R.evo[e.id];
+      return `<div class="fite" data-tt="e:${e.id}">${evoIc(e.id, 22)}<div><b>${esc(e.name)}</b>${done ? ' <span class="gain">owned</span>' : ''} <span class="lead" style="margin:0">needs this + ${esc(U.byId[other].name)}${R ? ` (yours: ${o}/${need})` : ''}, both rank ${need}</span><br><span>${gl(e.text)}</span></div></div>`; }).join('');
+    const active = partners.filter(k => own[k]).length;
+    return `<div class="fit"><b>How it fits${R ? ' your build' : ' a build'}</b>
+      ${partners.length ? `<div class="lead" style="margin:2px 0">Synergy partners: owning both gives +10% damage each (up to 5 partners)${R ? ` · you own ${active}` : ''}.</div><div class="fitps">${p}</div>` : '<div class="lead" style="margin:0">No synergy partners.</div>'}
+      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}</div>`;
   }
   /** Starter nodes: show the run upgrade they give, the same way a draft card would. */
-  function starterBox(n, rk) {
+  function starterBox(n, cur, rk) {
     const id = CD.starterFam(n), u = U.byId[id]; if (!u) return '';
-    return `<div class="sbox"><div class="row">${famIc(id, 34)}<div><b>${esc(u.name)}</b> <span class="lead" style="margin:0">run upgrade · starts at rank ${rk}</span><br><span>${gl(CD.famShort(id))}</span></div></div>
-      ${stats(id, rk, rk)}<div class="rule" style="color:var(--ink)">${gl(u.desc(rk))}</div>
+    return `<div class="sbox"><div class="lead" style="margin:0">This Workshop upgrade puts a run upgrade in your build before level 1:</div>
+      <div class="row">${famIc(id, 34)}<div><b>${esc(u.name)}</b> <span class="lead" style="margin:0">run upgrade · ${rk > cur ? `rank ${cur} → <b>${rk}</b> at the start` : `rank ${rk} at the start`}</span><br><span>${gl(CD.famShort(id))}</span></div></div>
+      ${stats(id, rk > cur && (G.save.ranks[n.id] || 0) ? cur : rk, rk)}<div class="rule" style="color:var(--ink)"><b>At rank ${rk}:</b> ${gl(u.desc(rk))}</div>
       ${Object.keys(u.milestones).length ? `<div class="rule">${Object.entries(u.milestones).map(([k, v]) => `${+k <= rk ? '★' : '☆'} Rank ${k}: ${gl(v)}`).join('<br>')}</div>` : ''}
-      <span class="lead" style="margin:0">You can still rank it higher in runs, and it counts for synergies and evolutions.</span></div>`;
+      ${fitHTML(id, null)}
+      <span class="lead" style="margin:0">In runs it can still be ranked higher from drafts, like any other upgrade.</span></div>`;
   }
   function drawLinks() {
     const bd = document.querySelector('.board'); if (!bd) return; const svgEl = bd.querySelector('.links'); if (!svgEl) return;
@@ -699,6 +769,9 @@ IB.UI = (() => {
         <h3>Palette</h3><div class="pal">${pals}</div>
         <h3>Help</h3>${chk('tips', 'Show tutorial tips')}<div><button data-act="resetTips">Show all tips again</button></div>
         <h3>Audio</h3>${rng('master', 'Master volume', 0, 1, .05)}${rng('sfx', 'Effects volume', 0, 1, .05)}<div><button data-act="audioTest">Test sound</button></div>
+        <h3>Graphics</h3>
+        <label>Resolution<span class="row">${[['auto', 'Auto (drops if the game stutters)'], ['high', 'High'], ['balanced', 'Balanced'], ['low', 'Low (fastest)']].map(([v, n]) => `<button class="small ${(s.quality || 'auto') === v ? 'primary' : ''}" data-act="quality" data-id="${v}">${n}</button>`).join('')}</span></label>
+        <label>Phone held upright: arena zoom<span class="row">${[['auto', 'Bigger (1.5×, view follows the ball)'], ['1.8', 'Biggest (1.8×)'], ['off', 'Off (whole arena, small)']].map(([v, n]) => `<button class="small ${(s.zoom || 'auto') === v ? 'primary' : ''}" data-act="zoom" data-id="${v}">${n}</button>`).join('')}</span></label>
         <h3>Visuals</h3>${rng('fx', 'Effects intensity', .2, 1, .1)}${rng('shake', 'Screen shake', 0, 1, .1)}${chk('reducedMotion', 'Reduced motion')}${chk('numbers', 'Damage numbers')}
         <h3>Controls</h3>${chk('mouseCapture', 'Capture the mouse while playing (Esc releases it)')}
         <label>Touch control<span class="row"><button class="small ${s.touchMode !== 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="pad">Trackpad drag (finger never covers the paddle)</button><button class="small ${s.touchMode === 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="direct">Paddle follows finger</button></span></label>
@@ -714,7 +787,7 @@ IB.UI = (() => {
     },
   };
   /* ---------------- HUD ---------------- */
-  const cache = {}, abReady = [];
+  const cache = {}, abReady = [], abPopAt = [];
   const set = (id, v, prop = 'textContent') => { if (cache[id + prop] === v) return; cache[id + prop] = v; $(id)[prop] = v; };
   function hud(R) {
     if (!R) return;
@@ -734,7 +807,9 @@ IB.UI = (() => {
         return `<button class="ab off" data-slot="${i}" type="button" data-tt="a:${a.id}"><span class="ki">${svg('a_' + a.id, 22)}<kbd>${'QER'[i]}</kbd></span><span><span class="n">${esc(d.name)}</span><span class="c"></span></span><i class="cd"></i></button>`; }).join('')
         : `<div class="ab off noab" data-tt="g:ability"><span class="ki">${svg('power', 22)}</span><span><span class="n">No ability</span><span class="c">Unlock in Workshop</span></span></div>`; }
     R.abilities.forEach((a, i) => { const btn = abEl.children[i]; if (!btn) return; const d = IB.Abilities.byId[a.id], cost = Math.round(d.energy * (R.M.overload ? .75 : 1)), ready = a.cd <= 0 && R.energy >= cost;
-      if (ready !== !!abReady[i]) { btn.classList.toggle('ready', ready); btn.classList.toggle('off', !ready); if (ready) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); IB.Bus.emit('abilityReady', {}); } }
+      if (ready !== !!abReady[i]) { btn.classList.toggle('ready', ready); btn.classList.toggle('off', !ready);
+        // pop once; if energy flickers around the cost, don't replay it every time
+        if (ready && performance.now() - (abPopAt[i] || -9e9) > 2000) { abPopAt[i] = performance.now(); const two = btn.classList.contains('pop'); btn.classList.toggle('pop', !two); btn.classList.toggle('pop2', two); IB.Bus.emit('abilityReady', {}); } }
       abReady[i] = ready;
       const txt = a.cd > 0 ? `${a.cd.toFixed(1)}s` : ready ? `Ready · ${cost} energy` : `Needs ${cost} energy`, c = btn.querySelector('.c'); if (c.textContent !== txt) c.textContent = txt;
       btn.querySelector('.cd').style.width = (a.cd > 0 ? 100 - a.cd / d.cd * 100 : Math.min(100, R.energy / cost * 100)) + '%'; });
@@ -753,7 +828,7 @@ IB.UI = (() => {
     if (R.upg.anchor) res.push(rs('Anchor', R.anchor || 0, null, 'u:anchor'));
     if (R.upg.ascension) res.push(rs('Ascend', R.asc || 0, null, 'u:ascension'));
     set('res', res.join(''), 'innerHTML');
-    const chips = R.temp.map(e => { const p = IB.Pickups.byId[e.id]; return `<span class="fxc ${p.good ? 'good' : 'bad'}" data-tt="p:${e.id}">${pickIc(e.id, 22)}${esc(p.name)} ${e.t > 1e5 ? 'this level' : e.t.toFixed(0) + 's'}<i style="width:${Math.min(100, e.t / (e.dur || 1) * 100)}%"></i></span>`; });
+    const chips = R.temp.map(e => { const p = IB.Pickups.byId[e.id]; return `<span class="fxc ${p.good ? 'good' : 'bad'}" data-tt="p:${e.id}">${pickIc(e.id, 22)}${esc(p.name)}${e.n > 1 ? ' ×' + e.n : ''} ${e.t > 1e5 ? 'this level' : e.t.toFixed(0) + 's'}<i style="width:${Math.min(100, e.t / (e.dur || 1) * 100)}%"></i></span>`; });
     if (R.overcharge > 0) chips.push(`<span class="fxc good">${pickIc('overcharge', 22)}Overcharge ×${R.overcharge}</span>`);
     if (R.jinx > 0) chips.push(`<span class="fxc bad">${pickIc('jinx', 22)}Jinx ×${R.jinx}</span>`);
     if (R.upg.emergency) chips.push(`<span class="fxc${R.emg > 0 ? ' good' : ''}" data-tt="u:emergency">${famIc('emergency', 22)}Emergency ×${R.emg || 0}</span>`);

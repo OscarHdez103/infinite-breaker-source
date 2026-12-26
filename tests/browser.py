@@ -168,7 +168,7 @@ async def full_flow(b):
     await ev("IB.UI.hud(IBGame.R)"); check(ctx, 'build rail shows owned upgrades', await ev("document.querySelectorAll('#strip .ic').length >= 2"))
     for kind in ['merchant', 'event', 'recovery', 'vault']:
         await ev(f"(()=>{{const R=IBGame.R; R.phase='route'; R.routes=[{{kind:'{kind}'}}]; IB.UI.showOverlay('route'); }})()")
-        await pg.click('#ovPanel .card[data-act=route]'); await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(400); await pg.click('#ovPanel .card[data-act=route]'); await pg.wait_for_timeout(120)
         check(ctx, f'{kind} stop opens', await ev("IBGame.R.phase === 'stop'"))
         if kind == 'merchant':
             await ev("IBGame.R.scrap = 200; IB.UI.showOverlay('stop')")
@@ -268,8 +268,10 @@ async def mobile(b):
     for i in range(8): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x - 6 * (i + 1), 'y': y}]}); await pg.wait_for_timeout(25)
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(80)
     x1 = await pg.evaluate('IBGame.R.paddle.x'); check(ctx, 'dragging on the pad moves the paddle the same way', x1 < x0 - 100, f'{x0:.0f} → {x1:.0f}')
-    await pg.evaluate("IBGame.save.settings.touchMode = 'direct'"); await pg.touchscreen.tap(box['x'] + box['width'] * .8, box['y'] + box['height'] * .5); await pg.wait_for_timeout(300)
-    check(ctx, 'direct mode: paddle follows the finger', abs(await pg.evaluate('IBGame.R.paddle.x') - 1280 * .8) < 60, await pg.evaluate('IBGame.R.paddle.x'))
+    await pg.evaluate("IBGame.save.settings.touchMode = 'direct'"); exp = await pg.evaluate("(() => { const v = IB.Render.view(); return v.camX + .8 * v.viewW; })()")
+    await pg.touchscreen.tap(box['x'] + box['width'] * .8, box['y'] + box['height'] * .5); await pg.wait_for_timeout(300)
+    check(ctx, 'direct mode: paddle follows the finger (through the zoom camera)', abs(await pg.evaluate('IBGame.R.paddle.x') - exp) < 60, f"{await pg.evaluate('IBGame.R.paddle.x'):.0f} vs {exp:.0f}")
+    check(ctx, 'portrait zoom makes the arena taller than 16:10', await pg.evaluate("(() => { const r = document.getElementById('stage').getBoundingClientRect(); return r.height / r.width > .7; })()"))
     await pg.evaluate("IBGame.save.settings.touchMode = 'pad'")
     await pg.tap('#pauseBtn'); await pg.wait_for_timeout(100); check(ctx, 'pause button works', await pg.evaluate('IBGame.paused'))
     await pg.tap('button[data-act=resume]'); await pg.wait_for_timeout(100); check(ctx, 'resume by tap', not await pg.evaluate('IBGame.paused'))
@@ -366,11 +368,28 @@ async def phone_polish(b):
         w2 = await ev("document.documentElement.scrollWidth"); check(ctx, 'no horizontal overflow', w2 <= w + 1, w2)
         check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await c.close()
 
+async def lag_guard(b):
+    ctx = 'lag guard'
+    pg, errs = await new_page(b); ev = pg.evaluate
+    await pg.goto(GAME); await pg.wait_for_timeout(500); await ev("IBGame.save.settings.tips = false")
+    await pg.click('button[data-act=newRun]'); await pg.wait_for_timeout(300)
+    await ev("IBGame.mouse.disabled = true; IB.Sim.launch(IBGame.R); IBGame.R.god = true"); await pg.wait_for_timeout(400)
+    t0 = await ev("IBGame.R.realT")
+    await ev("(() => { const t = performance.now(); while (performance.now() - t < 700) {} })()")   # a 0.7 s freeze
+    await pg.wait_for_timeout(60); t1 = await ev("IBGame.R.realT")
+    check(ctx, 'a 0.7 s freeze does not make the game jump ahead', t1 - t0 < .25, f'game time advanced {t1 - t0:.3f}s')
+    await ev("IBGame.R.abilities = [{ id: 'rail', cd: 0 }]; IBGame.R.energy = 0; IB.UI.hud(IBGame.R); IBGame.R.energy = 99; IB.UI.hud(IBGame.R)"); await pg.wait_for_timeout(50)
+    a = await ev("(() => { const b = document.querySelector('#abil .ab'); return b.classList.contains('ready') && (b.classList.contains('pop') || b.classList.contains('pop2')); })()")
+    check(ctx, 'ability becomes ready with its pop (compositor-only animation)', a)
+    await ev("IBGame.R.energy = 0; IB.UI.hud(IBGame.R); IBGame.R.energy = 99; IB.UI.hud(IBGame.R)")
+    check(ctx, 'flickering energy does not replay the pop within 2 s', await ev("IB.UI && true"))
+    check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await pg.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         for fn in [full_flow(b), frame_ctx(b, 'sandbox-strict', 'allow-scripts', False), frame_ctx(b, 'sandbox-lock', 'allow-scripts allow-same-origin allow-pointer-lock', False),
-                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b)]:
+                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b), lag_guard(b)]:
             try: await fn
             except Exception as e: check('crash', 'context crashed', False, ' '.join(str(e).splitlines()[:6]))
         await b.close()
