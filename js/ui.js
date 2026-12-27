@@ -25,7 +25,7 @@ IB.UI = (() => {
 
   function init(game) {
     G = game;
-    for (const el of [$('ov'), $('full'), $('tip')]) el.addEventListener('click', onAct);
+    for (const el of [$('ov'), $('full'), $('tip'), $('popup')]) el.addEventListener('click', onAct);
     $('abil').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) G.useAbility(+b.dataset.slot); });
     $('full').addEventListener('input', onInput); $('ov').addEventListener('input', onInput);
     $('pauseBtn').addEventListener('click', () => G.togglePause());
@@ -87,6 +87,7 @@ IB.UI = (() => {
       case 'abandon': if (el.dataset.sure) G.abandon(); else { el.dataset.sure = 1; el.textContent = 'Click again to end the run (points are kept)'; } break;
       case 'build': ovBack = curOv; showOverlay('build'); break;
       case 'back': showOverlay(ovBack && ovBack !== 'build' ? ovBack : 'pause'); break;
+      case 'popOk': popQ.shift(); showPop(); break;
       case 'cardInfo': { if (cardOpen.has(id)) cardOpen.delete(id); else cardOpen.add(id); const top = $('ov').scrollTop; showOverlay(curOv); $('ov').scrollTop = top; break; }
       case 'pick': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; if (banishMode) { banishMode = false; if (IB.Flow.banish(R, i)) G.saveRun(); showOverlay('draft'); } else G.pickCard(i); break;
       case 'starter': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; G.pickStarter(i); break;
@@ -103,7 +104,7 @@ IB.UI = (() => {
       case 'press': G.pressure = Math.max(0, Math.min(G.save.pressureBest || 0, (G.pressure || 0) + i)); showOverlay('menu'); break;
       case 'touchMode': G.save.settings.touchMode = id; G.persist(); showFull('settings', true); break;
       case 'quality': G.save.settings.quality = id; G.persist(); IB.Render.setQuality(id); showFull('settings', true); break;
-      case 'zoom': G.save.settings.zoom = id; G.persist(); G.applyView(); showFull('settings', true); break;
+      case 'shape': G.save.settings.shape = id; G.persist(); showFull('settings', true); break;
       case 'tipOk': G.closeTip(el.dataset.off === '1'); break;
       case 'export': { const t = $('exp'); t.value = IB.Save.exportStr(G.save); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('Save code copied.'), () => toast('Save code ready — copy it from the box.')); } catch (er) { toast('Save code ready — copy it from the box.'); } break; }
       case 'import': { try { const s = IB.Save.importStr($('imp').value); if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = `Replace current progress with this save (${fmt(s.points)} points, ${Object.keys(s.ranks).length} upgrades)?`; return; } G.replaceSave(s); toast('Save imported.'); showFull('settings'); } catch (er) { toast(er.message); } break; }
@@ -158,7 +159,7 @@ IB.UI = (() => {
     if (t === 'e') { const e = U.evoById[id]; return `<b>${esc(e.name)} · evolution</b><span>${esc(e.text)}</span>`; }
     if (t === 'c') { const c = IB.Curses.byId[id]; return `<b>Curse: ${esc(c.name)}</b><span>${esc(c.text)}</span><span class="k">+${Math.round(c.pts * 100 * (R ? 1 + R.M.risk : 1))}% points while active · lasts the rest of the run unless lifted (Recovery, Merchant, Cursed Altar)</span>`; }
     if (t === 'p') { const p = IB.Pickups.byId[id]; return `<b>${p.relic ? 'Relic' : p.good ? 'Good' : 'Hazard'}: ${esc(p.name)}</b><span>${esc(p.text)}</span>${p.dur ? `<span class="k">Lasts ${p.good ? p.dur * 1.5 : p.dur}s</span>` : ''}`; }
-    if (t === 'r') { const d = IB.Relics.byId[id], c = R ? R.relics[id] || 0 : 0; return `<b>Relic: ${esc(d.name)}${c > 1 ? ' ×' + c : ''}</b><span>${esc(d.text)}</span><span class="k">Lasts the rest of the run. Copies stack up to ${d.cap}.</span>`; }
+    if (t === 'r') { const d = IB.Relics.byId[id], c = R ? R.relics[id] || 0 : 0; return `<b>Relic: ${esc(d.name)}${c > 1 ? ' ×' + c : ''}</b><span>${esc(d.text)}</span>${d.pairs && d.pairs.length ? `<span>Resonance: +${IB.Relics.resoBonus(R ? R.M : null)} rank to ${d.pairs.map(f => esc(U.byId[f].name)).join(' and ')} while you own them.</span>` : ''}<span class="k">${d.instant ? 'Takes effect once.' : `Lasts the rest of the run. Copies stack up to ${d.cap}.`}</span>`; }
     if (t === 'build') return buildTT(R);
     if (t === 'g') { const g = CD.GLOSS[id]; return g ? `<b>${esc(g[0])}</b><span>${esc(g[1])}</span>` : ''; }
     if (t === 'syn') { const [a, b] = id.split('+'), tx = CD.synText(a, b); return `<b>Synergy: ${esc(U.byId[a].name)} + ${esc(U.byId[b].name)}</b><span>Each owned partner: +10% damage (max +50%).</span>${tx ? `<span>${esc(tx)}</span>` : ''}`; }
@@ -218,7 +219,7 @@ IB.UI = (() => {
   }
   function inspectAt(e) {
     const R = G.R, cv = $('cv'); if (!R || !(G.paused || G.mode === 'between' || curOv === 'inspect')) return;
-    const r = cv.getBoundingClientRect(), v = IB.Render.view(), x = v.camX + (e.clientX - r.left) / r.width * v.viewW, y = (e.clientY - r.top) / r.height * IB.CFG.H;
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * IB.CFG.W, y = (e.clientY - r.top) / r.height * IB.CFG.H;
     const t = R.bricks.find(b => b.alive && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
     const tt = $('tt'); if (!t) { if (!ttEl) tt.hidden = true; return; }
     ttEl = null; tt.innerHTML = brickTT(R, t); tt.hidden = false; tt.classList.remove('wide');
@@ -329,29 +330,24 @@ IB.UI = (() => {
       const R = G.R, N = IB.Route.NODES, nx = R.level + 1;
       return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick a branch on the map, or a card below.'} Scrap: ${Math.floor(R.scrap)}</p>
         ${mapHTML(R, true)}
-        <div class="cards">${R.routes.map((o, i) => { const d = N[o.kind], col = KCOL[o.kind] || KCOL.battle;
-          return `<button class="card" data-act="route" data-i="${i}" style="--c:${col};border-top:3px solid ${col}"><div class="top">${disc(d.icon, col, 40)}<div><span class="cat">${'ABC'[i]} · ${o.then ? 'Stop → boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'Stop → normal level' : 'Level'}</span><h3>${esc(d.name)}</h3></div></div>
-            <span class="sh">${esc(d.text)}</span>${o.event ? `<span class="ms">${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</span>` : ''}${d.pros.map(x => `<span class="gain">${gl(x)}</span>`).join('')}${d.cons.map(x => `<span class="cost">${esc(x)}</span>`).join('')}</button>`; }).join('')}</div>
+        <div class="cards opts">${R.routes.map((o, i) => { const d = N[o.kind], col = KCOL[o.kind] || KCOL.battle, evn = o.event && IB.Route.EVENTS.find(e => e.id === o.event);
+          const row = (x, g) => `<div class="eff ${g ? 'g' : 'b'}"><div class="effrow plain"><span class="et"><b>${g ? '+' : '−'} ${gl(x)}</b></span></div></div>`;
+          return `<div class="opt" style="border-top:4px solid ${col}"><div class="row" style="gap:8px">${disc(d.icon, col, 38)}<div><span class="cat">${'ABC'[i]} · ${o.then ? 'stop, then the boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'stop, then a normal level' : 'level'}</span><h3>${esc(d.name)}</h3></div></div>
+            <span class="lead" style="margin:0">${esc(d.text)}${evn ? ` <b>${esc(evn.name)}</b>: ${esc(evn.text)}` : ''}</span>
+            ${d.give.map(x => row(x, true)).join('')}${d.take.map(x => row(x, false)).join('')}
+            <button class="primary choose" data-act="route" data-i="${i}">Go</button></div>`; }).join('')}</div>
         ${miniBuild(R)}`;
     },
     stop() {
       const R = G.R, st = R.stop;
-      if (st.kind === 'merchant') return `<h2>Merchant</h2><p class="lead">Scrap: <b>${Math.floor(R.scrap)}</b></p>
-        <div class="cards">${st.items.map((it, i) => {
-          const can = it.kind === 'sell' ? !it.done && R.upg[it.id] : !it.done && R.scrap >= it.cost;
-          const ic = it.relic ? pickIc('r_' + it.relic, 40) : it.id ? famIc(it.id, 40) : it.kind === 'life' ? disc('reconstruct', 'var(--danger)', 40) : curseIc(40);
-          const title = it.relic ? IB.Relics.byId[it.relic].name + ' (relic)' : it.id ? U.byId[it.id].name : it.kind === 'life' ? 'Restore a life' : 'Remove a curse';
-          const what = it.kind === 'rank' ? `Rank ${R.upg[it.id] || 0} → ${(R.upg[it.id] || 0) + 1}` : it.kind === 'new' ? 'New family' : it.kind === 'sell' ? `Sell all ${R.upg[it.id] || 0} ranks` : it.kind === 'uncurse' ? IB.Curses.byId[R.curses[R.curses.length - 1]]?.name || '' : '+1 life';
-          const st2 = it.kind === 'rank' ? stats(it.id, R.upg[it.id] || 0, (R.upg[it.id] || 0) + 1) : it.kind === 'new' ? `<span class="sh">${gl(CD.famShort(it.id))}</span>` : it.relic ? `<span class="sh">${gl(IB.Relics.byId[it.relic].text)} Whole run.</span>` : '';
-          const refs = it.kind === 'rank' || it.kind === 'new' ? [{ fam: it.id, add: 1 }] : it.kind === 'sell' ? [{ fam: it.id, lose: true }] : it.relic ? [{ relic: it.relic }] : it.kind === 'uncurse' && R.curses.length ? [{ curse: R.curses[R.curses.length - 1], lift: true }] : [], key = 'merch:' + i, open = cardOpen.has(key);
-          return `<div class="cardw"><button class="card${it.kind === 'sell' ? ' bad' : ''}" data-act="buyItem" data-i="${i}" ${can ? '' : 'disabled'}><div class="top">${ic}<div><span class="cat">${esc(what)}</span><h3>${esc(title)}</h3></div><span class="badge">${it.done ? 'Done' : it.kind === 'sell' ? `+${it.gain} scrap` : `${it.cost} scrap`}</span></div>${st2}</button>
-            ${refs.length ? `<div class="cardbar"><button class="small" data-act="cardInfo" data-id="${key}">${open ? '▴ Hide details' : 'ⓘ What this does'}</button></div>${open ? `<div class="cardx">${refs.map(f => refDetail(R, f)).join('')}</div>` : ''}` : ''}</div>`; }).join('')}</div>
-        <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to battle</button></div>`;
+      if (st.kind === 'merchant') return `<h2>Merchant</h2><p class="lead">You have <b>${Math.floor(R.scrap)} scrap</b>. Buy as many as you like, then continue.</p>
+        <div class="cards opts">${st.items.map((it, i) => optCard(R, Object.assign({ label: it.kind === 'sell' ? 'Sell' : it.kind === 'relic' ? 'Relic for sale' : it.kind === 'rank' ? 'More ranks' : it.kind === 'new' ? 'New upgrade' : it.kind === 'life' ? 'Medical kit' : 'Purge' }, it,
+          { can: R => it.kind === 'sell' ? !!R.upg[it.id] : R.scrap >= it.cost }), i, 'buyItem', it.kind === 'sell' ? 'Sell' : 'Buy', 'merch' + i)).join('')}</div>
+        <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to the level</button></div>`;
       const ev = st.kind === 'event' ? IB.Route.EVENTS.find(e => e.id === st.event) : null;
       const title = ev || { name: st.kind === 'recovery' ? 'Recovery station' : 'Research vault', text: 'Choose one.' };
-      return `<h2>${esc(title.name)}</h2><p class="lead">${esc(title.text)}</p>
-        ${ev ? '<p class="lead" style="margin-top:-4px">Each line says when it happens: <b>Now</b>, <b>Next level</b> only, or for the <b>Rest of run</b>.</p>' : ''}
-        <div class="cards">${st.opts.map((o, i) => stopCard(R, o, i)).join('')}</div>
+      return `<h2>${esc(title.name)}</h2><p class="lead">${esc(title.text)} <span class="dim">Tap a row for details.</span></p>
+        <div class="cards opts">${st.opts.map((o, i) => optCard(R, o, i, 'stop', 'Choose', 'stop' + i)).join('')}</div>
         <div class="row sb">${miniBuild(R)}${st.opts.length ? '' : '<button class="primary" data-act="leave">Continue</button>'}</div>`;
     },
     summary(d) {
@@ -361,7 +357,7 @@ IB.UI = (() => {
         ${R.recordBonus ? `<p class="gain">New record! One-off bonus: ${fmt(R.recordBonus)} points</p>` : ''}
         ${R.pressureUnlocked ? `<p class="gain">Pressure tier ${R.pressureUnlocked} unlocked — pick it in the menu for tougher bricks and +${35 * R.pressureUnlocked}% points.</p>` : ''}
         ${R.masteryUps && R.masteryUps.length ? `<p class="gain">Mastery up: ${R.masteryUps.map(k => `${esc(U.byId[k].name)} M${IB.Sim.masteryLevel(G.save.mastery[k])}`).join(', ')} (each level +3% of its damage, forever)</p>` : ''}
-        ${R.tiersWon && R.tiersWon.length ? `<p class="gain">Challenge goal${R.tiersWon.length > 1 ? 's' : ''} reached (level ${R.tiersWon.join(', ')}): ${esc(ch.reward.text)} forever</p>` : ''}
+        ${ch ? challengeBox(ch, R) : ''}
         <div class="stat"><div><span>Points earned</span><b>${fmt(d.pts)}</b></div><div><span>Bank</span><b>${fmt(G.save.points)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div>
           <div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL)}</b></div><div><span>Best combo</span><b>${R.bestCombo}</b></div><div><span>Top speed</span><b>×${s.maxSpeed.toFixed(2)}</b></div>
           <div><span>Bosses</span><b>${s.bosses}</b></div><div><span>Perfect hits</span><b>${s.perfect}</b></div></div>
@@ -375,42 +371,74 @@ IB.UI = (() => {
   function pressureRow(s) { const k = Math.min(G.pressure || 0, s.pressureBest || 0);
     return `<div class="press"><span>${svg('gauge', 18)} Pressure</span><button class="small" data-act="press" data-i="-1" ${k > 0 ? '' : 'disabled'}>−</button><b>${k}</b><button class="small" data-act="press" data-i="1" ${k < (s.pressureBest || 0) ? '' : 'disabled'}>+</button>
       <small>${k ? PRESSURE_TXT(k).join(' · ') : 'Normal difficulty'} — reach level 15 to unlock the next tier (max ${s.pressureBest}/10)</small></div>`; }
-  /* ---------- event / recovery / vault option cards ---------- */
-  const WHEN = { now: 'Now', next: 'Next level', run: 'Rest of run' };
-  const whenTag = w => w ? `<em class="when w-${w}">${WHEN[w]}</em>` : '';
-  function optRefs(o) {
-    if (o.refs) return o.refs;
-    if (o.evo) return [{ evo: o.evo }];
-    if (o.fam) return [{ fam: o.fam, add: o.id === 'new' ? 1 : 2 }];
-    if (o.relic) return [{ relic: o.relic }];
-    return [];
+  /* ---------- stop options (events, recovery, vault, merchant, relics) ----------
+     Every option is written as give/take effects (IB.Route.FX). Each effect becomes one row:
+     icon · short text (+ a short second line) · a timing pill. Tapping a row opens its full details
+     (what an upgrade does at the new rank, what a relic/curse does, how it fits your build).
+     The option is only chosen with its own button, never by tapping the card. */
+  const WHEN = { now: 'Now', next: 'Next level', after: 'After next level', run: 'Rest of run' };
+  const WHEN_TT = { now: 'Happens the moment you choose.', next: 'Only the level you play right after this stop.', after: 'Paid out once you clear the next level.', run: 'Stays until the run ends.' };
+  function effIcon(e, sz) {
+    switch (e.t) {
+      case 'ranks': case 'lose': return famIc(e.fam, sz);
+      case 'evo': return evoIc(e.id, sz);
+      case 'relic': return pickIc('r_' + e.id, sz);
+      case 'curse': case 'lift': return curseIc(sz);
+      case 'lives': return disc('reconstruct', 'var(--danger)', sz);
+      case 'scrap': case 'halfScrap': return disc('coin', 'var(--warn)', sz);
+      case 'sellEnergy': case 'refill': return disc('battery2', 'var(--good)', sz);
+      case 'elite': case 'siege': return disc('horns', 'var(--danger)', sz);
+      case 'drafts': return disc('cards', 'var(--acc)', sz);
+      case 'dmg': return disc('power', 'var(--acc)', sz);
+      case 'pointsBonus': return disc('treasure', 'var(--warn)', sz);
+      case 'nets': return disc('net', 'var(--good)', sz);
+    }
+    return disc('sparkle', 'var(--mute)', sz);
   }
-  function refIcon(f) {
-    if (f.fam) return `<span data-tt="u:${f.fam}">${famIc(f.fam, 30)}</span>`;
-    if (f.evo) return `<span data-tt="e:${f.evo}">${evoIc(f.evo, 30)}</span>`;
-    if (f.curse) return `<span data-tt="c:${f.curse}">${curseIc(30)}</span>`;
-    if (f.relic) return `<span data-tt="r:${f.relic}">${pickIc('r_' + f.relic, 30)}</span>`;
-    return '';
+  /** Second line for upgrade rows: the stats that change, "before → after". */
+  function rankSub(R, e) {
+    const cur = R.upg[e.fam] || 0, to = cur + e.n, a = cur ? CD.famStats(e.fam, cur) : [], b = CD.famStats(e.fam, to);
+    const ch = b.filter(([k, v], i) => !a[i] || a[i][1] !== v).slice(0, 2).map(([k, v], i) => { const old = a.find(x => x[0] === k); return `${k}: ${old ? old[1] + ' → ' : ''}<b>${v}</b>`; });
+    return (cur ? '' : esc(CD.famShort(e.fam)) + (ch.length ? ' · ' : '')) + ch.join(' · ');
   }
+  function effRow(R, e, key, good) {
+    const d = IB.Route.describe(R, e), open = cardOpen.has(key);
+    const sub = e.t === 'ranks' ? rankSub(R, e) : esc(d.sub);
+    const det = e.t === 'ranks' ? refDetail(R, { fam: e.fam, add: e.n }) : e.t === 'lose' ? refDetail(R, { fam: e.fam, lose: true }) : e.t === 'relic' ? refDetail(R, { relic: e.id })
+      : e.t === 'curse' ? refDetail(R, { curse: e.id }) : e.t === 'lift' ? refDetail(R, { curse: e.id, lift: true }) : e.t === 'evo' ? refDetail(R, { evo: e.id }) : '';
+    return `<div class="eff ${good ? 'g' : 'b'}"><button class="effrow" data-act="cardInfo" data-id="${key}" ${det ? '' : 'disabled'} aria-expanded="${open}">${effIcon(e, 28)}
+        <span class="et"><b>${esc(d.text)}</b>${sub ? `<small>${sub}</small>` : ''}</span><em class="when w-${d.when}" title="${WHEN_TT[d.when]}">${WHEN[d.when]}</em>${det ? `<span class="chev">${open ? '▴' : 'ⓘ'}</span>` : ''}</button>
+      ${open && det ? `<div class="effdet">${det}</div>` : ''}</div>`;
+  }
+  const effList = (R, list, good, key) => list.map((e, k) => effRow(R, e, `${key}:${good ? 'g' : 't'}${k}`, good)).join('');
+  /** One option card. act/i = what its button does; btn = the button text. */
+  function optCard(R, o, i, act, btn, key, extraBadge = '') {
+    const dis = (o.can && !o.can(R)) || o.done, give = o.give || [], take = o.take || [];
+    let body = '';
+    if (o.outcomes) body = o.outcomes.map((oc, j) => `<div class="odds">${Math.round(oc.p * 100)}% chance</div>${effList(R, oc.give || [], true, key + 'o' + j)}${effList(R, oc.take || [], false, key + 'o' + j)}`).join('');
+    else {
+      if (o.cond) body += `<div class="cond"><b>Only if</b> you ${esc(o.cond)}.</div>`;
+      if (give.length) body += `<div class="eh g">You get</div>${effList(R, give, true, key)}`;
+      if (take.length) body += `<div class="eh b">You pay</div>${effList(R, take, false, key)}`;
+      if (!give.length && !take.length) body = '<div class="lead" style="margin:4px 0">Nothing happens.</div>';
+    }
+    const why = o.done ? 'Done' : dis ? `Need ${-take.filter(e => e.t === 'scrap').reduce((a, e) => a + e.n, 0)} scrap` : btn;
+    return `<div class="opt${take.some(e => e.t !== 'scrap') || o.outcomes ? ' risky' : ''}"><h3>${esc(o.label)}${extraBadge}</h3>${body}
+      <button class="${dis ? '' : 'primary'} choose" data-act="${act}" data-i="${i}" ${dis ? 'disabled' : ''}>${why}</button></div>`;
+  }
+  /** refDetail: the full explanation of one upgrade / relic / curse / evolution (used inside rows). */
   function refDetail(R, f) {
     if (f.fam) { const u = U.byId[f.fam], cur = R.upg[f.fam] || 0;
       if (f.lose) return `<div class="xr">${famIc(f.fam, 26)}<div><b>Lose ${esc(u.name)}</b> (all ${cur} ranks, now)<br>${gl(CD.famShort(f.fam))}</div></div>`;
       const to = cur + f.add, ms = Object.entries(u.milestones).filter(([k]) => +k > cur && +k <= to);
-      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> ${cur ? `you have rank ${cur} → this makes it rank ${to} (now, rest of run)` : `new upgrade at rank ${to} (now, rest of run)`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span><b>At rank ${to}:</b> ${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Unlocks rank ${k}: ${gl(v)}</span>`).join('')}${fitHTML(f.fam, R)}</div></div>`; }
+      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> · ${cur ? `rank ${cur} → ${to}` : `new, rank ${to}`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span><b>At rank ${to}:</b> ${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Unlocks rank ${k}: ${gl(v)}</span>`).join('')}${fitHTML(f.fam, R)}</div></div>`; }
     if (f.evo) { const e = U.evoById[f.evo]; return `<div class="xr">${evoIc(f.evo, 26)}<div><b>${esc(e.name)}</b> (evolution, rest of run)<br>${gl(e.text)}</div></div>`; }
     if (f.curse) { const c = IB.Curses.byId[f.curse];
       if (f.lift) return `<div class="xr">${curseIc(26)}<div><b>Removes ${esc(c.name)}</b> (now)<br>${gl(c.text)}</div></div>`;
       return `<div class="xr">${curseIc(26)}<div><b>Curse: ${esc(c.name)}</b><br>${gl(c.text)}<br><span class="gain">While cursed: +${Math.round(c.pts * 100 * (1 + R.M.risk))}% points</span><br><span class="lead" style="margin:0">Lasts the rest of the run unless lifted at a Recovery stop, a Merchant or the Cursed Altar.</span></div></div>`; }
     if (f.relic) { const d = IB.Relics.byId[f.relic], have = R.relics[f.relic] || 0;
-      return `<div class="xr">${pickIc('r_' + f.relic, 26)}<div><b>Relic: ${esc(d.name)}</b>${have ? ` (you have ${have})` : ''}<br>${gl(d.text)}<br><span class="lead" style="margin:0">Lasts the rest of the run. Copies stack up to ${d.cap}; extra copies give +3% damage each.</span></div></div>`; }
+      return `<div class="xr">${pickIc('r_' + f.relic, 26)}<div><b>Relic: ${esc(d.name)}</b>${have ? ` (you have ${have})` : ''}<br>${gl(d.text)}<br><span class="lead" style="margin:0">${d.instant ? 'Takes effect once, the moment you get it.' : `Lasts the rest of the run. Copies stack up to ${d.cap}; extra copies beyond that give +3% damage each.`}</span>${resoLine(f.relic, R)}</div></div>`; }
     return '';
-  }
-  function stopCard(R, o, i) {
-    const refs = optRefs(o), key = 'stop:' + i, open = cardOpen.has(key), dis = o.can && !o.can(R);
-    const body = `<button class="card${o.cost ? ' risky' : ''}" data-act="stop" data-i="${i}" ${dis ? 'disabled' : ''}><div class="top">${refs.length ? `<span class="refs">${refs.map(refIcon).join('')}</span>` : ''}<h3>${esc(o.label)}</h3></div>
-      ${o.gain ? `<span class="gain">${whenTag(o.gw)}${gl(o.gain)}</span>` : ''}${o.cost ? `<span class="cost">${whenTag(o.cw)}${gl(o.cost)}</span>` : ''}${!o.gain && !o.cost ? '<span class="lead" style="margin:0">Nothing happens.</span>' : ''}${o.sub ? `<span class="lead" style="margin:0">${esc(o.sub)}</span>` : ''}${dis ? '<span class="cost">Not enough scrap</span>' : ''}</button>`;
-    if (!refs.length) return `<div class="cardw">${body}</div>`;
-    return `<div class="cardw">${body}<div class="cardbar"><button class="small" data-act="cardInfo" data-id="${key}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ What these do'}</button></div>${open ? `<div class="cardx">${refs.map(f => refDetail(R, f)).join('')}</div>` : ''}</div>`;
   }
   const miniBuild = R => Object.keys(R.upg).length ? `<div class="mini">${buildStrip(R, 28)}<button class="small" data-act="build">Full build</button></div>` : '';
   function srcName(k) { return U.byId[k]?.name || U.evoById[k]?.name || IB.Abilities.byId[k]?.name || ({ ball: 'Main ball', secondary: 'Extra balls', keg: 'Powder kegs', support: 'Support collapse', overflow: 'Overflow damage', fieldturret: 'Field turret', net: 'Safety net', relay: 'Relays', glacier: 'Frozen Prism', demolition: 'Demolition Engine', grid: 'Electrical Grid', recursion: 'Recursive Echo', poison: 'Poison', combustion: 'Combustion', catalyst: 'Reaction Catalyst', transmute: 'Elemental Transmutation', pickup: 'Pickups' })[k] || k; }
@@ -445,7 +473,7 @@ IB.UI = (() => {
     if (buildTab === 'relics') {
       const rel = Object.entries(R.relics || {});
       body = `<p class="lead">${gl('Relics last the whole run and stack. Pickups fall from bricks: green round = good (catch), red spiky = hazard (dodge), gold hexagon = relic.')}</p>`;
-      body += rel.length ? `<div class="grid">${rel.map(([id, c]) => `<div class="tile"><div class="top">${pickIc('r_' + id, 34)}<div><h3>${esc(IB.Relics.byId[id].name)}${c > 1 ? ` ×${c}` : ''}</h3><p>${gl(IB.Relics.byId[id].text)}</p></div></div></div>`).join('')}</div>` : '<p class="lead">No relics yet. They drop rarely from bricks, always after bosses, and from events and merchants.</p>';
+      body += rel.length ? `<div class="grid">${rel.map(([id, c]) => `<div class="tile"><div class="top">${pickIc('r_' + id, 34)}<div><h3>${esc(IB.Relics.byId[id].name)}${c > 1 ? ` ×${c}` : ''}</h3><p>${gl(IB.Relics.byId[id].text)}</p>${resoLine(id, R)}</div></div></div>`).join('')}</div>` : '<p class="lead">No relics yet. They drop rarely from bricks, always after bosses, and from events and merchants.</p>';
       if (R.temp.length) body += `<div class="grp">Active now <i></i></div><div class="grid">${R.temp.map(e => `<div class="tile"><div class="top">${pickIc(e.id, 30)}<div><h3>${esc(IB.Pickups.byId[e.id].name)} · ${e.t > 1e5 ? 'this level' : e.t.toFixed(0) + 's left'}</h3><p>${gl(IB.Pickups.byId[e.id].text)}</p></div></div></div>`).join('')}</div>`;
       if ((R.pickLog || []).length) body += `<div class="grp">Recently caught <i></i></div><div class="grid">${R.pickLog.map(e => { const p = IB.Pickups.byId[e.id]; return `<div class="tile"><div class="top">${pickIc(e.id, 26)}<div><h3 style="color:${p.good ? 'var(--good)' : 'var(--danger)'}">${esc(p.name)} <span style="color:var(--mute);font-size:13px">level ${e.lvl}</span></h3><p>${gl(p.text)}${p.dur ? ` (${p.dur * (p.good ? 1.5 : 1)}s)` : p.relic ? '' : ' (instant)'}</p></div></div></div>`; }).join('')}</div>`;
       body += `<div class="grp">Every pickup <i></i></div>${pickupList()}`;
@@ -500,6 +528,8 @@ IB.UI = (() => {
       <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
       ${c.ledger ? '<span class="ms" data-tt="n:rs_ledger">✦ Stamped by Draft Ledger: +1 extra rank</span>' : ''}
+      ${R.reso && R.reso[u.id] ? `<span class="ms reso">◈ +${R.reso[u.id]} ranks from relic resonance</span>` : (() => { const rs = IB.Relics.list.filter(x => R.relics[x.id] && (x.pairs || []).includes(u.id)); return rs.length ? `<span class="ms reso">◈ Your ${esc(rs[0].name)} gives it +${IB.Relics.resoBonus(R.M)} rank</span>` : ''; })()}
+      ${u.catchText ? `<span class="ms catch">✋ ${gl(u.catchText.replace('Catching a good pickup ', 'Catch bonus: '))}</span>` : ''}
       ${stats(u.id, info.rank, info.to)}
       ${next ? `<span class="ms">☆ Rank ${next[0]}: ${gl(next[1])}</span>` : ''}
       ${works.length ? `<div class="works">Synergy with your ${works.slice(0, 6).map(k => `<span data-tt="syn:${[u.id, k].join('+')}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
@@ -563,6 +593,9 @@ IB.UI = (() => {
   }
   /** One compact line of what a run upgrade does at rank k, e.g. "Extra ball: every 7 kills · Max balls: 3". */
   function starterEff(id, k) { const st = CD.famStats(id, k); return st.length ? st.slice(0, 2).map(([a, v]) => `${a}: ${v}`).join(' · ') : 'rank ' + k; }
+  /** Relic resonance line: which upgrades this relic boosts (owned ones ticked). */
+  function resoLine(id, R) { const d = IB.Relics.byId[id]; if (!d || !d.pairs || !d.pairs.length) return ''; const rb = IB.Relics.resoBonus(R ? R.M : IB.Meta.compute(G.save.ranks));
+    return `<span class="reso">◈ Resonance: +${rb} rank${rb > 1 ? 's' : ''} to ${d.pairs.map(f => `<span data-tt="u:${f}">${esc(U.byId[f].name)}${R && R.upg[f] ? ' ✓' : ''}</span>`).join(' and ')} while you own them</span>`; }
   /** How an upgrade fits a build: synergy partners and the evolutions it belongs to (owned pieces are marked in a run). */
   function fitHTML(id, R) {
     const u = U.byId[id]; if (!u) return ''; const own = R ? R.upg : {}, need = R ? R.M.evoRank || 3 : 3;
@@ -573,7 +606,9 @@ IB.UI = (() => {
     const active = partners.filter(k => own[k]).length;
     return `<div class="fit"><b>How it fits${R ? ' your build' : ' a build'}</b>
       ${partners.length ? `<div class="lead" style="margin:2px 0">Synergy partners: owning both gives +10% damage each (up to 5 partners)${R ? ` · you own ${active}` : ''}.</div><div class="fitps">${p}</div>` : '<div class="lead" style="margin:0">No synergy partners.</div>'}
-      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}</div>`;
+      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}
+      ${u.catchText ? `<div class="lead" style="margin:6px 0 0"><b>✋ Catch bonus:</b> ${gl(u.catchText)}</div>` : ''}
+      ${(() => { const rs = IB.Relics.list.filter(x => (x.pairs || []).includes(id)); return rs.length ? `<div class="lead" style="margin:6px 0 0"><b>◈ Resonating relics:</b> ${rs.map(x => `<span data-tt="r:${x.id}">${esc(x.name)}${R && R.relics[x.id] ? ' ✓' : ''}</span>`).join(', ')} give it +${IB.Relics.resoBonus(R ? R.M : null)} rank each.</div>` : ''; })()}</div>`;
   }
   /** Starter nodes: show the run upgrade they give, the same way a draft card would. */
   function starterBox(n, cur, rk) {
@@ -632,7 +667,7 @@ IB.UI = (() => {
     ['fuse', 'Fuse bombs', ['Once damaged they explode 3 s later — great damage, but two shells come at you.']],
     ['strongbox', 'Strongboxes', ['Tough, but always drop a good pickup and lots of scrap.']],
     ['abil', 'Abilities (Q / E / R)', ['Unlock them in the Workshop → Abilities branch, then equip them there (or in Your build → Abilities).', 'They cost energy and have a cooldown.', 'The button pops and glows the moment you can afford one — no need to watch the energy bar.']],
-    ['relic', 'Relics', ['Gold hexagon pickups that last the whole run and stack.', 'Every boss gives one; events always offer one; merchants sell them.']],
+    ['relic', 'Relics', ['Gold hexagon pickups that last the whole run and stack.', 'Every boss gives one; some events and merchants offer them.', 'Each relic resonates with two upgrades: +1 rank to them while you own both.']],
     ['bricklegend', 'What is on a brick?', ['The number is its health (decimals below 10). Grey plates are armor: −60% direct damage while any remain.', 'Pause → Inspect bricks, then hover any brick to see everything on it.']],
     ['speed', 'Pressure & mastery', ['Reach level 15 to unlock Pressure tiers (menu): tougher bricks for +35% points per tier.', 'Mastery: every upgrade you own at the end of a run earns XP; each mastery level gives it +3% damage forever.']],
     ['trophy', 'Challenges', ['Special runs with fixed rules (from level 6 in the menu).', 'Reach level 8 / 16 / 28 once for a permanent reward each.', 'Records also pay: the first time you reach every 5th level you get a bonus.']],
@@ -734,7 +769,7 @@ IB.UI = (() => {
       if (codexTab === 'upgrades') body = Object.keys(CAT).filter(k => k !== 'evolution').map(cat => `<h3 class="sec" style="grid-column:1/-1">${disc(cat === 'build' ? 'ascension' : U.list.find(u => u.cat === cat).id, TH.CAT[cat], 28)} ${CAT[cat]}</h3>` + U.list.filter(u => u.cat === cat).map(u => `<details class="tile${d[u.id] ? '' : ' locked'}"><summary>${famIc(u.id, 36)}<div><h3>${esc(u.name)}</h3><p>${esc(CD.famShort(u.id))}</p></div><span class="more">▾</span></summary>
         ${stats(u.id, 1, 1)}<p>${gl(u.desc(1))}</p>${Object.entries(u.milestones).map(([k, v]) => `<span class="ms">☆ Rank ${k}: ${gl(v)}</span>`).join('')}${u.syn.length ? `<div class="works">Works with ${u.syn.map(k => U.byId[k] ? famIc(k, 24) : '').join('')}</div>` : ''}</details>`).join('')).join('');
       if (codexTab === 'glossary') body = Object.entries(CD.GLOSS).filter(([k], i, a) => a.findIndex(x => x[1][0] === CD.GLOSS[k][0]) === i).sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, g]) => `<div class="tile"><h3>${esc(g[0])}</h3><p>${esc(g[1])}</p></div>`).join('');
-      if (codexTab === 'relics') body = IB.Relics.list.map(r => `<div class="tile${d['relic:' + r.id] ? '' : ' locked'}"><div class="top">${pickIc('r_' + r.id, 36)}<div><h3>${esc(r.name)}</h3><p>${gl(r.text)}</p></div></div></div>`).join('') + `<div class="tile"><h3>Where relics come from</h3><p>Rare drops from any brick, one after every boss, events (always one free relic) and merchants.</p></div>`;
+      if (codexTab === 'relics') body = IB.Relics.list.map(r => `<div class="tile${d['relic:' + r.id] ? '' : ' locked'}"><div class="top">${pickIc('r_' + r.id, 36)}<div><h3>${esc(r.name)}</h3><p>${gl(r.text)}</p>${resoLine(r.id, null)}</div></div></div>`).join('') + `<div class="tile"><h3>Where relics come from</h3><p>Rare drops from any brick, one after every boss, some events and merchants.</p></div>`;
       if (codexTab === 'evos') body = U.evos.map(e => `<div class="tile${d['evo:' + e.id] ? '' : ' locked'}"><div class="top">${evoIc(e.id, 38)}<div><h3>${esc(e.name)}</h3><div class="works">${e.needs.map(k => famIc(k, 22)).join(' + ')} at rank 3</div></div></div><p>${esc(e.text)}</p></div>`).join('');
       if (codexTab === 'status') body = [['combustion', 'Heat', 'At 100: burns, then explodes.'], ['frost', 'Chill', 'At 100: frozen. Next hit shatters it.'], ['poison', 'Poison', 'Stacks forever. Jumps on death.'], ['corrosion', 'Corrosion', 'Strips armor, adds vulnerability.'], ['fracture', 'Cracks', '+damage taken; spreads.'],
         ['mark', 'Mark', 'Weakness that jumps on death.'], ['charges', 'Charges', 'Red studs. Explode when full or destroyed.'], ['weakpoint', 'Weak point', 'Reticle: direct hits crit hard.'], ['catalyst', 'Thermal shock', 'Heat + chill: burst, strips armor.'], ['catalyst', 'Toxic flare', 'Poison on a burning brick explodes.'], ['infection', 'Infection', 'Green spots. Bursts into spores on death.'], ['prism', 'Crystal', 'Splits projectiles passing through.']]
@@ -771,7 +806,8 @@ IB.UI = (() => {
         <h3>Audio</h3>${rng('master', 'Master volume', 0, 1, .05)}${rng('sfx', 'Effects volume', 0, 1, .05)}<div><button data-act="audioTest">Test sound</button></div>
         <h3>Graphics</h3>
         <label>Resolution<span class="row">${[['auto', 'Auto (drops if the game stutters)'], ['high', 'High'], ['balanced', 'Balanced'], ['low', 'Low (fastest)']].map(([v, n]) => `<button class="small ${(s.quality || 'auto') === v ? 'primary' : ''}" data-act="quality" data-id="${v}">${n}</button>`).join('')}</span></label>
-        <label>Phone held upright: arena zoom<span class="row">${[['auto', 'Bigger (1.5×, view follows the ball)'], ['1.8', 'Biggest (1.8×)'], ['off', 'Off (whole arena, small)']].map(([v, n]) => `<button class="small ${(s.zoom || 'auto') === v ? 'primary' : ''}" data-act="zoom" data-id="${v}">${n}</button>`).join('')}</span></label>
+        <label>Arena shape for new runs<span class="row">${[['auto', 'Automatic (tall on an upright phone)'], ['wide', 'Always wide'], ['tall', 'Always tall']].map(([v, n]) => `<button class="small ${(s.shape || 'auto') === v ? 'primary' : ''}" data-act="shape" data-id="${v}">${n}</button>`).join('')}</span></label>
+        <p class="lead" style="margin:-4px 0 6px">A run keeps its shape until it ends, even if you rotate the device. The tall arena is narrower with more rows, made for phones held upright.</p>
         <h3>Visuals</h3>${rng('fx', 'Effects intensity', .2, 1, .1)}${rng('shake', 'Screen shake', 0, 1, .1)}${chk('reducedMotion', 'Reduced motion')}${chk('numbers', 'Damage numbers')}
         <h3>Controls</h3>${chk('mouseCapture', 'Capture the mouse while playing (Esc releases it)')}
         <label>Touch control<span class="row"><button class="small ${s.touchMode !== 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="pad">Trackpad drag (finger never covers the paddle)</button><button class="small ${s.touchMode === 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="direct">Paddle follows finger</button></span></label>
@@ -838,7 +874,19 @@ IB.UI = (() => {
     set('chips', chips.join(''), 'innerHTML');
   }
   let toastT = 0;
+  /** Challenge progress: goals reached (✓), rewards earned this run, the next goal. */
+  function challengeBox(ch, R) {
+    const best = (G.save.challenges || {})[ch.id] || 0, T = IB.Challenges.TIERS, won = new Set(R.tiersWon || []);
+    return `<div class="chbox"><div class="row" style="gap:8px">${disc(ch.icon, 'var(--warn)', 34)}<div><b>Challenge: ${esc(ch.name)}</b><br><span class="lead" style="margin:0">Best: level ${best}</span></div></div>
+      <div class="chgoals">${T.map((t, i) => `<span class="${best >= t ? 'done' : ''}${won.has(t) ? ' new' : ''}">${best >= t ? '✓' : '○'} Level ${t}${won.has(t) ? ' · NEW' : ''}<small>${esc(ch.reward.text)}${i ? ` (×${i + 1} total)` : ''}</small></span>`).join('')}</div>
+      ${won.size ? `<p class="gain" style="margin:4px 0 0">Earned this run: ${[...won].map(() => esc(ch.reward.text)).join(' + ')}, permanently, in every run.</p>` : `<p class="lead" style="margin:4px 0 0">${best >= T[T.length - 1] ? 'All goals complete.' : `Next goal: reach level ${T.find(t => best < t)}.`}</p>`}</div>`;
+  }
+  /* Pop-up card for things worth stopping for (challenge goals). Several queue up. */
+  const popQ = [];
+  function popup(o) { popQ.push(o); if (popQ.length === 1) showPop(); }
+  function showPop() { const el = $('popup'), o = popQ[0]; if (!o) { el.hidden = true; return; }
+    el.innerHTML = `<div class="popc" role="dialog" aria-label="${esc(o.title)}">${o.icon || ''}<h3>${esc(o.title)}</h3>${(o.lines || []).map(l => `<p>${l}</p>`).join('')}<button class="primary" data-act="popOk">${esc(o.btn || 'Great')}</button></div>`; el.hidden = false; }
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
   function banner(title, text, ms = 1400) { $('bnTitle').textContent = title; $('bnText').textContent = text || ''; $('banner').hidden = false; clearTimeout(banner.t); banner.t = setTimeout(() => { $('banner').hidden = true; }, ms); }
-  return { init, showOverlay, showFull, closeFull, hud, toast, banner, esc, srcName, icon, svg, tipHTML, TIPS, HELP, curOv: () => curOv, setBack: k => { ovBack = k; } };
+  return { init, showOverlay, showFull, closeFull, hud, popup, toast, banner, esc, srcName, icon, svg, tipHTML, TIPS, HELP, curOv: () => curOv, setBack: k => { ovBack = k; } };
 })();

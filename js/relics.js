@@ -24,7 +24,7 @@ IB.Relics = (() => {
       hooks: { hit(R, c, ev) { if (!ev.direct || ev.src === 'mirror' || R.rng() > .15 * c) return; const mx = IB.CFG.W - ev.x, ts = S.query(R, mx - 8, ev.y - 8, mx + 8, ev.y + 8, []).filter(t => t.alive && t !== ev.t); if (!ts.length) return;
         IB.Bus.emit('arc', { x1: ev.x, y1: ev.y, x2: mx, y2: ev.y, col: 'rgba(220,230,240,.8)' }); S.damage(R, ts[0], .6 * (ev.ball ? ev.ball.power * ev.ball.next : 1), { type: 'impact', src: 'mirror', depth: 1, proc: .3 }); } } },
     { id: 'moon', cap: 2, name: 'Pocket Moon', icon: 'orbitals', text: 'A small moon circles the arena, grinding the bricks it passes (60% ball damage per touch, +60% per copy) and gently bending nearby balls.',
-      hooks: { levelStart(R) { R.moon = { a: R.rng() * 7, x: 0, y: 0, t: 0 }; }, tick(R, c, dt) { const m = R.moon; if (!m) return; m.a += dt * .45; m.x = IB.CFG.W / 2 + Math.cos(m.a) * 380; m.y = 320 + Math.sin(m.a) * 120; m.t += dt;
+      hooks: { levelStart(R) { R.moon = { a: R.rng() * 7, x: 0, y: 0, t: 0 }; }, tick(R, c, dt) { const m = R.moon; if (!m) return; m.a += dt * .45; m.x = IB.CFG.W / 2 + Math.cos(m.a) * IB.CFG.W * .3; m.y = IB.CFG.H * .4 + Math.sin(m.a) * 120; m.t += dt;
         for (const b of R.balls) if (b.alive && !b.stuck && !b.held && (b.x - m.x) ** 2 + (b.y - m.y) ** 2 < 120 * 120) S.steerBall(b, m.x, m.y, .9 * dt);
         if (m.t < .25) return; m.t = 0; for (const t of S.near(R, m.x, m.y, 50)) S.damage(R, t, .6 * c, { type: 'impact', src: 'moon', depth: 1, proc: .2 }); } } },
     { id: 'ironwill', cap: 3, name: 'Iron Will', icon: 'bulwark', text: 'On your last life: +40% damage per copy.', hooks: { preHit(R, c, ev) { if (R.lives === 1) ev.raw *= 1 + .4 * c; } } },
@@ -33,6 +33,14 @@ IB.Relics = (() => {
       hooks: { tick(R, c) { if (R.state !== 'play') return; R.chT = (R.chT || 0) + (R.rdt || 0); if (R.chT >= (c >= 2 ? 20 : 30)) { R.chT = 0; R.net.charges = Math.min(8, R.net.charges + 1); IB.Bus.emit('net', { x: IB.CFG.W / 2 }); } } } },
     { id: 'heart', name: 'Spare Heart', icon: 'reconstruct', text: '+1 life right away (instant, not stacking).', instant: true, apply(R) { R.lives = Math.min(IB.CFG.maxLives, R.lives + 1); } },
   ];
+  /* Resonance: each relic pairs with two upgrades. Owning both gives that upgrade extra effective ranks:
+     resoBonus(M) = 1 + Workshop "Resonance Chamber" ranks (applied in sim.rebuildHooks; one place to tune). */
+  const resoBonus = M => 1 + ((M && M.resonance) || 0);
+  const PAIRS = { steelcore: ['overkill', 'monolith'], wideframe: ['bulwark', 'parry'], sparenet: ['net', 'absorption'], luckycoin: ['charm', 'bounty'], cell: ['battery', 'excess'],
+    lens: ['keen', 'weakpoint'], sandtimer: ['timebank', 'race'], ember: ['combustion', 'magma'], frostgem: ['frost', 'permafrost'], venom: ['poison', 'infection'], goldtooth: ['treasure', 'midas'],
+    dynamo: ['engine', 'livewire'], twinshot: ['replication', 'splitter'], scraphook: ['dividend', 'forge'], lodestone: ['magnet', 'gravity'], hourglass: ['delayed', 'plating'], mirror: ['reflect', 'echo'],
+    moon: ['orbitals', 'tidal'], ironwill: ['lastball', 'bloodpact'], spareparts: ['swarm', 'conversion'], clockheart: ['reconstruct', 'streak'] };
+  for (const r of L) r.pairs = (PAIRS[r.id] || []).filter(f => IB.Upgrades.byId[f]);
   const byId = {}; for (const r of L) byId[r.id] = r;
   /** Copies beyond a relic's cap still count: each adds +3% damage (via the 'overflow' pseudo-relic in sim.rebuildHooks). */
   const effective = (id, c) => Math.min(c, byId[id].cap || c);
@@ -52,5 +60,5 @@ IB.Relics = (() => {
   const roll = R => IB.U.pick(L, R.rng).id;
   /** Three different relics to choose from (events, bosses, merchants). */
   const offer = (R, n = 3, noInstant) => IB.U.shuffle(L.filter(r => !noInstant || !r.instant), R.rng).slice(0, n).map(r => r.id);
-  return { list: L, byId, add, roll, offer, effective, overflow };
+  return { list: L, byId, add, roll, offer, effective, overflow, resoBonus };
 })();

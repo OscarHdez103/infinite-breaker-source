@@ -4,7 +4,8 @@
 const H = require('./harness'); const IB = H.load();
 const C = IB.CFG, S = IB.Sim;
 const results = [];
-function t(name, fn) { const t0 = Date.now(); try { const d = fn(); results.push([true, name, d || '', Date.now() - t0]); } catch (e) { results.push([false, name, (e && e.stack || String(e)).split('\n').slice(0, 3).join(' | '), Date.now() - t0]); } }
+// ONLY=regex runs a subset; TRACE=1 prints each test name before it runs (to find a hang)
+function t(name, fn) { if (process.env.ONLY && !new RegExp(process.env.ONLY, 'i').test(name)) return; if (process.env.TRACE) console.error('> ' + name); const t0 = Date.now(); try { const d = fn(); results.push([true, name, d || '', Date.now() - t0]); } catch (e) { results.push([false, name, (e && e.stack || String(e)).split('\n').slice(0, 3).join(' | '), Date.now() - t0]); } }
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const inp0 = () => ({ ability: [false, false, false] });
 const finiteRun = R => { for (const b of R.balls) ok([b.x, b.y, b.vx, b.vy, b.power].every(Number.isFinite), 'ball NaN'); for (const t of R.bricks) ok(Number.isFinite(t.hp), 'brick hp NaN'); ok(Number.isFinite(R.points) && Number.isFinite(R.energy) && Number.isFinite(R.scrap), 'resource NaN'); };
@@ -357,8 +358,9 @@ t('every boss pays a relic; event relics are usually guarded or paid, only somet
   const R = run(freshSave(), 10, 'boss'); for (const b of R.bricks) b.alive = false; R.phase = 'level'; IB.Flow.onClear(R); ok(Object.keys(R.relics).length >= 1 || R.lives > IB.CFG.lives, 'boss relic');
   let withRelic = 0, free = 0, n = 0;
   for (let s = 1; s <= 300; s++) { const Q = run(freshSave(), 5, 'battle', { seed: s }); Q.lives = 3; Q.upg = { chain: 3, frost: 2 }; IB.Sim.rebuildHooks(Q); const e = IB.Route.rollEvent(Q); if (e.id === 'reliquary') continue; n++;
-    const o = IB.Flow.withRelic(Q, e), r = o.filter(x => x.relic); if (r.length) withRelic++; if (r.some(x => !x.cost)) free++;
-    for (const x of o) { ok(x.label && typeof x.apply === 'function', 'bad option in ' + e.id); if (x.gain) ok(x.gw, `gain without timing in ${e.id}: ${x.label}`); if (x.cost) ok(x.cw, `cost without timing in ${e.id}: ${x.label}`); } }
+    const o = IB.Flow.withRelic(Q, e), r = o.filter(x => /relic/i.test(x.label) && x.give.some(g => g.t === 'relic')); if (r.length) withRelic++; if (r.some(x => !x.take.length)) free++;
+    for (const x of o) { ok(x.label && typeof x.apply === 'function', 'bad option in ' + e.id);
+      for (const ef of [...x.give, ...x.take, ...(x.outcomes || []).flatMap(oc => [...(oc.give || []), ...(oc.take || [])])]) { ok(IB.Route.FX[ef.t], `unknown effect ${ef.t} in ${e.id}`); const d = IB.Route.describe(Q, ef); ok(d.text && d.when, `effect without text/timing in ${e.id}`); ok(!/undefined|NaN/.test(d.text + d.sub), `bad text in ${e.id}: ${d.text} ${d.sub}`); } } }
   ok(withRelic / n > .25 && withRelic / n < .6, `relic offered ${withRelic}/${n}`); ok(free / n > .03 && free / n < .2, `free relic ${free}/${n}`);
   return `relic offered in ${Math.round(withRelic / n * 100)}% of events, free in ${Math.round(free / n * 100)}%`;
 });
@@ -436,9 +438,12 @@ t('every option of every event applies cleanly; risky events really cost somethi
     for (let i = 0; i < opts.length; i++) { const Q = mk(); Q.stop.opts = e.choices(Q); const o = Q.stop.opts[i]; if (!o || (o.can && !o.can(Q))) continue;
       const before = { lives: Q.lives, curses: Q.curses.length, scrap: Q.scrap, upg: JSON.stringify(Q.upg) };
       IB.Flow.stopChoose(Q, i); n++; ok(Q.phase === 'level' && Q.state === 'serve', `${e.id}/${o.label} did not continue`); finiteRun(Q);
-      if (o.cost && /life/.test(o.cost) && /−1 life/.test(o.cost)) ok(Q.lives === before.lives - 1, `${e.id}: life not taken`);
-      if (o.cost && /^Curse/.test(o.cost) && e.id !== 'wheel') ok(Q.curses.length === before.curses + 1, `${e.id}: curse not applied`);
-      if (o.cw === 'next' && /Elite|siege/.test(o.cost || '')) ok(Q.levelInfo.elite, `${e.id}: next level not elite`); } }
+      const has = t => o.take.some(x => x.t === t);
+      if (o.take.some(x => x.t === 'lives' && x.n === -1)) ok(Q.lives === before.lives - 1, `${e.id}: life not taken`);
+      if (has('curse')) ok(Q.curses.length === before.curses + 1, `${e.id}: curse not applied`);
+      if (has('elite') || has('siege')) ok(Q.levelInfo.elite, `${e.id}: next level not elite`);
+      for (const g of o.cond ? [] : o.give) if (g.t === 'ranks') ok((Q.upg[g.fam] || 0) >= g.n, `${e.id}: ranks not given`);
+      if (o.take.some(x => x.t === 'scrap')) ok(Q.scrap === before.scrap + o.take.find(x => x.t === 'scrap').n + o.give.filter(x => x.t === 'scrap').reduce((a, x) => a + x.n, 0), `${e.id}: scrap math`); } }
   return `${n} options applied`;
 });
 t('curses are only offered when they would bite', () => {
@@ -563,6 +568,46 @@ t('run map: every level is recorded with the options not taken and what happened
   ok(R.path.length >= 4, 'path ' + R.path.length); ok(R.path.slice(1).every(st => st.alts.length >= 1), 'alternatives missing');
   ok(R.path.slice(0, 3).every(st => st.m.some(m => m[0] === 'upg')), 'draft picks missing'); ok(R.path[0].clr, 'clear not recorded');
   const snap = IB.Save.snapshot(R), Q = IB.Save.restore(s, snap); ok(Q.path.length === R.path.length, 'path lost in save');
+});
+
+/* ---------------- shapes, interactions, ids ---------------- */
+t('content ids are unique (families, evolutions, relics, pickups, Workshop nodes)', () => {
+  for (const [n, list] of [['family', IB.Upgrades.list], ['evolution', IB.Upgrades.evos], ['relic', IB.Relics.list], ['pickup', IB.Pickups.list], ['node', IB.Meta.nodes]]) { const seen = new Set(); for (const x of list) { ok(!seen.has(x.id), `duplicate ${n} id ${x.id}`); seen.add(x.id); } }
+  for (const e of IB.Upgrades.evos) for (const k of e.needs) ok(IB.Upgrades.byId[k], `evolution ${e.id} needs unknown ${k}`);
+});
+t('tall arena: levels and every boss fit inside it, and a run keeps its shape through a save', () => {
+  try {
+    for (let n = 1; n <= 70; n++) { const R = run(freshSave(), n, n % 10 ? 'battle' : 'boss', { seed: n, shape: 'tall' }); ok(C.W === 760, 'world not tall');
+      for (const t of R.bricks) ok(t.x >= -1 && t.x + t.w <= C.W + 1 && t.y + t.h < C.paddle.y - 100, `level ${n}: brick outside the tall arena`); }
+    const R = run(freshSave(), 12, 'battle', { shape: 'tall' }); S.launch(R); for (let i = 0; i < 600; i++) S.step(R, C.step, inp0()); finiteRun(R);
+    const snap = IB.Save.snapshot(R); IB.World.set('wide'); const Q = IB.Save.restore(freshSave(), snap); ok(Q.shape === 'tall' && C.W === 760, 'shape not restored');
+  } finally { IB.World.set('wide'); }
+});
+t('relic resonance: a paired relic adds +1 effective rank to its upgrades', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'combustion', 2);
+  IB.Relics.add(R, 'ember'); ok(R.reso.combustion === 1, 'resonance ' + R.reso.combustion);
+  const h = Object.values(R.hk).flat().find(x => x[2] === 'combustion'); ok(h && h[1]() === 3, 'hook rank ' + (h && h[1]()));
+  for (const r of IB.Relics.list) if (!r.instant) ok(r.pairs.length === 2, `${r.id} has no resonance pairs`);
+  const Q = run(freshSave({ ks_resonance: 2 }), 4); S.addUpgrade(Q, 'frost', 1); IB.Relics.add(Q, 'frostgem'); ok(Q.reso.frost === 3, 'chamber ' + Q.reso.frost);
+});
+t('catch bonuses fire on good pickups (twice with Quick Hands)', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'battery', 1); S.addUpgrade(R, 'charm', 1); S.launch(R); const s0 = R.scrap; R.energy = 0;
+  IB.Pickups.collect(R, 'wide'); ok(R.energy > 0, 'battery catch'); ok(R.scrap >= s0 + 2, 'charm catch');
+  const Q = run(freshSave({ pk_reflex: 1, pk_luck: 2 }), 4); S.addUpgrade(Q, 'charm', 1); const q0 = Q.scrap; IB.Pickups.collect(Q, 'wide'); ok(Q.scrap >= q0 + 4, 'quick hands');
+  let n = 0; for (const u of IB.Upgrades.list) if (u.catchText) n++; ok(n >= 12, 'catch bonuses ' + n); return n + ' upgrades have catch bonuses';
+});
+t('new evolutions do what they say', () => {
+  const R = run(freshSave(), 5); for (const k of ['bumpers', 'turret', 'replication']) S.addUpgrade(R, k, 3); R.evo.flipper = R.evo.multiball = true; S.rebuildHooks(R); S.startLevel(R, 6, 'battle'); S.launch(R);
+  const p0 = R.proj.length; S.run(R, 'bumper', { ball: R.balls[0], bumper: R.bumpers[0] }); ok(R.proj.length > p0, 'flipper bolt');
+  const Q = run(freshSave(), 5); S.addUpgrade(Q, 'tidal', 2); S.addUpgrade(Q, 'midas', 2); Q.evo.gildedwave = true; S.rebuildHooks(Q); S.run(Q, 'wave', {}); ok(Q.bricks.filter(t => t.gilded).length === 2, 'gilded tide');
+  const P = run(freshSave(), 5); S.addUpgrade(P, 'lance', 2); S.addUpgrade(P, 'dash', 2); P.evo.knight = true; S.rebuildHooks(P); S.run(P, 'dash', {}); ok(P.braced, 'knight brace');
+});
+t('stop options: every route, event, recovery, vault and merchant row has readable text and a timing', () => {
+  const R = run(freshSave(), 6); for (const k of ['chain', 'frost']) S.addUpgrade(R, k, 3); R.scrap = 40; R.curses.push('hunger'); S.rebuildHooks(R);
+  const all = [...IB.Route.recovery(R), ...IB.Route.vault(R), ...IB.Route.merchant(R)];
+  for (const o of all) for (const e of [...(o.give || []), ...(o.take || [])]) { const d = IB.Route.describe(R, e); ok(d.text && !/undefined|NaN/.test(d.text + d.sub) && d.when, 'bad row ' + JSON.stringify(e)); }
+  for (const k in IB.Route.NODES) { const n = IB.Route.NODES[k]; ok(n.give.length + n.take.length >= 1, 'route ' + k); for (const x of [...n.give, ...n.take]) ok(x.length <= 60, `route text too long: ${x}`); }
+  return all.length + ' stop options checked';
 });
 
 /* ---------------- report ---------------- */

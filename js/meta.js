@@ -218,6 +218,8 @@ IB.Meta = (() => {
     apply: (M, r) => { M.levelEnergy += Math.min(r, 10) * 10; M.abilityPower *= 1 + Math.max(0, r - 10) * .02; } });
   node({ id: 'pk_potency', branch: 'pickups', name: 'Potent Pickups', base: 70, growth: 1.28, req: { pk_luck: 2 },
     desc: r => `Good pickups last +${r * 8}% longer (no limit).`, apply: (M, r) => { M.pickupDur += r * .08; } });
+  node({ id: 'pk_reflex', branch: 'pickups', kind: 'unlock', name: 'Quick Hands', max: 1, base: 2500, growth: 2, req: { pk_luck: 2 },
+    desc: () => 'Catch bonuses (extra effects some upgrades give when you catch a good pickup) happen twice.', apply: (M, r) => { M.catchTwice = r > 0; } });
   node({ id: 'pk_cache', branch: 'pickups', kind: 'unlock', name: 'Relic Cache', max: 3, base: 260, growth: 3, req: { pk_luck: 1 },
     desc: r => `Start every run with ${r || 1} random relic${(r || 1) > 1 ? 's' : ''} (relics last the whole run).`, apply: (M, r) => { M.relicCache = r; } });
   node({ id: 'pad_serve', branch: 'paddle', kind: 'unlock', name: 'Perfect Serve', max: 1, base: 140, growth: 2, req: { pad_perfect: 1 },
@@ -237,6 +239,7 @@ IB.Meta = (() => {
   ks({ id: 'ks_momentum', name: 'Momentum Core', minBest: 25, base: 80000, max: 3, growth: 2.2,
     desc: r => `All damage +${r || 1}% for every level reached this run, up to +200% (reached at level ${Math.ceil(200 / (r || 1))}).`, apply: (M, r) => { M.momentum = .01 * r; } });
   ks({ id: 'ks_bossbreak', name: 'Boss Breaker', minBest: 30, base: 60000, max: 5, desc: r => `Bosses and elites take +${40 * (r || 1)}% damage.`, apply: (M, r) => { M.bossDmg *= 1 + .4 * r; } });
+  ks({ id: 'ks_resonance', name: 'Resonance Chamber', minBest: 15, base: 20000, max: 2, growth: 4, desc: r => `Relic resonance gives +${1 + (r || 1)} ranks instead of +1 to each paired upgrade.`, apply: (M, r) => { M.resonance = r; } });
   ks({ id: 'ks_insight', name: 'Deep Insight', minBest: 40, base: 200000, desc: () => 'Every 5th level grants an extra upgrade pick.', apply: (M, r) => { M.insight = r > 0; } });
   cross('x_netshock', 'Shield Shockwaves', 1000, { def_net: 2, dem_blast: 5 }, 'Safety-net bounces release a shockwave into the wall.', 'netShock');
   cross('x_critelem', 'Elemental Criticals', 1500, { imp_crit: 5, el_fire: 3 }, 'Critical hits apply one of your owned statuses to the target.', 'critElem');
@@ -269,7 +272,7 @@ IB.Meta = (() => {
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: .25,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
-      cross: {}, abilities: [], mastery: {}, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
+      cross: {}, abilities: [], mastery: {}, resonance: 0, catchTwice: false, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
   /** Aggregate owned ranks into the stats a run uses. */
   function compute(ranks) {

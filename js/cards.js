@@ -324,6 +324,8 @@ IB.Cards = (() => {
     'points': ['Points', 'Earned by destroying bricks; spent in the Workshop between runs. Higher speed bands and combos give more.'],
     'workshop': ['Workshop', 'Permanent upgrades bought with points between runs. They apply to every future run.'],
     'secondary': ['Secondary ball', 'Any extra ball besides your main ball. Losing one costs nothing.'],
+    'catch bonus': ['Catch bonus', 'An extra effect some upgrades give whenever you catch a GOOD pickup with the paddle. The Workshop’s Quick Hands makes them happen twice.'],
+    'resonance': ['Resonance', 'Each relic pairs with two upgrades. While you own the relic and the upgrade, that upgrade works as if it had +1 more rank (more with the Workshop’s Resonance Chamber).'],
     'trialchip': ['Time Trial (this level)', 'Clear this level before game speed reaches Dangerous (×1.6) to earn +150% of its points.'],
     'huntchip': ['Hunt (this level)', 'Clear this elite level without losing a life to win the promised relic and +15 scrap.'],
     'lost ball': ['Lost ball', 'A ball that falls past the paddle (and past any safety net). Losing your last ball costs a life.'],
@@ -371,6 +373,23 @@ IB.Cards = (() => {
   }
   /* ---- what specific pairs do together (beyond the shared +10% synergy damage) ---- */
   const SYNTEXT = {
+    'magnet+polarity': 'Magnetar: balls curve toward bricks of their own colour.',
+    'metronome+midas': 'Golden Rhythm: on-beat rebounds gild the next brick hit.',
+    'bumpers+turret': 'Flipper Battery: every bump fires a homing bolt.',
+    'chain+portals': 'Quantum Link: wormhole passes arc lightning from both portals.',
+    'frost+lance': 'Glacial Spear: lances freeze every brick they hit.',
+    'emergency+timebank': 'Bullet Time: saves bank a Time Bank charge; slow-motion lasts longer.',
+    'bumpers+replication': 'Multiball Mania: bumps can split off extra balls.',
+    'dash+lance': 'Charging Knight: dashing braces the paddle instantly.',
+    'midas+tidal': 'Gilded Tide: every tidal wave gilds the 2 toughest bricks.',
+    'combo+midas': 'Combo raises kill points, and gilded bricks pay 4× those points.',
+    'lance+rowbreak': 'Lances cut columns, Fault Line cuts rows: the wall falls apart in a grid.',
+    'charge+metronome': 'Release a charged rebound on the beat: both multipliers apply to one hit.',
+    'battery+charm': 'Charm drops more pickups; each catch also gives Battery energy.',
+    'charm+midas': 'Charm pays scrap on catches, Midas pays scrap on gilded kills.',
+    'pierce+portals': 'Piercing balls keep their pierce after a wormhole and hit the shocked bricks again.',
+    'polarity+weakpoint': 'Matching-colour hits on weak points stack both multipliers.',
+    'emergency+net': 'Slowdown fires only when no net is ready, so nets and slow-mo cover each other.',
     'bumpers+elastic': 'Pinball Wizard: bumps count as wall bounces and stack Elasticity.', 'bumpers+kinetic': 'Bumped balls carry both bonuses into the next hit.', 'bumpers+portals': 'Bumpers send balls into wormholes for double power-ups.',
     'polarity+timing': 'Perfect rebounds pick your colour on purpose at Polarity rank 10.', 'mark+polarity': 'Marked bricks of your colour take both bonuses.', 'chaos+polarity': 'Two random-colour systems: big swings both ways.',
     'bounty+midas': 'King Midas: gilding spreads and gilded bricks burst into shrapnel.', 'midas+treasure': 'Overkill on gilded bricks pays 4× the points.', 'dividend+midas': 'Gilded bricks drop scrap, and scrap raises your damage.',
@@ -527,7 +546,7 @@ IB.Cards = (() => {
     en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
     rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
     pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', pk_cache: 'relic', pad_serve: 'perfect', ec_combo: 'combo', ks_vault: 'potion', ks_relic: 'relic', ks_twin: 'balls3', ks_carto: 'signpost', ks_heirloom: 'crown', ks_overload: 'battery2',
-    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', cr_pinball: 'bumpers', en_overflow: 'excess', rs_ledger: 'cards', def_comeback: 'bloodpact', en_start: 'battery2', pk_potency: 'potion' };
+    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', cr_pinball: 'bumpers', ks_resonance: 'relic', pk_reflex: 'hand', en_overflow: 'excess', rs_ledger: 'cards', def_comeback: 'bloodpact', en_start: 'battery2', pk_potency: 'potion' };
   const starterFam = n => n.kind === 'unlock' && n.name.startsWith('Starter: ') ? Object.keys(IB.Upgrades.byId).find(k => n.name.slice(9) === IB.Upgrades.byId[k].name) : null;
   function nodeIcon(n) { if (n.ability) return 'a_' + n.ability; const f = starterFam(n); if (f) return f; if (n.branch === 'cross') return 'evo'; return NI[n.id] || 'sparkle'; }
   /** Stacking rule shown in the Workshop detail panel. */
@@ -570,6 +589,7 @@ IB.Cards = (() => {
     pk_cache: ['Relics at start', r => `${Math.max(1, r)}`], pad_serve: ['First rebound', () => 'always perfect'], ec_combo: ['Combo lasts', r => `+${(Math.min(r, 5) * .6).toFixed(1)}s` + (r > 5 ? ` · +${(r - 5) * 2}% pts` : ''), 5],
     ks_vault: ['Pickups last', () => 'whole level'], ks_relic: ['Relic drops', r => `×${1 + Math.max(1, r)}`], ks_twin: ['Extra main ball', () => '70% power'],
     ks_carto: ['Route options', () => '+1, events named'], ks_heirloom: ['Free upgrades at start', r => `${Math.max(1, r)} at rank 2`], ks_overload: ['Energy', () => 'cap ×2, costs −25%'],
+    ks_resonance: ['Resonance per relic', r => `+${1 + (r || 1)} ranks`, 2], pk_reflex: ['Catch bonuses', () => 'happen twice', 1],
     cr_pinball: ['Bumpers in every level', r => `${r || 1}`, 3], en_overflow: ['Overflow damage cap', r => `+${15 * (r || 1)}%`, 5], rs_ledger: ['Stamped card', r => `every ${6 - Math.min(3, r || 1)}th draft`, 3],
     def_comeback: ['After losing a life', r => `+${60 + 20 * (r || 1)}% for 8 s`, 5],
     ks_evolab: ['Evolutions need', () => 'rank 2'], ks_momentum: ['Damage per level reached', r => `+${Math.max(1, r)}% (max +200%)`], ks_bossbreak: ['Boss damage', r => `+${40 * r}%`], ks_insight: ['Every 5th level', () => '+1 pick'],

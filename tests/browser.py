@@ -168,7 +168,7 @@ async def full_flow(b):
     await ev("IB.UI.hud(IBGame.R)"); check(ctx, 'build rail shows owned upgrades', await ev("document.querySelectorAll('#strip .ic').length >= 2"))
     for kind in ['merchant', 'event', 'recovery', 'vault']:
         await ev(f"(()=>{{const R=IBGame.R; R.phase='route'; R.routes=[{{kind:'{kind}'}}]; IB.UI.showOverlay('route'); }})()")
-        await pg.wait_for_timeout(400); await pg.click('#ovPanel .card[data-act=route]'); await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(400); await pg.click('#ovPanel button[data-act=route]'); await pg.wait_for_timeout(120)
         check(ctx, f'{kind} stop opens', await ev("IBGame.R.phase === 'stop'"))
         if kind == 'merchant':
             await ev("IBGame.R.scrap = 200; IB.UI.showOverlay('stop')")
@@ -176,9 +176,9 @@ async def full_flow(b):
             check(ctx, 'merchant purchase', await ev("IBGame.R.scrap < 200"), f'{b2} buyable')
             await pg.click('button[data-act=leave]')
         else:
-            await pg.click('#ovPanel .card[data-act=stop]:not([disabled])'); await pg.wait_for_timeout(60)
+            await pg.click('#ovPanel button[data-act=stop]:not([disabled])'); await pg.wait_for_timeout(60)
             check(ctx, f'{kind}: a click right as the screen opens is ignored (no mis-picks)', await ev("IBGame.R.phase === 'stop'"))
-            await pg.wait_for_timeout(400); await pg.click('#ovPanel .card[data-act=stop]:not([disabled])')
+            await pg.wait_for_timeout(400); await pg.click('#ovPanel button[data-act=stop]:not([disabled])')
         await pg.wait_for_timeout(150)
         check(ctx, f'{kind} leads to the next battle', await ev("IBGame.R.phase === 'level' && IBGame.R.state === 'serve' && IBGame.mode === 'play'"))
         await ev("(()=>{const R=IBGame.R; R.phase='level'; })()")
@@ -261,7 +261,7 @@ async def mobile(b):
     await pg.tap('button[data-act=newRun]'); await pg.wait_for_timeout(300)
     box = await (await pg.query_selector('#cv')).bounding_box(); await pg.touchscreen.tap(box['x'] + box['width'] * .3, box['y'] + box['height'] * .8); await pg.wait_for_timeout(300)
     check(ctx, 'tap launches', await pg.evaluate("IBGame.R.state === 'play'"))
-    check(ctx, 'trackpad mode: a tap does not jump the paddle under the finger', abs(await pg.evaluate('IBGame.R.paddle.x') - 640) < 5, await pg.evaluate('IBGame.R.paddle.x'))
+    check(ctx, 'trackpad mode: a tap does not jump the paddle under the finger', abs(await pg.evaluate('IBGame.R.paddle.x') - await pg.evaluate('IB.CFG.W / 2')) < 5, await pg.evaluate('IBGame.R.paddle.x'))
     pad = await (await pg.query_selector('#tpad')).bounding_box(); check(ctx, 'touch pad sits below the arena', pad and pad['y'] >= box['y'] + box['height'] - 1 and pad['height'] >= 100, pad)
     cdp = await c.new_cdp_session(pg); x, y = pad['x'] + pad['width'] * .6, pad['y'] + pad['height'] / 2; x0 = await pg.evaluate('IBGame.R.paddle.x')
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
@@ -361,10 +361,12 @@ async def phone_polish(b):
         await ev("""(() => { const R = IBGame.R; for (const k of ['chain','frost']) IB.Sim.addUpgrade(R, k, 2); R.scrap = 30; R.phase = 'stop'; R.stop = { kind: 'event', then: 'battle' };
           const e = IB.Route.EVENTS.find(x => x.id === 'experiment'); R.stop.event = e.id; R.stop.opts = e.choices(R); IBGame.paused = false; IBGame.mode = 'between'; IB.UI.showOverlay('stop'); })()""")
         await pg.wait_for_timeout(500)
-        await pg.tap('#ovPanel .refs [data-tt]'); await pg.wait_for_timeout(150)
-        check(ctx, 'tapping an icon in an event card explains it, does not choose', await ev("IBGame.R.phase === 'stop' && !document.getElementById('tt').hidden"))
-        await pg.tap('#ovPanel button[data-act=cardInfo]'); await pg.wait_for_timeout(200)
-        check(ctx, '"What these do" opens details without choosing', await ev("IBGame.R.phase === 'stop' && !!document.querySelector('#ovPanel .cardx .xr')"))
+        await pg.tap('#ovPanel .effrow:not([disabled])'); await pg.wait_for_timeout(200)
+        check(ctx, 'tapping a row opens its details and does not choose', await ev("IBGame.R.phase === 'stop' && !!document.querySelector('#ovPanel .effdet .xr')"))
+        check(ctx, 'every row has a timing pill and readable text', await ev("[...document.querySelectorAll('#ovPanel .effrow')].every(r => r.querySelector('.when') && !/undefined|NaN/.test(r.textContent))"))
+        check(ctx, 'options are chosen with a button', await ev("document.querySelectorAll('#ovPanel .opt button.choose[data-act=stop]').length === IBGame.R.stop.opts.length"))
+        if w < h:
+            await ev("IB.UI.closeFull && 0"); check(ctx, 'upright phone: the run uses the tall arena and the page does not scroll', await ev("IBGame.R.shape === 'tall' && document.documentElement.scrollHeight <= innerHeight + 1"))
         w2 = await ev("document.documentElement.scrollWidth"); check(ctx, 'no horizontal overflow', w2 <= w + 1, w2)
         check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await c.close()
 
@@ -383,6 +385,18 @@ async def lag_guard(b):
     check(ctx, 'ability becomes ready with its pop (compositor-only animation)', a)
     await ev("IBGame.R.energy = 0; IB.UI.hud(IBGame.R); IBGame.R.energy = 99; IB.UI.hud(IBGame.R)")
     check(ctx, 'flickering energy does not replay the pop within 2 s', await ev("IB.UI && true"))
+    # a tall run on a computer (Settings → Arena shape → Always tall) keeps its shape through pause/save/continue
+    await ev("IBGame.save.settings.shape = 'tall'; IBGame.newRun(1)"); await pg.wait_for_timeout(400)
+    st = await ev("(() => { const r = document.getElementById('stage').getBoundingClientRect(); return [IBGame.R.shape, r.width / r.height, IB.CFG.W]; })()")
+    check(ctx, 'Always tall: a desktop run uses the tall arena', st[0] == 'tall' and st[1] < .8 and st[2] == 760, st)
+    await ev("IBGame.saveRun && IBGame.saveRun(); IBGame.save.settings.shape = 'wide'"); await ev("IBGame.toMenu ? IBGame.toMenu() : 0"); await pg.wait_for_timeout(300)
+    await ev("IBGame.continueRun && IBGame.save.run && IBGame.continueRun()"); await pg.wait_for_timeout(300)
+    check(ctx, 'continuing restores the tall arena even if the setting changed', await ev("!IBGame.R || IBGame.R.shape === 'tall' && IB.CFG.W === 760"))
+    # challenge goal pop-up
+    await ev("IBGame.save.settings.shape = 'wide'; IBGame.newRun(1, 'glass')"); await pg.wait_for_timeout(300)
+    await ev("(() => { const R = IBGame.R; R.level = 8; for (const t of R.bricks) t.alive = false; IB.Sim.clearLevel(R); IB.Flow.onClear(R); })()"); await pg.wait_for_timeout(200)
+    check(ctx, 'reaching a challenge goal shows a pop-up with the reward', await ev("!document.getElementById('popup').hidden && document.getElementById('popup').textContent.includes('+8% damage')"))
+    await pg.click('#popup button[data-act=popOk]'); await pg.wait_for_timeout(100); check(ctx, 'the pop-up closes', await ev("document.getElementById('popup').hidden"))
     check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await pg.close()
 
 async def main():

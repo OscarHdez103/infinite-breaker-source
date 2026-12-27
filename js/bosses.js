@@ -32,7 +32,7 @@ IB.Bosses = (() => {
         const p2 = B.core.hp < B.core.maxHp * .5;
         if (B.t.fire > (p2 ? 2.6 : 3.6)) { B.t.fire = 0; for (const f of B.furn) if (f.alive) IB.Bricks.fireShell(R, cx(f), f.y + f.h, R.paddle.x + (R.rng() - .5) * 120); }
         if (B.t.make > (p2 ? 5.5 : 8)) { B.t.make = 0; const s = B.slots.find(s => !R.bricks.some(b => b.alive && b.slot === s));
-          if (s) { const b = part({ type: 'iron', role: 'armor', slot: s, x: s.x, y: s.y, w: 76, h: 26, hp: 2.5, rw: 1, armor: 2, label: '' }, B.u, B.rew); b.armor = 2; b.boss = false; R.bricks.push(b); IB.Bus.emit('build', b); } }
+          if (s) { const b = part({ type: 'iron', role: 'armor', slot: s, x: s.x, y: s.y, w: IB.World.sx(76), h: 26, hp: 2.5, rw: 1, armor: 2, label: '' }, B.u, B.rew); b.armor = 2; b.boss = false; R.bricks.push(b); IB.Bus.emit('build', b); } }
       } },
     capacitor: { name: 'The Capacitor', text: 'Absorbs damage into a charge reserve. When full it discharges three telegraphed lightning columns, then lies open.',
       weak: 'After a discharge the core takes ×2.5 damage for 4 seconds. Shock damage charges it twice as fast.',
@@ -48,10 +48,10 @@ IB.Bosses = (() => {
         const rodsAlive = R.bricks.filter(b => b.alive && b.role === 'rod').length;
         c.dmgMult = B.open > 0 ? 2.5 : .55 + (4 - rodsAlive) * .12;
         if (B.charge >= B.cap && !B.dis) { B.charge = 0; B.dis = 1.3 / B.rate;
-          B.cols = [R.paddle.x, R.paddle.x + (R.rng() < .5 ? -1 : 1) * (180 + R.rng() * 120), 120 + R.rng() * (C.W - 240)];
-          for (const x of B.cols) R.zones.push({ kind: 'warnCol', x, w: 90, t: B.dis }); }
+          B.cols = [R.paddle.x, R.paddle.x + (R.rng() < .5 ? -1 : 1) * IB.World.sx(180 + R.rng() * 120), 120 + R.rng() * (C.W - 240)];
+          for (const x of B.cols) R.zones.push({ kind: 'warnCol', x, w: Math.max(60, IB.World.sx(90)), t: B.dis }); }
         if (B.dis > 0) { B.dis -= dt; if (B.dis <= 0) { B.dis = 0;
-          for (const x of B.cols) { R.zones.push({ kind: 'bolt', x, w: 90, t: .25 }); if (Math.abs(R.paddle.x - x) < 45 + R.paddle.w / 2) { if (R.shield.charges > 0) R.shield.charges--; else R.paddle.stun = Math.max(R.paddle.stun, 1); } }
+          for (const x of B.cols) { const bw = Math.max(60, IB.World.sx(90)); R.zones.push({ kind: 'bolt', x, w: bw, t: .25 }); if (Math.abs(R.paddle.x - x) < bw / 2 + R.paddle.w / 2) { if (R.shield.charges > 0) R.shield.charges--; else R.paddle.stun = Math.max(R.paddle.stun, 1); } }
           B.open = 4; IB.Bus.emit('discharge', { boss: true }); } }
         B.t.zap = (B.t.zap || 0) + dt * B.rate; if (B.t.zap > 5) { B.t.zap = 0; S.hostile(R, { x: cx(c), y: c.y + c.h, vx: (R.paddle.x - cx(c)) * .35, vy: 300, warn: .6, tx: R.paddle.x, kind: 'spark' }); }
       } },
@@ -74,7 +74,7 @@ IB.Bosses = (() => {
         if (B.t.fire > 3) { B.t.fire = 0; IB.Bricks.fireShell(R, cx(c), c.y + c.h, R.paddle.x); if (!alivePl.length) IB.Bricks.fireShell(R, cx(c), c.y + c.h, R.paddle.x + (R.rng() < .5 ? -160 : 160)); }
         B.t.wall = (B.t.wall || 0) + dt * B.rate;
         if (B.t.wall > 9) { B.t.wall = 0; const n = R.bricks.filter(b => b.alive && b.role === 'wall').length; if (n <= 9) for (let i = 0; i < 3; i++) {
-          const b = part({ type: 'stone', role: 'wall', x: clamp(cx(c) - 130 + i * 90, 30, C.W - 110), y: 250 + (R.rng() * 3 | 0) * 32, w: 80, h: 26, hp: 1.2, rw: 1, label: '' }, B.u, B.rew); b.boss = false; R.bricks.push(b); } IB.Bus.emit('build', c); }
+          const b = part({ type: 'stone', role: 'wall', x: clamp(cx(c) + IB.World.sx(-130 + i * 90), 30, C.W - 30 - IB.World.sx(80)), y: 250 + (R.rng() * 3 | 0) * 32, w: IB.World.sx(80), h: 26, hp: 1.2, rw: 1, label: '' }, B.u, B.rew); b.boss = false; R.bricks.push(b); } IB.Bus.emit('build', c); }
       } },
     fractal: { name: 'The Fractal', text: 'A crystal that splits into independent shards when broken. Small shards fight back.',
       weak: 'Each shard splits until the third generation. Breaking big shards first floods the arena; picking off small ones first keeps the fight calm.',
@@ -100,7 +100,7 @@ IB.Bosses = (() => {
       tick(R, B, dt) {
         B.t.c = (B.t.c || 0) + dt * B.rate; const ph = B.t.c % 6;
         B.core.weak = ph > 4 ? 1 : 0; B.core.weakMult = 4;
-        for (const f of B.fields) { f.on = f.owner.alive; f.x = C.W / 2 + Math.sin(B.t.c * .4 + (f.kind === 'slow' ? 0 : Math.PI)) * 380; f.y = 380 + Math.cos(B.t.c * .7) * 80; }
+        for (const f of B.fields) { f.on = f.owner.alive; f.x = C.W / 2 + Math.sin(B.t.c * .4 + (f.kind === 'slow' ? 0 : Math.PI)) * C.W * .3; f.y = 380 + Math.cos(B.t.c * .7) * 80; }
         R.zones = R.zones.filter(z => z.kind !== 'field').concat(B.fields.filter(f => f.on).map(f => ({ kind: 'field', x: f.x, y: f.y, rad: f.rad, f: f.f, t: 1, field: f.kind })));
         B.t.bomb = (B.t.bomb || 0) + dt * B.rate; if (B.t.bomb > 4) { B.t.bomb = 0; S.hostile(R, { x: R.paddle.x + (R.rng() - .5) * 200, y: 230, vx: 0, vy: 240, warn: 1.2, tx: R.paddle.x, kind: 'bomb', r: 10 }); }
       } },
@@ -155,7 +155,9 @@ IB.Bosses = (() => {
     const cycle = Math.floor(idx / ORDER.length);
     const u = 1, rew = IB.Levels.reward(n) * (R.M.mutations ? 1.6 : 1);
     const B = { key, def: DEFS[key], parts: [], t: {}, u, rew, rate: 1, muts: [] };
-    DEFS[key].build(R, B, u, rew);
+    // Bosses are laid out in wide-arena coordinates; in the tall arena they are squeezed sideways afterwards.
+    const realW = C.W; C.W = IB.World.SHAPES.wide.W;
+    try { DEFS[key].build(R, B, u, rew); } finally { C.W = realW; }
     const nm = cycle + (R.M.mutations ? 1 : 0);
     const pool = IB.U.shuffle(Object.keys(MUTS), rng);
     for (let i = 0; i < Math.min(nm, pool.length); i++) B.muts.push(pool[i]);
@@ -167,6 +169,12 @@ IB.Bosses = (() => {
       if (m === 'shielded' && B.core.role) { const g = part({ role: 'gen2', type: 'coil', x: 40, y: 60, w: 80, h: 34, hp: 10, label: 'Coil' }, u, rew); bricks.push(g); B.extraGen = g; }
     }
     for (const b of bricks) { if (b.role === 'escort' || b.role === 'wall') b.boss = false; }
+    const k = C.W / IB.World.SHAPES.wide.W;
+    if (k !== 1) {
+      for (const b of bricks) { const c = b.x + b.w / 2; b.w *= k; b.x = c * k - b.w / 2; if (b.mover) b.mover.x0 = b.x; }
+      for (const s of B.slots || []) s.x *= k;
+      for (const f of B.fields || []) { f.x *= k; f.rad *= Math.max(.75, k); }
+    }
     if (B.core.role) B.core.boss = true;
     B.name = DEFS[key].name;
     if (R.save) (R.save.discovered ||= {})['boss:' + key] = true;

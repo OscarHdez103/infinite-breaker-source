@@ -84,8 +84,34 @@ IB.CFG = {
     { name: 'Dangerous', at: 1.6, col: '#e07b3c' }, { name: 'Overdrive', at: 2.2, col: '#d8492f' },
     { name: 'Critical', at: 3.2, col: '#b32626' }] },
   // Endless scaling (tuned by tests/balance.js)
-  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .001, rewardBase: 1.3, rewardGrowth: 1.045, rewardQuad: .00003, bossEvery: 10 },
+  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0012, rewardBase: 1.3, rewardGrowth: 1.045, rewardQuad: .00003, bossEvery: 10 },
 };
+
+/* ARENA SHAPES ─────────────────────────────────────────────────────────────────────────────
+   A run is played in ONE shape from start to finish; the shape is saved with the run and
+   restored with it, so rotating the device can never change it mid-run.
+     wide — computers and phones held sideways (16:10, the original game)
+     tall — phones held upright: narrower but taller, so everything is drawn bigger
+   IB.World.set(shape) rewrites the size-dependent parts of IB.CFG (W, H, paddle, serve, grid,
+   ball speed). Everything else reads IB.CFG at call time, so nothing caches the old size.
+   Code that places things at fixed x positions designed for the wide arena (bosses) uses
+   IB.World.sx() or builds in wide coordinates and is squeezed afterwards (see bosses.js). */
+IB.World = (() => {
+  const C = IB.CFG;
+  const SHAPES = {
+    wide: { W: 1280, H: 800, paddleY: 742, paddleW: 150, serveY: 500, top: 96, ballSpeed: 520, grid: { minCols: 10, maxCols: 18, minRows: 3, maxRows: 10 } },
+    tall: { W: 760, H: 1120, paddleY: 1062, paddleW: 126, serveY: 700, top: 120, ballSpeed: 560, grid: { minCols: 6, maxCols: 10, minRows: 4, maxRows: 16 } },
+  };
+  let shape = 'wide';
+  function set(s) {
+    shape = SHAPES[s] ? s : 'wide'; const d = SHAPES[shape];
+    C.W = d.W; C.H = d.H; C.paddle.y = d.paddleY; C.paddle.w = d.paddleW; C.serve.y = d.serveY; C.field.top = d.top; C.ball.speed = d.ballSpeed;
+    C.grid = Object.assign({}, d.grid); return shape;
+  }
+  /** Scale an x coordinate or width that was designed for the wide arena. */
+  const sx = v => v * C.W / SHAPES.wide.W;
+  return { SHAPES, set, sx, get shape() { return shape; }, get tall() { return shape === 'tall'; }, aspect: s => SHAPES[s || shape].W / SHAPES[s || shape].H };
+})();
 
 /** Speed curve helpers, shared by sim, HUD and tests. */
 IB.Speed = {

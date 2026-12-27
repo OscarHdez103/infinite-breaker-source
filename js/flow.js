@@ -24,6 +24,8 @@ IB.Flow = (() => {
   function onClear(R) {
     if (R.phase !== 'level') return;
     const info = R.levelInfo;
+    // challenge goals are recorded the moment you reach them (so they count even if the run is abandoned later)
+    if (R.challenge && R.save && IB.Challenges) { const won = IB.Challenges.record(R.save, R); if (won.length) { R.tiersWon = (R.tiersWon || []).concat(won); IB.Bus.emit('challengeTier', { id: R.challenge, tiers: won, level: R.level }); } }
     let n = info.treasure ? 0 : 1;
     if (info.kind === 'boss') { n = 2; for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }
     if (R.M.insight && R.level % 5 === 0 && n > 0) n++;
@@ -93,7 +95,7 @@ IB.Flow = (() => {
     s.bestLevel = Math.max(s.bestLevel || 0, R.level); s.kills = (s.kills || 0) + R.stats.kills; s.bosses = (s.bosses || 0) + R.stats.bosses;
     s.playTime = (s.playTime || 0) + R.realT; s.bestCombo = Math.max(s.bestCombo || 0, R.bestCombo);
     s.maxHitL = Math.max(s.maxHitL ?? -Infinity, R.stats.maxHitL);
-    R.tiersWon = IB.Challenges.record(save, R);
+    R.tiersWon = (R.tiersWon || []).concat(IB.Challenges.record(save, R));
     // mastery XP and Pressure unlocks
     R.masteryUps = []; save.mastery = save.mastery || {};
     for (const id in R.upg) { const before = S.masteryLevel(save.mastery[id]); save.mastery[id] = (save.mastery[id] || 0) + R.upg[id]; if (S.masteryLevel(save.mastery[id]) > before) R.masteryUps.push(id); }
@@ -152,7 +154,7 @@ IB.Save = (() => {
     const snap = { seed: R.seed, level: R.level, lives: R.lives, points: R.points, scrap: R.scrap, energy: R.energy, upg: R.upg, evo: R.evo, curses: R.curses,
       banished: R.banished, reserved: R.reserved, rerolls: R.rerolls, banishes: R.banishes, stats: R.stats, flawless: R.flawless, streak: R.streak || 0, fragments: R.fragments,
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, hunt: R.hunt || null, noLevelEnergy: !!R.noLevelEnergy, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
-      path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
+      shape: R.shape || 'wide', path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
       challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
     if (R.phase === 'level' && R.levelInfo) {
@@ -163,7 +165,7 @@ IB.Save = (() => {
     return JSON.parse(JSON.stringify(snap));
   }
   function restore(save, snap) {
-    const R = IB.Sim.newRun(save, { seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
+    const R = IB.Sim.newRun(save, { shape: snap.shape || 'wide', seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
     for (const id of Object.keys(R.upg)) delete R.upg[id];
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,

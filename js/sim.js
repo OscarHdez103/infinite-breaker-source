@@ -11,14 +11,15 @@ IB.Sim = (() => {
 
   /* ---------------- run creation ---------------- */
   function newRun(save, opts = {}) {
+    const shape = IB.World.set(opts.shape || 'wide');   // fixed for the whole run (saved in snapshots)
     const M = IB.Meta.compute(save.ranks); if (IB.Challenges) IB.Challenges.applyRewards(M, save);
     if (opts.metaOverride) { Object.assign(M, opts.metaOverride); if (opts.metaOverride.dmg) M.dmgLog = Math.log(opts.metaOverride.dmg); }
     const seed = opts.seed ?? (Date.now() & 0xffffffff);
     const R = {
-      seed, rng: mulberry32(seed), M, save, bestAtStart: save.stats ? save.stats.bestLevel || 0 : 0, level: 0, lives: M.lives, points: 0, scrap: M.startScrap, energy: 30,
+      seed, shape, rng: mulberry32(seed), M, save, bestAtStart: save.stats ? save.stats.bestLevel || 0 : 0, level: 0, lives: M.lives, points: 0, scrap: M.startScrap, energy: 30,
       state: 'between', upg: {}, evo: {}, curses: [], relics: {}, pickLog: [], temp: [], banished: {}, reserved: null,
       balls: [], bricks: [], enemies: [], boss: null, proj: [], hostile: [], pickups: [], mines: [], zones: [], fx: [], debris: [],
-      paddle: { x: C.W / 2, y: C.paddle.y, w: C.paddle.w + M.paddleW, baseW: C.paddle.w + M.paddleW, h: C.paddle.h, vx: 0, px: C.W / 2,
+      paddle: { x: C.W / 2, y: C.paddle.y, w: C.paddle.w + M.paddleW * C.paddle.w / 150, baseW: C.paddle.w + M.paddleW * C.paddle.w / 150, h: C.paddle.h, vx: 0, px: C.W / 2,
         stun: 0, dashT: 0, dashCd: 0, dashDir: 0, charge: 0, hist: [], sluggish: 0 },
       net: { charges: 0, max: 0, regen: 0 }, shield: { charges: 0, max: 0, regen: 0 },
       time: { t: 0, mult: 1, band: 0, k: C.speed.k, grace: 0, slow: 0, slowT: 0 },
@@ -44,11 +45,15 @@ IB.Sim = (() => {
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['bumper', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
-    for (const [id, r] of Object.entries(R.upg)) { const d = IB.Upgrades.byId[id]; if (d) add(d, () => R.upg[id]); }
+    // Relic resonance: a relic gives its two paired upgrades extra effective ranks (IB.Relics.resoBonus)
+    const reso = {}, rb = IB.Relics.resoBonus(R.M);
+    for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.pairs) for (const f of d.pairs) if (R.upg[f]) reso[f] = Math.min(2 * rb, (reso[f] || 0) + rb); }
+    R.reso = reso;
+    for (const [id, r] of Object.entries(R.upg)) { const d = IB.Upgrades.byId[id]; if (d) add(d, () => R.upg[id] + (R.reso[id] || 0)); }
     for (const id of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[id]; if (d) add(d, () => 1); }
     for (const id of R.curses) { const d = IB.Curses.byId[id]; if (d) add(d, () => 1); }
     for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.hooks) { const c = IB.Relics.effective(id, R.relics[id]); add(d, () => c); } }
@@ -99,7 +104,7 @@ IB.Sim = (() => {
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0;
     IB.Status.clear(); R.hash.clear();
     R.time.t = 0; R.time.mult = 1; R.time.band = 0; R.time.grace = R.M.grace; R.time.k = C.speed.k * (info.escal || 1);
-    R.lifeLostThisLevel = false; R.levelPoints = 0; R.stallT = 0; R.combo = 0; R.counters = {};
+    R.lifeLostThisLevel = false; R.levelPoints = 0; R.stallT = 0; R.combo = 0; R.counters = {}; R.catchBalls = 0; R.catchNet = 0;
     recomputeMods(R);
     R.net.max = clamp(R.M.netStart + R.mod.netMax, 0, 8); R.net.charges = R.net.max;
     R.shield.max = clamp(R.M.shield + R.mod.shieldMax, 0, 8); R.shield.charges = R.shield.max;
@@ -254,7 +259,8 @@ IB.Sim = (() => {
   function maybeDrop(R, t) {
     // more pickups early (they teach the game), settling to a steady rate by level 12
     const lvl = R.level, early = Math.max(0, 12 - lvl) / 12;
-    const good = (.045 + .11 * early) * R.mod.pickupGood * (1 + R.M.luck), bad = Math.min(.035, .012 + lvl * .0008 + .012 * early) * R.mod.pickupBad * (1 - R.M.hazardRare);
+    // tuned Dec 2026: about a quarter fewer drops than before (they were felt to be too frequent)
+    const good = (.034 + .085 * early) * R.mod.pickupGood * (1 + R.M.luck), bad = Math.min(.027, .009 + lvl * .0006 + .009 * early) * R.mod.pickupBad * (1 - R.M.hazardRare);
     const r = R.rng();
     if (r < good) dropPickup(R, t.x + t.w / 2, t.y + t.h / 2, IB.Pickups.roll(R, true));
     else if (r < good + bad) dropPickup(R, t.x + t.w / 2, t.y + t.h / 2, IB.Pickups.roll(R, false));
@@ -349,7 +355,7 @@ IB.Sim = (() => {
     const p = R.paddle;
     p.px = p.x;
     const crit = R.time.mult > C.speed.simCap ? clamp(Math.sqrt(C.speed.simCap / R.time.mult), .55, 1) : 1;  // Critical pressure shrinks the paddle
-    p.w = clamp((p.baseW + R.mod.paddleW) * crit * (R.tempMod?.paddleW || 1), 60, 420);
+    p.w = clamp((p.baseW + R.mod.paddleW * C.paddle.w / 150) * crit * (R.tempMod?.paddleW || 1), 60, 420);
     if (p.stun > 0) { p.stun -= dt; p.vx = 0; return; }
     const sp = C.paddle.keySpeed * R.M.paddleSpeed * (p.sluggish > 0 ? .45 : 1) * (R.tempMod?.paddleSpeed || 1);
     let target = p.x;
@@ -374,7 +380,7 @@ IB.Sim = (() => {
   }
   function tryDash(R, dir) {
     const p = R.paddle, r = R.upg.dash; if (!r || p.dashCd > 0 || p.stun > 0) return false;
-    p.dashT = C.paddle.dashTime; p.dashDir = dir || Math.sign(p.vx) || 1; p.dashCd = Math.max(.8, 2.6 - r * .15); IB.Bus.emit('dash', p); return true;
+    p.dashT = C.paddle.dashTime; p.dashDir = dir || Math.sign(p.vx) || 1; p.dashCd = Math.max(.8, 2.6 - r * .15); run(R, 'dash', {}); IB.Bus.emit('dash', p); return true;
   }
 
   /* ---------------- balls ---------------- */

@@ -32,7 +32,7 @@ kbd{font:600 13px "Barlow Semi Condensed",sans-serif;color:var(--ink);border:1px
 .svg{flex:none;vertical-align:middle;display:inline-block}
 /* ---------- cabinet layout ---------- */
 .app{height:100dvh;display:flex;align-items:center;justify-content:center;padding:6px}
-.cab{--w:min(calc(100vw - 12px),calc((100dvh - 118px) * 1.6));width:var(--w);display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.cab{--w:min(calc(100vw - 12px),calc((100dvh - 118px) * var(--ar,1.6)));width:var(--w);display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .hud{display:flex;gap:6px;align-items:stretch;height:44px}
 .hg{background:var(--panel);border:1px solid var(--edge);border-radius:var(--r);padding:0 12px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .hg span{font-size:13px;color:var(--mute);font-weight:600}.hg b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}.hg small{font-size:13px;color:var(--dim)}
@@ -60,7 +60,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .rs span{font-size:12px;color:var(--mute);white-space:nowrap}.rs b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
 .rs .bar{height:4px;background:var(--edge);border-radius:2px;overflow:hidden;margin-top:2px}.rs .bar i{display:block;height:100%;background:var(--acc)}
 .rs.en{min-width:110px}
-.rot{display:none;font-size:13px;color:var(--mute);text-align:center}
+.rot{display:block;font-size:13px;color:var(--warn);text-align:center;grid-column:1/-1}
 /* icons: category-coloured discs */
 .ic{--c:var(--acc);position:relative;display:inline-grid;place-items:center;flex:none;width:var(--s,34px);height:var(--s,34px);border-radius:50%;background:color-mix(in srgb,var(--c) 22%,var(--panel2));color:color-mix(in srgb,var(--c) 70%,var(--ink));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
 .ic.sq{border-radius:9px}.ic.evo{box-shadow:inset 0 0 0 2px var(--c),0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
@@ -202,8 +202,24 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .ic.relic{box-shadow:inset 0 0 0 2px var(--warn)}
 .ov.inspect{background:transparent;pointer-events:none;place-items:start center}.ov.inspect .panel{pointer-events:auto;max-width:640px;padding:10px 14px}
 .cheat{display:grid;gap:10px;max-width:860px}.cheat select,.cheat input{min-height:36px;background:var(--bg);color:var(--ink);border:1px solid var(--edge2);border-radius:8px;padding:0 8px;font:15px "Barlow Semi Condensed",sans-serif}
+/* stop options: You get / You pay rows */
+.cards.opts{align-items:stretch}
+.opt{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.opt.risky{border-color:color-mix(in srgb,var(--danger) 35%,var(--edge))}.opt h3{margin:0;font-size:18px}
+.opt .choose{margin-top:auto;min-height:44px}
+.eh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}.eh.g{color:var(--good)}.eh.b{color:var(--danger)}
+.cond{font-size:14px;background:color-mix(in srgb,var(--warn) 14%,var(--panel2));border:1px solid color-mix(in srgb,var(--warn) 45%,var(--edge));border-radius:9px;padding:6px 9px}
+.odds{font-size:13px;font-weight:800;color:var(--warn);margin-top:4px}
+.eff{border-radius:10px;background:var(--panel2);border:1px solid var(--edge)}.eff.g{border-left:4px solid var(--good)}.eff.b{border-left:4px solid var(--danger)}
+.effrow{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:6px 8px;background:none;border:0;border-radius:10px;text-align:left;color:var(--ink)}
+.effrow.plain{grid-template-columns:1fr;min-height:0}.effrow:disabled{opacity:1;cursor:default}
+.effrow .et b{display:block;font-size:15px;line-height:1.2}.effrow .et small{display:block;font-size:13px;color:var(--mute);line-height:1.3;margin-top:2px}.effrow .et small b{display:inline;font-size:13px;color:var(--ink)}
+.eff.g .et>b{color:var(--good)}.eff.b .et>b{color:color-mix(in srgb,var(--danger) 80%,var(--ink))}
+.effrow .chev{color:var(--mute);font-size:14px}.effdet{padding:4px 10px 8px;border-top:1px solid var(--edge)}
+.when{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.03em;border-radius:6px;padding:2px 6px;white-space:nowrap;border:1px solid var(--edge2);color:var(--mute)}
+.when.w-now{color:var(--ink)}.when.w-next,.when.w-after{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,var(--edge))}.when.w-run{color:var(--accL);border-color:color-mix(in srgb,var(--acc) 50%,var(--edge))}
+.dim{color:var(--dim)}
 .refs{display:flex;gap:4px;flex-wrap:wrap}.refs>span{display:inline-flex}
-.when{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:1px 6px;margin-right:6px;border:1px solid currentColor;opacity:.9;white-space:nowrap}
 .card.risky{border-color:color-mix(in srgb,var(--danger) 45%,var(--edge))}
 .xr{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--edge)}.xr:last-child{border-bottom:0}.xr .sts{margin:4px 0}
 .rmap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--edge);border-radius:14px;background:radial-gradient(120% 140% at 100% 50%,color-mix(in srgb,var(--acc) 8%,var(--panel2)) 0%,var(--panel2) 60%);margin:6px 0 4px;scrollbar-width:thin;overscroll-behavior-x:contain}
@@ -220,6 +236,14 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .rlab{position:absolute;transform:translateY(-50%);font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none}.rlab small{display:block;color:var(--mute);font-weight:500;font-size:12px}
 .rmk{position:absolute;transform:translateX(-50%);display:flex;gap:2px;font-size:13px;font-weight:800;white-space:nowrap;cursor:help}.rmk i{font-style:normal}
 .rleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-bottom:10px}.rleg i{font-style:normal;font-weight:800;margin-right:3px}.rleg .dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);opacity:.6;vertical-align:-1px}.rleg .dot.stop{border-radius:2px;transform:rotate(45deg)}
+.popup{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,6,8,.55);padding:16px}.popup[hidden]{display:none}
+.popc{background:var(--panel);border:2px solid var(--warn);border-radius:16px;padding:18px 20px;max-width:420px;width:100%;text-align:center;display:grid;gap:8px;justify-items:center;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:popin .25s ease-out}
+.popc h3{margin:0;font-size:22px}.popc p{margin:0}.popc .primary{min-width:140px;min-height:44px;margin-top:4px}
+@keyframes popin{from{transform:scale(.9);opacity:0}}
+.chbox{border:1px solid color-mix(in srgb,var(--warn) 45%,var(--edge));background:var(--panel2);border-radius:12px;padding:10px;margin:8px 0;display:grid;gap:6px}
+.chgoals{display:flex;flex-wrap:wrap;gap:6px}.chgoals span{border:1px solid var(--edge);border-radius:9px;padding:4px 9px;font-weight:700;color:var(--mute)}.chgoals span small{display:block;font-weight:500;font-size:12px}
+.chgoals span.done{color:var(--good);border-color:color-mix(in srgb,var(--good) 50%,var(--edge))}.chgoals span.new{background:color-mix(in srgb,var(--good) 15%,var(--panel2))}
+.reso{display:block;font-size:13px;color:#d9b35a}.reso span{text-decoration:underline dotted;cursor:help}.ms.catch{color:var(--good)}
 .fit{display:grid;gap:4px;border-top:1px solid var(--edge);padding-top:8px;margin-top:4px}.fitps{display:flex;flex-wrap:wrap;gap:4px}
 .fitp{display:inline-flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--edge);border-radius:8px;padding:2px 7px 2px 3px;color:var(--mute)}.fitp.have{color:var(--good);border-color:color-mix(in srgb,var(--good) 50%,var(--edge))}
 .fite{display:grid;grid-template-columns:auto 1fr;gap:6px;font-size:14px;align-items:start}
@@ -235,7 +259,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .grp{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:15px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.grp i{flex:1;height:1px;background:var(--edge)}
 /* short screens: rail moves to the side */
 @media (max-height:620px) and (min-width:700px){
-  .cab{--w:min(calc(100vw - 226px),calc((100dvh - 62px) * 1.6));width:calc(var(--w) + 206px);grid-template-columns:var(--w) 200px;grid-template-rows:auto auto}
+  .cab{--w:min(calc(100vw - 226px),calc((100dvh - 62px) * var(--ar,1.6)));width:calc(var(--w) + 206px);grid-template-columns:var(--w) 200px;grid-template-rows:auto auto}
   .hud{grid-column:1/-1;height:38px}.hg b{font-size:17px}.hb{height:38px}.hg span{font-size:12px}
   .lower{grid-column:2;grid-row:2;height:auto;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;align-content:start}
   .abil{flex-direction:column}.ab{height:46px}.strip{flex-wrap:wrap;align-content:flex-start;padding:6px;min-height:60px}.res{flex-wrap:wrap}.rs{flex:1}
@@ -249,11 +273,12 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
   .bars div{grid-template-columns:100px minmax(0,1fr) 60px}.ws{grid-template-columns:1fr}.det{position:static}.tipc{grid-template-columns:1fr}.tipc .art{max-width:140px}
   .hcard{grid-template-columns:80px 1fr}
 }
-@media (max-width:760px) and (orientation:portrait){.rot{display:block}}
 /* ---------- touch devices: a drag pad under (or beside) the arena so the finger never hides the paddle ---------- */
 .tpad{display:none;touch-action:none;user-select:none;-webkit-user-select:none;border:1px dashed var(--edge2);border-radius:14px;background:repeating-linear-gradient(90deg,transparent 0 38px,color-mix(in srgb,var(--edge) 55%,transparent) 38px 40px),var(--panel);
   align-items:center;justify-content:center;color:var(--mute);font-size:14px;min-height:110px}
 .tpad.on{border-color:var(--acc);color:var(--ink)}
+.rot[hidden]{display:none!important}
+@media (pointer:coarse) and (orientation:landscape){.rot{position:fixed;left:0;right:0;bottom:2px;z-index:5;pointer-events:none;text-shadow:0 1px 3px #000}}
 @media (pointer:coarse){
   .tpad{display:flex}
   .hb{min-width:44px}.ab{min-height:48px}
@@ -294,7 +319,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 /* phone held sideways: the arena takes the full height; everything else lives in one narrow column on the right */
 @media (pointer:coarse) and (max-height:620px) and (min-width:560px){
   .app{padding:4px}
-  .cab{--side:172px;--w:min(calc(100vw - var(--side) - 16px),calc((100dvh - 8px) * 1.6));width:calc(var(--w) + var(--side) + 6px);grid-template-columns:var(--w) var(--side);grid-template-rows:auto auto 1fr;gap:5px}
+  .cab{--side:172px;--w:min(calc(100vw - var(--side) - 16px),calc((100dvh - 8px) * var(--ar,1.6)));width:calc(var(--w) + var(--side) + 6px);grid-template-columns:var(--w) var(--side);grid-template-rows:auto auto 1fr;gap:5px}
   .stage{grid-column:1;grid-row:1/span 3}
   .hud{grid-column:2;grid-row:1;height:auto;flex-wrap:wrap;gap:4px}
   .hg{height:32px;padding:0 7px;gap:5px;flex:1 1 auto}.hud .hg:nth-child(4){flex-basis:100%}.hg b{font-size:15px}.hg span{font-size:11px}.hb{height:34px;min-width:0;flex:1 1 30px;padding:0 4px;justify-content:center}.hb .lab{display:none}
@@ -304,8 +329,24 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
   .strip{flex-wrap:wrap;align-content:flex-start;padding:4px;min-height:36px;max-height:76px;overflow-y:auto;height:auto}.strip .lab{white-space:normal;font-size:12px}
   .res{flex-wrap:nowrap;gap:4px}.rs{flex:1;min-width:0;padding:3px 6px}.rs.en{min-width:0}.rs b{font-size:15px}.rs span{font-size:11px}
   .tpad{grid-column:2;grid-row:3;min-height:80px;font-size:12px;text-align:center;padding:4px}
-  .rot{display:none}
   .fxc{font-size:12px}
+}
+/* ════════ TALL ARENA (runs started on an upright phone) ════════════════════════════════════
+   One screen, nothing scrolls: HUD · arena · one slim row (abilities, energy, scrap) · touch pad.
+   The arena is as wide as the phone; the touch pad takes whatever height is left. */
+html.shape-tall .stage{width:var(--w);justify-self:center}
+@media (pointer:fine){html.shape-tall .cab{--w:min(calc(100vw - 12px),calc((100dvh - 150px) * var(--ar)))}}
+@media (pointer:coarse) and (orientation:portrait){
+  html.shape-tall,html.shape-tall body{overflow:hidden;height:100%}
+  html.shape-tall .app{height:100dvh;min-height:0;padding:4px;align-items:stretch;overflow:hidden}
+  html.shape-tall .cab{--w:min(calc(100vw - 8px),calc((100dvh - 214px) * var(--ar)));width:100%;height:calc(100dvh - 8px);min-height:0;grid-template-rows:auto auto auto minmax(70px,1fr);gap:4px}
+  html.shape-tall .lower{display:flex;gap:4px;height:48px;width:100%}
+  html.shape-tall .strip{display:none}
+  html.shape-tall .abil{flex:1;min-width:0;gap:4px}
+  html.shape-tall .ab{flex:1;height:48px;min-width:0;padding:0 6px;gap:6px}.ab .ki kbd{display:none}
+  html.shape-tall .ab .c{font-size:11px}
+  html.shape-tall .res{flex:none;gap:4px}.rs{min-width:0;padding:2px 8px}
+  html.shape-tall .tpad{min-height:70px;height:100%}
 }
 @media(prefers-reduced-motion:reduce){.speed.pulse b{animation:none}.card:hover{transform:none}}
 </style>
@@ -338,11 +379,12 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
       <div class="res" id="res"></div>
     </footer>
     <div class="tpad" id="tpad" aria-label="Touch pad: drag to move the paddle, tap to launch"><span>Drag here to move · tap to launch</span></div>
-    <div class="rot">Turn your phone sideways for a much bigger arena (turn off rotation lock if it doesn't rotate).</div>
+    <div class="rot" hidden></div>
   </div>
 </div>
 <div class="full" id="full" hidden></div>
 <div class="toast" id="toast" hidden></div>
+<div class="popup" id="popup" hidden></div>
 <div class="tt" id="tt" hidden></div>
 <script>/* ==== module: js/core.js ==== */
 /* Infinite Breaker — core utilities, configuration, event bus.
@@ -431,8 +473,34 @@ IB.CFG = {
     { name: 'Dangerous', at: 1.6, col: '#e07b3c' }, { name: 'Overdrive', at: 2.2, col: '#d8492f' },
     { name: 'Critical', at: 3.2, col: '#b32626' }] },
   // Endless scaling (tuned by tests/balance.js)
-  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .001, rewardBase: 1.3, rewardGrowth: 1.045, rewardQuad: .00003, bossEvery: 10 },
+  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0012, rewardBase: 1.3, rewardGrowth: 1.045, rewardQuad: .00003, bossEvery: 10 },
 };
+
+/* ARENA SHAPES ─────────────────────────────────────────────────────────────────────────────
+   A run is played in ONE shape from start to finish; the shape is saved with the run and
+   restored with it, so rotating the device can never change it mid-run.
+     wide — computers and phones held sideways (16:10, the original game)
+     tall — phones held upright: narrower but taller, so everything is drawn bigger
+   IB.World.set(shape) rewrites the size-dependent parts of IB.CFG (W, H, paddle, serve, grid,
+   ball speed). Everything else reads IB.CFG at call time, so nothing caches the old size.
+   Code that places things at fixed x positions designed for the wide arena (bosses) uses
+   IB.World.sx() or builds in wide coordinates and is squeezed afterwards (see bosses.js). */
+IB.World = (() => {
+  const C = IB.CFG;
+  const SHAPES = {
+    wide: { W: 1280, H: 800, paddleY: 742, paddleW: 150, serveY: 500, top: 96, ballSpeed: 520, grid: { minCols: 10, maxCols: 18, minRows: 3, maxRows: 10 } },
+    tall: { W: 760, H: 1120, paddleY: 1062, paddleW: 126, serveY: 700, top: 120, ballSpeed: 560, grid: { minCols: 6, maxCols: 10, minRows: 4, maxRows: 16 } },
+  };
+  let shape = 'wide';
+  function set(s) {
+    shape = SHAPES[s] ? s : 'wide'; const d = SHAPES[shape];
+    C.W = d.W; C.H = d.H; C.paddle.y = d.paddleY; C.paddle.w = d.paddleW; C.serve.y = d.serveY; C.field.top = d.top; C.ball.speed = d.ballSpeed;
+    C.grid = Object.assign({}, d.grid); return shape;
+  }
+  /** Scale an x coordinate or width that was designed for the wide arena. */
+  const sx = v => v * C.W / SHAPES.wide.W;
+  return { SHAPES, set, sx, get shape() { return shape; }, get tall() { return shape === 'tall'; }, aspect: s => SHAPES[s || shape].W / SHAPES[s || shape].H };
+})();
 
 /** Speed curve helpers, shared by sim, HUD and tests. */
 IB.Speed = {
@@ -715,6 +783,8 @@ IB.Meta = (() => {
     apply: (M, r) => { M.levelEnergy += Math.min(r, 10) * 10; M.abilityPower *= 1 + Math.max(0, r - 10) * .02; } });
   node({ id: 'pk_potency', branch: 'pickups', name: 'Potent Pickups', base: 70, growth: 1.28, req: { pk_luck: 2 },
     desc: r => `Good pickups last +${r * 8}% longer (no limit).`, apply: (M, r) => { M.pickupDur += r * .08; } });
+  node({ id: 'pk_reflex', branch: 'pickups', kind: 'unlock', name: 'Quick Hands', max: 1, base: 2500, growth: 2, req: { pk_luck: 2 },
+    desc: () => 'Catch bonuses (extra effects some upgrades give when you catch a good pickup) happen twice.', apply: (M, r) => { M.catchTwice = r > 0; } });
   node({ id: 'pk_cache', branch: 'pickups', kind: 'unlock', name: 'Relic Cache', max: 3, base: 260, growth: 3, req: { pk_luck: 1 },
     desc: r => `Start every run with ${r || 1} random relic${(r || 1) > 1 ? 's' : ''} (relics last the whole run).`, apply: (M, r) => { M.relicCache = r; } });
   node({ id: 'pad_serve', branch: 'paddle', kind: 'unlock', name: 'Perfect Serve', max: 1, base: 140, growth: 2, req: { pad_perfect: 1 },
@@ -734,6 +804,7 @@ IB.Meta = (() => {
   ks({ id: 'ks_momentum', name: 'Momentum Core', minBest: 25, base: 80000, max: 3, growth: 2.2,
     desc: r => `All damage +${r || 1}% for every level reached this run, up to +200% (reached at level ${Math.ceil(200 / (r || 1))}).`, apply: (M, r) => { M.momentum = .01 * r; } });
   ks({ id: 'ks_bossbreak', name: 'Boss Breaker', minBest: 30, base: 60000, max: 5, desc: r => `Bosses and elites take +${40 * (r || 1)}% damage.`, apply: (M, r) => { M.bossDmg *= 1 + .4 * r; } });
+  ks({ id: 'ks_resonance', name: 'Resonance Chamber', minBest: 15, base: 20000, max: 2, growth: 4, desc: r => `Relic resonance gives +${1 + (r || 1)} ranks instead of +1 to each paired upgrade.`, apply: (M, r) => { M.resonance = r; } });
   ks({ id: 'ks_insight', name: 'Deep Insight', minBest: 40, base: 200000, desc: () => 'Every 5th level grants an extra upgrade pick.', apply: (M, r) => { M.insight = r > 0; } });
   cross('x_netshock', 'Shield Shockwaves', 1000, { def_net: 2, dem_blast: 5 }, 'Safety-net bounces release a shockwave into the wall.', 'netShock');
   cross('x_critelem', 'Elemental Criticals', 1500, { imp_crit: 5, el_fire: 3 }, 'Critical hits apply one of your owned statuses to the target.', 'critElem');
@@ -766,7 +837,7 @@ IB.Meta = (() => {
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: .25,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
-      cross: {}, abilities: [], mastery: {}, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
+      cross: {}, abilities: [], mastery: {}, resonance: 0, catchTwice: false, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
   /** Aggregate owned ranks into the stats a run uses. */
   function compute(ranks) {
@@ -819,14 +890,15 @@ IB.Sim = (() => {
 
   /* ---------------- run creation ---------------- */
   function newRun(save, opts = {}) {
+    const shape = IB.World.set(opts.shape || 'wide');   // fixed for the whole run (saved in snapshots)
     const M = IB.Meta.compute(save.ranks); if (IB.Challenges) IB.Challenges.applyRewards(M, save);
     if (opts.metaOverride) { Object.assign(M, opts.metaOverride); if (opts.metaOverride.dmg) M.dmgLog = Math.log(opts.metaOverride.dmg); }
     const seed = opts.seed ?? (Date.now() & 0xffffffff);
     const R = {
-      seed, rng: mulberry32(seed), M, save, bestAtStart: save.stats ? save.stats.bestLevel || 0 : 0, level: 0, lives: M.lives, points: 0, scrap: M.startScrap, energy: 30,
+      seed, shape, rng: mulberry32(seed), M, save, bestAtStart: save.stats ? save.stats.bestLevel || 0 : 0, level: 0, lives: M.lives, points: 0, scrap: M.startScrap, energy: 30,
       state: 'between', upg: {}, evo: {}, curses: [], relics: {}, pickLog: [], temp: [], banished: {}, reserved: null,
       balls: [], bricks: [], enemies: [], boss: null, proj: [], hostile: [], pickups: [], mines: [], zones: [], fx: [], debris: [],
-      paddle: { x: C.W / 2, y: C.paddle.y, w: C.paddle.w + M.paddleW, baseW: C.paddle.w + M.paddleW, h: C.paddle.h, vx: 0, px: C.W / 2,
+      paddle: { x: C.W / 2, y: C.paddle.y, w: C.paddle.w + M.paddleW * C.paddle.w / 150, baseW: C.paddle.w + M.paddleW * C.paddle.w / 150, h: C.paddle.h, vx: 0, px: C.W / 2,
         stun: 0, dashT: 0, dashCd: 0, dashDir: 0, charge: 0, hist: [], sluggish: 0 },
       net: { charges: 0, max: 0, regen: 0 }, shield: { charges: 0, max: 0, regen: 0 },
       time: { t: 0, mult: 1, band: 0, k: C.speed.k, grace: 0, slow: 0, slowT: 0 },
@@ -852,11 +924,15 @@ IB.Sim = (() => {
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['bumper', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
-    for (const [id, r] of Object.entries(R.upg)) { const d = IB.Upgrades.byId[id]; if (d) add(d, () => R.upg[id]); }
+    // Relic resonance: a relic gives its two paired upgrades extra effective ranks (IB.Relics.resoBonus)
+    const reso = {}, rb = IB.Relics.resoBonus(R.M);
+    for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.pairs) for (const f of d.pairs) if (R.upg[f]) reso[f] = Math.min(2 * rb, (reso[f] || 0) + rb); }
+    R.reso = reso;
+    for (const [id, r] of Object.entries(R.upg)) { const d = IB.Upgrades.byId[id]; if (d) add(d, () => R.upg[id] + (R.reso[id] || 0)); }
     for (const id of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[id]; if (d) add(d, () => 1); }
     for (const id of R.curses) { const d = IB.Curses.byId[id]; if (d) add(d, () => 1); }
     for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.hooks) { const c = IB.Relics.effective(id, R.relics[id]); add(d, () => c); } }
@@ -907,7 +983,7 @@ IB.Sim = (() => {
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0;
     IB.Status.clear(); R.hash.clear();
     R.time.t = 0; R.time.mult = 1; R.time.band = 0; R.time.grace = R.M.grace; R.time.k = C.speed.k * (info.escal || 1);
-    R.lifeLostThisLevel = false; R.levelPoints = 0; R.stallT = 0; R.combo = 0; R.counters = {};
+    R.lifeLostThisLevel = false; R.levelPoints = 0; R.stallT = 0; R.combo = 0; R.counters = {}; R.catchBalls = 0; R.catchNet = 0;
     recomputeMods(R);
     R.net.max = clamp(R.M.netStart + R.mod.netMax, 0, 8); R.net.charges = R.net.max;
     R.shield.max = clamp(R.M.shield + R.mod.shieldMax, 0, 8); R.shield.charges = R.shield.max;
@@ -1062,7 +1138,8 @@ IB.Sim = (() => {
   function maybeDrop(R, t) {
     // more pickups early (they teach the game), settling to a steady rate by level 12
     const lvl = R.level, early = Math.max(0, 12 - lvl) / 12;
-    const good = (.045 + .11 * early) * R.mod.pickupGood * (1 + R.M.luck), bad = Math.min(.035, .012 + lvl * .0008 + .012 * early) * R.mod.pickupBad * (1 - R.M.hazardRare);
+    // tuned Dec 2026: about a quarter fewer drops than before (they were felt to be too frequent)
+    const good = (.034 + .085 * early) * R.mod.pickupGood * (1 + R.M.luck), bad = Math.min(.027, .009 + lvl * .0006 + .009 * early) * R.mod.pickupBad * (1 - R.M.hazardRare);
     const r = R.rng();
     if (r < good) dropPickup(R, t.x + t.w / 2, t.y + t.h / 2, IB.Pickups.roll(R, true));
     else if (r < good + bad) dropPickup(R, t.x + t.w / 2, t.y + t.h / 2, IB.Pickups.roll(R, false));
@@ -1157,7 +1234,7 @@ IB.Sim = (() => {
     const p = R.paddle;
     p.px = p.x;
     const crit = R.time.mult > C.speed.simCap ? clamp(Math.sqrt(C.speed.simCap / R.time.mult), .55, 1) : 1;  // Critical pressure shrinks the paddle
-    p.w = clamp((p.baseW + R.mod.paddleW) * crit * (R.tempMod?.paddleW || 1), 60, 420);
+    p.w = clamp((p.baseW + R.mod.paddleW * C.paddle.w / 150) * crit * (R.tempMod?.paddleW || 1), 60, 420);
     if (p.stun > 0) { p.stun -= dt; p.vx = 0; return; }
     const sp = C.paddle.keySpeed * R.M.paddleSpeed * (p.sluggish > 0 ? .45 : 1) * (R.tempMod?.paddleSpeed || 1);
     let target = p.x;
@@ -1182,7 +1259,7 @@ IB.Sim = (() => {
   }
   function tryDash(R, dir) {
     const p = R.paddle, r = R.upg.dash; if (!r || p.dashCd > 0 || p.stun > 0) return false;
-    p.dashT = C.paddle.dashTime; p.dashDir = dir || Math.sign(p.vx) || 1; p.dashCd = Math.max(.8, 2.6 - r * .15); IB.Bus.emit('dash', p); return true;
+    p.dashT = C.paddle.dashTime; p.dashDir = dir || Math.sign(p.vx) || 1; p.dashCd = Math.max(.8, 2.6 - r * .15); run(R, 'dash', {}); IB.Bus.emit('dash', p); return true;
   }
 
   /* ---------------- balls ---------------- */
@@ -2027,9 +2104,9 @@ IB.Upgrades = (() => {
         const reach = p.w / 2 + b.r + 1300 * tReal;   // ~what a quick player can still cover
         if (Math.abs(L.x - p.x) <= reach) return;
         R.emg--; R.time.slow = .25; R.time.slowT = emgDur(r); R.emgSave = R.realT + emgDur(r) + .6; R.emgX = L.x;
-        IB.Bus.emit('slowdown', { x: L.x });
+        S.run(R, 'slowdown', {}); IB.Bus.emit('slowdown', { x: L.x });
       },
-      paddle(R, r, ev) { if (!(R.emgSave > R.realT)) return; R.emgSave = 0; R.time.slowT = Math.min(R.time.slowT, .15); ev.ball.next = (ev.ball.next || 1) * emgPow(r); IB.Bus.emit('energize', ev.ball);
+      paddle(R, r, ev) { if (!(R.emgSave > R.realT)) return; R.emgSave = 0; R.time.slowT = Math.min(R.time.slowT, .15); ev.ball.next = (ev.ball.next || 1) * emgPow(r); S.run(R, 'save', { ball: ev.ball }); IB.Bus.emit('energize', ev.ball);
         if (r >= 5) S.areaDamage(R, R.paddle.x, R.paddle.y - 40, 260, 1.5 + r * .1, { type: 'shock', src: 'emergency', depth: 1, proc: .3, max: 16 }); } } });
   fam({ id: 'delayed', name: 'Delayed Impact', cat: 'time', tags: ['time', 'impact'], syn: ['memory', 'timebank'],
     text: 'Each direct impact echoes onto the same spot a second later.',
@@ -2285,7 +2362,7 @@ IB.Upgrades = (() => {
       const n = 3 + Math.floor(r / 2), live = R.bricks.filter(b => b.alive && !b.phaseOff); IB.Bus.emit('cloud', {});
       for (let i = 0; i < n; i++) S.later(R, .08 * i, () => { const t = IB.U.pick(live.filter(b => b.alive), R.rng); if (!t) return; IB.Bus.emit('arc', { x1: cx(t) + (R.rng() - .5) * 60, y1: 0, x2: cx(t), y2: cy(t), col: 'rgba(225,230,255,.95)' });
         S.damage(R, t, .6 + r * .15, { type: 'shock', src: 'thunderhead', depth: 1, proc: .4 });
-        if (R.evo.tempest) for (const n2 of S.near(R, cx(t), cy(t), 90, t).slice(0, 2)) { IB.Bus.emit('arc', { x1: cx(t), y1: cy(t), x2: cx(n2), y2: cy(n2) }); S.damage(R, n2, (.6 + r * .15) * .6, { type: 'shock', src: 'tempest', depth: 2, proc: .2 }); } }); } } });
+        if (R.evo.stormfront) for (const n2 of S.near(R, cx(t), cy(t), 90, t).slice(0, 2)) { IB.Bus.emit('arc', { x1: cx(t), y1: cy(t), x2: cx(n2), y2: cy(n2) }); S.damage(R, n2, (.6 + r * .15) * .6, { type: 'shock', src: 'tempest', depth: 2, proc: .2 }); } }); } } });
   fam({ id: 'bloodpact', name: 'Blood Pact', cat: 'build', tags: ['risk'], syn: ['lastball', 'compensation', 'reconstruct'],
     text: 'Each missing life makes you hit harder.',
     desc: r => `Direct hits deal +${Math.round((.2 + r * .06) * 100)}% damage for every life below your starting lives.`,
@@ -2294,7 +2371,7 @@ IB.Upgrades = (() => {
     text: 'Every 25 kills, a wave washes up the arena.',
     desc: r => `Every ${Math.max(12, 25 - r)} kills a wave rises from the floor and hits up to 30 bricks for ${pct(.4 + r * .1)} ball damage each.`,
     hooks: { kill(R, r, ev) { if (ev.deep) return; R.counters.tide = (R.counters.tide || 0) + 1; const need = Math.max(12, 25 - r) / (R.evo.tsunami ? 2 : 1); if (R.counters.tide < need) return; R.counters.tide = 0;
-      IB.Bus.emit('wave', {}); const hit = R.bricks.filter(b => b.alive).sort((a, b) => b.y - a.y).slice(0, 30);
+      S.run(R, 'wave', {}); IB.Bus.emit('wave', {}); const hit = R.bricks.filter(b => b.alive).sort((a, b) => b.y - a.y).slice(0, 30);
       hit.forEach((b, i) => S.later(R, .02 * i, () => { if (b.alive) S.damage(R, b, (.4 + r * .1) * (R.evo.tsunami ? 1.5 : 1), { type: 'impact', src: 'tidal', depth: 1, proc: .25 }); })); } } });
 
   /* ============ NEW MECHANICS (each one is visible in the arena) ============ */
@@ -2364,7 +2441,7 @@ IB.Upgrades = (() => {
             if (pull && dist2(b.x, b.y, a.x, a.y) < pull * pull) S.steerBall(b, a.x, a.y, 2.5 * dt);
             if (dist2(b.x, b.y, a.x, a.y) > (a.r + b.r) ** 2) continue;
             b.x = o.x + (o.x < C.W / 2 ? 1 : -1) * (o.r + b.r + 2); b.y = o.y; if ((o.x < C.W / 2 && b.vx < 0) || (o.x > C.W / 2 && b.vx > 0)) b.vx = -b.vx;
-            b.portT = .5; b.next *= portPow(r) * (R.evo.eventhorizon ? 1.5 : 1); IB.Bus.emit('portal', { x1: a.x, y1: a.y, x2: o.x, y2: o.y });
+            b.portT = .5; b.next *= portPow(r) * (R.evo.eventhorizon ? 1.5 : 1); S.run(R, 'portal', { ball: b }); IB.Bus.emit('portal', { x1: a.x, y1: a.y, x2: o.x, y2: o.y });
             const n = 24; const seen = new Set(); for (let k = 1; k < n; k++) { const x = a.x + (o.x - a.x) * k / n, y = a.y + (o.y - a.y) * k / n; for (const t of S.query(R, x - 6, y - 6, x + 6, y + 6, [])) if (t.alive && !seen.has(t)) { seen.add(t); S.damage(R, t, portLine(r) * b.power, { type: 'shock', src: 'portals', depth: 1, proc: .3 }); } }
             if (r >= 5) S.burstFragments(R, b.x, b.y, 6, .35 * b.power, 'portals');
             break; } } } } });
@@ -2376,7 +2453,7 @@ IB.Upgrades = (() => {
     desc: r => `The paddle pulses once per real second (a ring flashes). A rebound within ${beatWin(r).toFixed(2)}s of a pulse is on the beat: its next hit deals ×${beatMul(r).toFixed(1)}, +5% more per beat in a row (up to 10). Missing the beat resets the streak.`,
     milestones: { 5: 'On-beat rebounds also release a shockwave around the paddle.' },
     hooks: { paddle(R, r, ev) { const ph = R.realT % 1, d = Math.min(ph, 1 - ph), on = d <= beatWin(r) || (R.evo.syncopation && ev.perfect);
-        if (!on) { R.beat = 0; return; } R.beat = Math.min(10, (R.beat || 0) + 1); ev.ball.next *= (beatMul(r) + R.beat * .05) * (R.evo.syncopation ? 1.3 : 1); IB.Bus.emit('beat', { x: R.paddle.x, y: R.paddle.y, n: R.beat });
+        if (!on) { if (!(R.evo.drumline && R.combo > 20)) R.beat = 0; return; } R.beat = Math.min(10, (R.beat || 0) + 1); S.run(R, 'beat', { ball: ev.ball }); ev.ball.next *= (beatMul(r) + R.beat * .05) * (R.evo.syncopation ? 1.3 : 1); IB.Bus.emit('beat', { x: R.paddle.x, y: R.paddle.y, n: R.beat });
         if (r >= 5) S.areaDamage(R, R.paddle.x, R.paddle.y - 60, 180, .6 * ev.ball.power, { type: 'shock', src: 'metronome', depth: 1, proc: .3, max: 10 }); } } });
 
   /* ============ EVOLUTIONS ============ */
@@ -2430,20 +2507,69 @@ IB.Upgrades = (() => {
       hooks: { damage(R, r, ev) { if (ev.src === 'mines' && ev.depth < 3 && R.rng() < .34) S.burstFragments(R, ev.x, ev.y, 3, .5 + r * .1, 'clustermines'); } } },
     { id: 'blizzard', name: 'Blizzard', needs: ['frost', 'shockwave'], text: 'Shockwave rings add 35 chill to every brick they hit.',
       hooks: { damage(R, r, ev) { if (ev.src === 'shockwave' && ev.t.alive) St.apply(R, ev.t, 'chill', 35, { src: 'blizzard' }); } } },
-    { id: 'tempest', name: 'Tempest', needs: ['thunderhead', 'chain'], text: 'Every storm strike arcs on to 2 nearby bricks.' },
+    { id: 'stormfront', name: 'Stormfront', needs: ['thunderhead', 'chain'], text: 'Every storm strike arcs on to 2 nearby bricks.' },
     { id: 'tsunami', name: 'Tsunami', needs: ['tidal', 'shockwave'], text: 'Waves come twice as often and hit 50% harder.' },
     { id: 'martyr', name: 'Martyr', needs: ['bloodpact', 'lastball'], text: 'On your last life, Blood Pact counts double.' },
     { id: 'goldrush', name: 'Gold Rush', needs: ['bounty', 'executioner'], text: 'Executed bricks pay as if they were bounties (×4 points).',
       hooks: { kill(R, r, ev) { if (ev.src === 'executioner' && !ev.t.bounty) R.points += IB.Levels.reward(R.level) * 3 * R.M.points * R.mod.points; } } },
+
+    /* ── cross-system evolutions (Dec 2026). Each one is self-contained: its effect lives in its own hooks. ── */
+    { id: 'magnetar', name: 'Magnetar', needs: ['magnet', 'polarity'], text: 'Balls curve toward the nearest brick of their own colour.',
+      hooks: { tick(R, r, dt) { for (const b of R.balls) { if (!b.alive || b.stuck || b.held || b.pol == null) continue; const t = S.nearest(R, b.x, b.y, null, x => x.pol === b.pol); if (t && dist2(b.x, b.y, cx(t), cy(t)) < 320 * 320) S.steerBall(b, cx(t), cy(t), 1.1 * dt); } } } },
+    { id: 'goldenbeat', name: 'Golden Rhythm', needs: ['metronome', 'midas'], text: 'On-beat rebounds gild the next brick the ball hits.',
+      hooks: { beat(R, r, ev) { ev.ball.gildNext = true; }, preHit(R, r, ev) { const b = ev.ball; if (b && b.gildNext && !ev.t.gilded && !ev.t.enemy) { b.gildNext = false; ev.t.gilded = true; ev.t.reward *= 4; IB.Bus.emit('gild', ev.t); } } } },
+    { id: 'flipper', name: 'Flipper Battery', needs: ['bumpers', 'turret'], text: 'Every bump fires a homing bolt from the bumper.',
+      hooks: { bumper(R, r, ev) { const k = ev.bumper; S.shoot(R, { x: k.x, y: k.y - k.r, vx: 0, vy: -760, raw: .8 * ev.ball.power, type: 'turret', src: 'flipper', r: 5, life: 2, home: 7, depth: 1, proc: .4, kind: 'bolt' }); } } },
+    { id: 'quantumlink', name: 'Quantum Link', needs: ['portals', 'chain'], text: 'Every wormhole pass arcs lightning from both portals into 2 bricks each.',
+      hooks: { portal(R, r, ev) { for (const P of R.portals || []) for (const t of S.near(R, P.x, P.y, 420).slice(0, 2)) arc(R, P.x, P.y, t, ev.ball.power * .8, 1, 'quantumlink', { depth: 1, proc: .4 }); } } },
+    { id: 'glacialspear', name: 'Glacial Spear', needs: ['lance', 'frost'], text: 'Lances freeze every brick they hit.',
+      hooks: { hit(R, r, ev) { if (ev.src === 'lance' && ev.t.alive) IB.Status.apply(R, ev.t, 'chill', 100); } } },
+    { id: 'bullettime', name: 'Bullet Time', needs: ['emergency', 'timebank'], text: 'Each Emergency Slowdown save banks 1 Time Bank charge, and the slow-motion lasts 50% longer.',
+      hooks: { slowdown(R) { R.time.slowT *= 1.5; }, save(R) { R.bank = Math.min(2 + ((R.upg.timebank || 0) >> 1), (R.bank || 0) + 1); IB.Bus.emit('bank', R.bank); } } },
+    { id: 'drumline', name: 'Drumline', needs: ['metronome', 'combo'], text: 'Every on-beat rebound adds +3 combo, and missing the beat no longer resets your streak if your combo is above 20.',
+      hooks: { beat(R) { R.combo += 3; R.comboT = Math.max(R.comboT || 0, 3.5 + R.M.comboTime); } } },
+    { id: 'multiball', name: 'Multiball Mania', needs: ['bumpers', 'replication'], text: 'Each bump has a 20% chance to split off an extra ball.',
+      hooks: { bumper(R, r, ev) { if (R.rng() < .2) S.spawnBall(R, ev.bumper.x, ev.bumper.y + ev.bumper.r + 10, { power: ev.ball.power * .5 }); } } },
+    { id: 'knight', name: 'Charging Knight', needs: ['lance', 'dash'], text: 'Dashing braces the paddle instantly, and dash rebounds fire the lance at double damage.',
+      hooks: { dash(R) { R.paddle.still = 99; R.braced = true; R.knightT = R.realT + .6; }, hit(R, r, ev) { if (ev.src === 'lance' && R.knightT > R.realT && ev.t.alive) S.damage(R, ev.t, ev.raw, { type: 'impact', src: 'knight', depth: 2, proc: 0, noProc: true }); } } },
+    { id: 'gildedwave', name: 'Gilded Tide', needs: ['tidal', 'midas'], text: 'Each tidal wave gilds the 2 toughest bricks it passes.',
+      hooks: { wave(R) { const ts = R.bricks.filter(t => t.alive && !t.gilded && !t.enemy && !t.indestructible).sort((a, b) => b.hp - a.hp).slice(0, 2); for (const t of ts) { t.gilded = true; t.reward *= 4; IB.Bus.emit('gild', t); } } } },
   ];
   const evoById = {}; for (const e of EVO) { e.evo = true; evoById[e.id] = e; }
   const byId = {}; for (const u of L) byId[u.id] = u;
+
+  /* ── CATCH BONUSES: extra effects when you catch a GOOD pickup with the paddle, per owned upgrade.
+     Text and effect live together here; the card and build screens show the text as "Catch bonus". ── */
+  const padTop = R => [R.paddle.x, R.paddle.y - 24];
+  const CATCH = {
+    chain: ['Catching a good pickup arcs lightning from the paddle into 3 bricks.', (R, r) => { const [x, y] = padTop(R); for (const t of S.near(R, x, y, 700).slice(0, 3)) arc(R, x, y, t, 1 + r * .15, 1, 'catch', { depth: 1, proc: .4 }); }],
+    shockwave: ['Catching a good pickup releases a shockwave above the paddle.', (R, r) => { const [x, y] = padTop(R); IB.Bus.emit('blast', { x, y: y - 120, rad: 230 }); S.areaDamage(R, x, y - 120, 230, 1 + r * .15, { type: 'shock', src: 'catch', depth: 1, proc: .3, max: 12 }); }],
+    fragmentation: ['Catching a good pickup bursts 6 fragments upward.', (R, r) => { const [x, y] = padTop(R); S.burstFragments(R, x, y, 6, .5 + r * .05, 'catch'); }],
+    battery: ['Catching a good pickup gives +10 energy.', R => S.gainEnergy(R, 10)],
+    combo: ['Catching a good pickup adds +5 to your combo.', R => { R.combo += 5; R.comboT = Math.max(R.comboT || 0, 3.5 + R.M.comboTime); }],
+    midas: ['Catching a good pickup gilds the 2 toughest bricks.', R => { for (const t of R.bricks.filter(t => t.alive && !t.gilded && !t.enemy && !t.indestructible).sort((a, b) => b.hp - a.hp).slice(0, 2)) { t.gilded = true; t.reward *= 4; IB.Bus.emit('gild', t); } }],
+    bumpers: ['Catching a good pickup makes every bumper zap its nearest brick.', (R, r) => { for (const k of R.bumpers || []) { const t = S.near(R, k.x, k.y, 500)[0]; if (t) { k.lit = .3; arc(R, k.x, k.y, t, .5 + r * .15, 1, 'catch', { depth: 1, proc: .3 }); } } }],
+    polarity: ['Catching a good pickup turns every ball to the colour most bricks have.', R => { let n = 0, k = 0; for (const t of R.bricks) if (t.alive && t.pol != null) { k++; n += t.pol; } const pol = n * 2 > k ? 1 : 0; for (const b of R.balls) b.pol = pol; }],
+    lance: ['Catching a good pickup braces the paddle at once.', R => { R.paddle.still = 99; R.braced = true; }],
+    replication: ['Catching a good pickup spawns an extra ball (up to 3 per level).', R => { if ((R.catchBalls || 0) >= 3) return; R.catchBalls = (R.catchBalls || 0) + 1; const [x, y] = padTop(R); S.spawnBall(R, x, y - 20); }],
+    charm: ['Catching a good pickup gives +2 scrap.', R => { R.scrap += 2; }],
+    net: ['Catching a good pickup adds 1 safety-net charge (once per level).', R => { if (R.catchNet) return; R.catchNet = 1; R.net.charges = Math.min(8, R.net.charges + 1); }],
+    metronome: ['Catching a good pickup starts your beat streak at 3.', R => { R.beat = Math.max(R.beat || 0, 3); }],
+    turret: ['Catching a good pickup makes the paddle fire 4 bolts upward.', (R, r) => { const [x, y] = padTop(R); for (let i = 0; i < 4; i++) S.shoot(R, { x: x + (i - 1.5) * 18, y, vx: (i - 1.5) * 60, vy: -820, raw: .45 + r * .15, type: 'turret', src: 'catch', r: 4, life: 2, home: 5, depth: 1, proc: .35, kind: 'bolt' }); }],
+    frost: ['Catching a good pickup chills the 6 bricks nearest the paddle.', R => { const [x, y] = padTop(R); for (const t of S.near(R, x, y, 900).slice(0, 6)) IB.Status.apply(R, t, 'chill', 50); }],
+    combustion: ['Catching a good pickup heats the 6 bricks nearest the paddle.', R => { const [x, y] = padTop(R); for (const t of S.near(R, x, y, 900).slice(0, 6)) IB.Status.apply(R, t, 'heat', 50); }],
+  };
+  for (const [id, [text, fn]] of Object.entries(CATCH)) {
+    const u = byId[id]; if (!u) continue; u.catchText = text; u.hooks = u.hooks || {}; const prev = u.hooks.pickup;
+    u.hooks.pickup = (R, r, ev) => { if (prev) prev(R, r, ev); if (!ev.good || IB.noCatch) return;   /* IB.noCatch: balance-test switch */ for (let i = 0; i < (R.M.catchTwice ? 2 : 1); i++) fn(R, r, ev); IB.Bus.emit('catchBonus', { id }); };
+  }
   /* Synergy links are symmetric; evolution partners and natural combos are linked too, so "Works with" is always truthful both ways. */
   const PAIRS = ('combustion-frost combustion-poison poison-corrosion corrosion-weakpoint mark-weakpoint weakpoint-timing homing-weakpoint shockwave-overkill debris-pierce mines-conversion turret-drone artillery-charges '
     + 'reservoir-overkill cleave-pierce mass-monolith swarm-tether delayed-chain combo-race flawless-streak ascension-timing recursion-chain adaptive-mass elastic-homing kinetic-dash echo-net gravity-mines '
     + 'prism-pierce infection-fracture splitter-elastic anchor-net capnet-battery bulwark-plating dividend-treasure conductor-orbitals barrage-kinetic executioner-mark frost-shockwave cleave-collapse '
     + 'rowbreak-fracture charm-flawless sentry-artillery magma-debris permafrost-catalyst keen-critelem keen-timing livewire-engine comet-elastic comet-race '
-    + 'bumpers-elastic bumpers-kinetic bumpers-portals polarity-timing polarity-mark polarity-chaos midas-bounty midas-treasure midas-dividend lance-charge lance-pierce lance-metronome portals-homing portals-memory metronome-timing metronome-combo metronome-streak').split(' ').map(p => p.split('-'));
+    + 'bumpers-elastic bumpers-kinetic bumpers-portals polarity-timing polarity-mark polarity-chaos midas-bounty midas-treasure midas-dividend lance-charge lance-pierce lance-metronome portals-homing portals-memory metronome-timing metronome-combo metronome-streak '
+    + 'midas-combo lance-rowbreak metronome-charge charm-battery charm-midas portals-pierce polarity-weakpoint emergency-net').split(' ').map(p => p.split('-'));
   for (const [a, b] of PAIRS.concat(EVO.map(e => e.needs))) { if (!byId[a] || !byId[b]) continue; if (!byId[a].syn.includes(b)) byId[a].syn.push(b); if (!byId[b].syn.includes(a)) byId[b].syn.push(a); }
   for (const u of L) { u.syn = u.syn.filter(k => byId[k] && k !== u.id); for (const k of u.syn) if (!byId[k].syn.includes(u.id)) byId[k].syn.push(u.id); }
 
@@ -2745,7 +2871,7 @@ IB.Bosses = (() => {
         const p2 = B.core.hp < B.core.maxHp * .5;
         if (B.t.fire > (p2 ? 2.6 : 3.6)) { B.t.fire = 0; for (const f of B.furn) if (f.alive) IB.Bricks.fireShell(R, cx(f), f.y + f.h, R.paddle.x + (R.rng() - .5) * 120); }
         if (B.t.make > (p2 ? 5.5 : 8)) { B.t.make = 0; const s = B.slots.find(s => !R.bricks.some(b => b.alive && b.slot === s));
-          if (s) { const b = part({ type: 'iron', role: 'armor', slot: s, x: s.x, y: s.y, w: 76, h: 26, hp: 2.5, rw: 1, armor: 2, label: '' }, B.u, B.rew); b.armor = 2; b.boss = false; R.bricks.push(b); IB.Bus.emit('build', b); } }
+          if (s) { const b = part({ type: 'iron', role: 'armor', slot: s, x: s.x, y: s.y, w: IB.World.sx(76), h: 26, hp: 2.5, rw: 1, armor: 2, label: '' }, B.u, B.rew); b.armor = 2; b.boss = false; R.bricks.push(b); IB.Bus.emit('build', b); } }
       } },
     capacitor: { name: 'The Capacitor', text: 'Absorbs damage into a charge reserve. When full it discharges three telegraphed lightning columns, then lies open.',
       weak: 'After a discharge the core takes ×2.5 damage for 4 seconds. Shock damage charges it twice as fast.',
@@ -2761,10 +2887,10 @@ IB.Bosses = (() => {
         const rodsAlive = R.bricks.filter(b => b.alive && b.role === 'rod').length;
         c.dmgMult = B.open > 0 ? 2.5 : .55 + (4 - rodsAlive) * .12;
         if (B.charge >= B.cap && !B.dis) { B.charge = 0; B.dis = 1.3 / B.rate;
-          B.cols = [R.paddle.x, R.paddle.x + (R.rng() < .5 ? -1 : 1) * (180 + R.rng() * 120), 120 + R.rng() * (C.W - 240)];
-          for (const x of B.cols) R.zones.push({ kind: 'warnCol', x, w: 90, t: B.dis }); }
+          B.cols = [R.paddle.x, R.paddle.x + (R.rng() < .5 ? -1 : 1) * IB.World.sx(180 + R.rng() * 120), 120 + R.rng() * (C.W - 240)];
+          for (const x of B.cols) R.zones.push({ kind: 'warnCol', x, w: Math.max(60, IB.World.sx(90)), t: B.dis }); }
         if (B.dis > 0) { B.dis -= dt; if (B.dis <= 0) { B.dis = 0;
-          for (const x of B.cols) { R.zones.push({ kind: 'bolt', x, w: 90, t: .25 }); if (Math.abs(R.paddle.x - x) < 45 + R.paddle.w / 2) { if (R.shield.charges > 0) R.shield.charges--; else R.paddle.stun = Math.max(R.paddle.stun, 1); } }
+          for (const x of B.cols) { const bw = Math.max(60, IB.World.sx(90)); R.zones.push({ kind: 'bolt', x, w: bw, t: .25 }); if (Math.abs(R.paddle.x - x) < bw / 2 + R.paddle.w / 2) { if (R.shield.charges > 0) R.shield.charges--; else R.paddle.stun = Math.max(R.paddle.stun, 1); } }
           B.open = 4; IB.Bus.emit('discharge', { boss: true }); } }
         B.t.zap = (B.t.zap || 0) + dt * B.rate; if (B.t.zap > 5) { B.t.zap = 0; S.hostile(R, { x: cx(c), y: c.y + c.h, vx: (R.paddle.x - cx(c)) * .35, vy: 300, warn: .6, tx: R.paddle.x, kind: 'spark' }); }
       } },
@@ -2787,7 +2913,7 @@ IB.Bosses = (() => {
         if (B.t.fire > 3) { B.t.fire = 0; IB.Bricks.fireShell(R, cx(c), c.y + c.h, R.paddle.x); if (!alivePl.length) IB.Bricks.fireShell(R, cx(c), c.y + c.h, R.paddle.x + (R.rng() < .5 ? -160 : 160)); }
         B.t.wall = (B.t.wall || 0) + dt * B.rate;
         if (B.t.wall > 9) { B.t.wall = 0; const n = R.bricks.filter(b => b.alive && b.role === 'wall').length; if (n <= 9) for (let i = 0; i < 3; i++) {
-          const b = part({ type: 'stone', role: 'wall', x: clamp(cx(c) - 130 + i * 90, 30, C.W - 110), y: 250 + (R.rng() * 3 | 0) * 32, w: 80, h: 26, hp: 1.2, rw: 1, label: '' }, B.u, B.rew); b.boss = false; R.bricks.push(b); } IB.Bus.emit('build', c); }
+          const b = part({ type: 'stone', role: 'wall', x: clamp(cx(c) + IB.World.sx(-130 + i * 90), 30, C.W - 30 - IB.World.sx(80)), y: 250 + (R.rng() * 3 | 0) * 32, w: IB.World.sx(80), h: 26, hp: 1.2, rw: 1, label: '' }, B.u, B.rew); b.boss = false; R.bricks.push(b); } IB.Bus.emit('build', c); }
       } },
     fractal: { name: 'The Fractal', text: 'A crystal that splits into independent shards when broken. Small shards fight back.',
       weak: 'Each shard splits until the third generation. Breaking big shards first floods the arena; picking off small ones first keeps the fight calm.',
@@ -2813,7 +2939,7 @@ IB.Bosses = (() => {
       tick(R, B, dt) {
         B.t.c = (B.t.c || 0) + dt * B.rate; const ph = B.t.c % 6;
         B.core.weak = ph > 4 ? 1 : 0; B.core.weakMult = 4;
-        for (const f of B.fields) { f.on = f.owner.alive; f.x = C.W / 2 + Math.sin(B.t.c * .4 + (f.kind === 'slow' ? 0 : Math.PI)) * 380; f.y = 380 + Math.cos(B.t.c * .7) * 80; }
+        for (const f of B.fields) { f.on = f.owner.alive; f.x = C.W / 2 + Math.sin(B.t.c * .4 + (f.kind === 'slow' ? 0 : Math.PI)) * C.W * .3; f.y = 380 + Math.cos(B.t.c * .7) * 80; }
         R.zones = R.zones.filter(z => z.kind !== 'field').concat(B.fields.filter(f => f.on).map(f => ({ kind: 'field', x: f.x, y: f.y, rad: f.rad, f: f.f, t: 1, field: f.kind })));
         B.t.bomb = (B.t.bomb || 0) + dt * B.rate; if (B.t.bomb > 4) { B.t.bomb = 0; S.hostile(R, { x: R.paddle.x + (R.rng() - .5) * 200, y: 230, vx: 0, vy: 240, warn: 1.2, tx: R.paddle.x, kind: 'bomb', r: 10 }); }
       } },
@@ -2868,7 +2994,9 @@ IB.Bosses = (() => {
     const cycle = Math.floor(idx / ORDER.length);
     const u = 1, rew = IB.Levels.reward(n) * (R.M.mutations ? 1.6 : 1);
     const B = { key, def: DEFS[key], parts: [], t: {}, u, rew, rate: 1, muts: [] };
-    DEFS[key].build(R, B, u, rew);
+    // Bosses are laid out in wide-arena coordinates; in the tall arena they are squeezed sideways afterwards.
+    const realW = C.W; C.W = IB.World.SHAPES.wide.W;
+    try { DEFS[key].build(R, B, u, rew); } finally { C.W = realW; }
     const nm = cycle + (R.M.mutations ? 1 : 0);
     const pool = IB.U.shuffle(Object.keys(MUTS), rng);
     for (let i = 0; i < Math.min(nm, pool.length); i++) B.muts.push(pool[i]);
@@ -2880,6 +3008,12 @@ IB.Bosses = (() => {
       if (m === 'shielded' && B.core.role) { const g = part({ role: 'gen2', type: 'coil', x: 40, y: 60, w: 80, h: 34, hp: 10, label: 'Coil' }, u, rew); bricks.push(g); B.extraGen = g; }
     }
     for (const b of bricks) { if (b.role === 'escort' || b.role === 'wall') b.boss = false; }
+    const k = C.W / IB.World.SHAPES.wide.W;
+    if (k !== 1) {
+      for (const b of bricks) { const c = b.x + b.w / 2; b.w *= k; b.x = c * k - b.w / 2; if (b.mover) b.mover.x0 = b.x; }
+      for (const s of B.slots || []) s.x *= k;
+      for (const f of B.fields || []) { f.x *= k; f.rad *= Math.max(.75, k); }
+    }
     if (B.core.role) B.core.boss = true;
     B.name = DEFS[key].name;
     if (R.save) (R.save.discovered ||= {})['boss:' + key] = true;
@@ -3115,7 +3249,7 @@ IB.Relics = (() => {
       hooks: { hit(R, c, ev) { if (!ev.direct || ev.src === 'mirror' || R.rng() > .15 * c) return; const mx = IB.CFG.W - ev.x, ts = S.query(R, mx - 8, ev.y - 8, mx + 8, ev.y + 8, []).filter(t => t.alive && t !== ev.t); if (!ts.length) return;
         IB.Bus.emit('arc', { x1: ev.x, y1: ev.y, x2: mx, y2: ev.y, col: 'rgba(220,230,240,.8)' }); S.damage(R, ts[0], .6 * (ev.ball ? ev.ball.power * ev.ball.next : 1), { type: 'impact', src: 'mirror', depth: 1, proc: .3 }); } } },
     { id: 'moon', cap: 2, name: 'Pocket Moon', icon: 'orbitals', text: 'A small moon circles the arena, grinding the bricks it passes (60% ball damage per touch, +60% per copy) and gently bending nearby balls.',
-      hooks: { levelStart(R) { R.moon = { a: R.rng() * 7, x: 0, y: 0, t: 0 }; }, tick(R, c, dt) { const m = R.moon; if (!m) return; m.a += dt * .45; m.x = IB.CFG.W / 2 + Math.cos(m.a) * 380; m.y = 320 + Math.sin(m.a) * 120; m.t += dt;
+      hooks: { levelStart(R) { R.moon = { a: R.rng() * 7, x: 0, y: 0, t: 0 }; }, tick(R, c, dt) { const m = R.moon; if (!m) return; m.a += dt * .45; m.x = IB.CFG.W / 2 + Math.cos(m.a) * IB.CFG.W * .3; m.y = IB.CFG.H * .4 + Math.sin(m.a) * 120; m.t += dt;
         for (const b of R.balls) if (b.alive && !b.stuck && !b.held && (b.x - m.x) ** 2 + (b.y - m.y) ** 2 < 120 * 120) S.steerBall(b, m.x, m.y, .9 * dt);
         if (m.t < .25) return; m.t = 0; for (const t of S.near(R, m.x, m.y, 50)) S.damage(R, t, .6 * c, { type: 'impact', src: 'moon', depth: 1, proc: .2 }); } } },
     { id: 'ironwill', cap: 3, name: 'Iron Will', icon: 'bulwark', text: 'On your last life: +40% damage per copy.', hooks: { preHit(R, c, ev) { if (R.lives === 1) ev.raw *= 1 + .4 * c; } } },
@@ -3124,6 +3258,14 @@ IB.Relics = (() => {
       hooks: { tick(R, c) { if (R.state !== 'play') return; R.chT = (R.chT || 0) + (R.rdt || 0); if (R.chT >= (c >= 2 ? 20 : 30)) { R.chT = 0; R.net.charges = Math.min(8, R.net.charges + 1); IB.Bus.emit('net', { x: IB.CFG.W / 2 }); } } } },
     { id: 'heart', name: 'Spare Heart', icon: 'reconstruct', text: '+1 life right away (instant, not stacking).', instant: true, apply(R) { R.lives = Math.min(IB.CFG.maxLives, R.lives + 1); } },
   ];
+  /* Resonance: each relic pairs with two upgrades. Owning both gives that upgrade extra effective ranks:
+     resoBonus(M) = 1 + Workshop "Resonance Chamber" ranks (applied in sim.rebuildHooks; one place to tune). */
+  const resoBonus = M => 1 + ((M && M.resonance) || 0);
+  const PAIRS = { steelcore: ['overkill', 'monolith'], wideframe: ['bulwark', 'parry'], sparenet: ['net', 'absorption'], luckycoin: ['charm', 'bounty'], cell: ['battery', 'excess'],
+    lens: ['keen', 'weakpoint'], sandtimer: ['timebank', 'race'], ember: ['combustion', 'magma'], frostgem: ['frost', 'permafrost'], venom: ['poison', 'infection'], goldtooth: ['treasure', 'midas'],
+    dynamo: ['engine', 'livewire'], twinshot: ['replication', 'splitter'], scraphook: ['dividend', 'forge'], lodestone: ['magnet', 'gravity'], hourglass: ['delayed', 'plating'], mirror: ['reflect', 'echo'],
+    moon: ['orbitals', 'tidal'], ironwill: ['lastball', 'bloodpact'], spareparts: ['swarm', 'conversion'], clockheart: ['reconstruct', 'streak'] };
+  for (const r of L) r.pairs = (PAIRS[r.id] || []).filter(f => IB.Upgrades.byId[f]);
   const byId = {}; for (const r of L) byId[r.id] = r;
   /** Copies beyond a relic's cap still count: each adds +3% damage (via the 'overflow' pseudo-relic in sim.rebuildHooks). */
   const effective = (id, c) => Math.min(c, byId[id].cap || c);
@@ -3143,7 +3285,7 @@ IB.Relics = (() => {
   const roll = R => IB.U.pick(L, R.rng).id;
   /** Three different relics to choose from (events, bosses, merchants). */
   const offer = (R, n = 3, noInstant) => IB.U.shuffle(L.filter(r => !noInstant || !r.instant), R.rng).slice(0, n).map(r => r.id);
-  return { list: L, byId, add, roll, offer, effective, overflow };
+  return { list: L, byId, add, roll, offer, effective, overflow, resoBonus };
 })();
 
 </script>
@@ -3152,16 +3294,58 @@ IB.Relics = (() => {
    Every choice is a real trade-off; nothing here is a free strict upgrade. */
 IB.Route = (() => {
   const S = IB.Sim, U = IB.Upgrades, { pick, shuffle, fmt } = IB.U, C = IB.CFG;
-  /* What each route stop gives. A "draft" = the screen after a level where you pick 1 upgrade card out of 3. */
+  /* ───── EFFECTS: the one vocabulary every stop option is written in ─────────────────────────
+     An option is { label, give: [effect], take: [effect], cond?, outcomes?, arm?, kind? }:
+       give / take  — lists of effects, shown as "You get" / "You pay" rows and applied in that order (take first)
+       cond         — a short condition; the give rows only pay out if it is met (arm() stores the promise)
+       outcomes     — for gambles: [{ p, give, take }] — exactly one happens, chosen at random
+     WHEN each effect happens: 'now' · 'next' (only the level right after this stop) ·
+       'after' (once that next level is cleared) · 'run' (for the rest of the run)
+     describe(R, e) gives the plain text; the screen adds icons and a details panel. */
+  const nm = id => U.byId[id] ? U.byId[id].name : id, plural = (n, w) => `${n} ${w}${Math.abs(n) === 1 ? '' : 's'}`;
+  const FX = {
+    ranks: { when: 'run', text: (R, e) => R.upg[e.fam] ? `${nm(e.fam)} +${plural(e.n, 'rank')}` : `New upgrade: ${nm(e.fam)}${e.n > 1 ? ` at rank ${e.n}` : ''}`, apply: (R, e) => S.addUpgrade(R, e.fam, e.n) },
+    lose: { when: 'now', text: (R, e) => `Lose ${nm(e.fam)} (all ${plural(R.upg[e.fam] || 0, 'rank')})`, apply: (R, e) => S.removeUpgrade(R, e.fam) },
+    evo: { when: 'run', text: (R, e) => `Evolution: ${U.evoById[e.id].name}`, sub: (R, e) => U.evoById[e.id].text, apply: (R, e) => U.take(R, { kind: 'evo', id: e.id }) },
+    relic: { when: 'run', text: (R, e) => `Relic: ${IB.Relics.byId[e.id].name}`, sub: (R, e) => IB.Relics.byId[e.id].text, apply: (R, e) => IB.Relics.add(R, e.id) },
+    curse: { when: 'run', text: (R, e) => `Curse: ${IB.Curses.byId[e.id].name}`, sub: (R, e) => `${IB.Curses.byId[e.id].text} (+${Math.round(IB.Curses.byId[e.id].pts * 100 * (1 + R.M.risk))}% points while cursed)`, apply: (R, e) => IB.Curses.add(R, e.id) },
+    lift: { when: 'now', text: (R, e) => `Remove curse: ${IB.Curses.byId[e.id].name}`, sub: (R, e) => IB.Curses.byId[e.id].text, apply: (R, e) => IB.Curses.remove(R, e.id) },
+    lives: { when: 'now', text: (R, e) => `${e.n > 0 ? '+' : '−'}${plural(Math.abs(e.n), 'life').replace('lifes', 'lives')}`, apply: (R, e) => { R.lives += e.n; } },
+    scrap: { when: 'now', text: (R, e) => `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} scrap`, apply: (R, e) => { R.scrap += e.n; } },
+    halfScrap: { when: 'now', text: R => `Lose half your scrap (−${Math.ceil(R.scrap / 2)})`, apply: R => { R.scrap = Math.floor(R.scrap / 2); } },
+    sellEnergy: { when: 'now', text: R => `−${Math.floor(R.energy)} energy (all of it)`, sub: () => 'The next level also skips its starting energy bonus', apply: R => { R.energy = 0; R.noLevelEnergy = true; } },
+    elite: { when: 'next', text: () => 'Next level is an Elite', sub: () => 'Its bricks have +80% health, more armor and more enemies', apply: R => { if (R.nextLevel.kind !== 'siege') R.nextLevel.kind = 'elite'; } },
+    siege: { when: 'next', text: () => 'Next level is a Siege', sub: () => 'Elite-tough bricks (+80% health) and 20% more of them', apply: R => { R.nextLevel.kind = 'siege'; } },
+    drafts: { when: 'after', text: (R, e) => `Pick ${e.n} upgrades instead of 1`, sub: () => 'After the next level, one set of cards per pick', apply: (R, e) => { R.bonusDraft = (R.bonusDraft || 0) + e.n - 1; } },
+    dmg: { when: 'run', text: (R, e) => `+${e.pct}% damage`, apply: R => { R.contract = (R.contract || 0) + 1; S.rebuildHooks(R); } },
+    pointsBonus: { when: 'after', text: (R, e) => `+${e.pct}% points from the next level`, apply: () => {} },
+    nets: { when: 'next', text: (R, e) => `+${e.n} safety-net charges`, sub: () => 'For the next level', apply: (R, e) => { R.bonusNet = (R.bonusNet || 0) + e.n; } },
+    refill: { when: 'now', text: () => 'Full energy and every ability ready', apply: R => { R.energy = R.M.energyCap; for (const a of R.abilities) a.cd = 0; } },
+  };
+  const describe = (R, e) => { const f = FX[e.t]; return { text: f.text(R, e), sub: f.sub ? f.sub(R, e) : '', when: e.when || f.when }; };
+  const cost = o => -(o.take || []).filter(e => e.t === 'scrap').reduce((a, e) => a + e.n, 0);
+  /** Turn an option written as data into one the flow can use: apply() and can() are derived from its effects. */
+  function finish(o) {
+    o.give = o.give || []; o.take = o.take || [];
+    const need = cost(o); if (need > 0 && !o.can) o.can = R => R.scrap >= need;
+    if (!o.apply) o.apply = R => {
+      if (o.outcomes) { const x = R.rng(); let acc = 0; for (const oc of o.outcomes) { acc += oc.p; if (x < acc || oc === o.outcomes[o.outcomes.length - 1]) { for (const e of oc.take || []) FX[e.t].apply(R, e); for (const e of oc.give || []) FX[e.t].apply(R, e); R.lastEvent = oc.say; break; } } return; }
+      for (const e of o.take) FX[e.t].apply(R, e);
+      if (o.arm) o.arm(R); else for (const e of o.give) FX[e.t].apply(R, e);
+    };
+    return o;
+  }
+  /* Route stops. A "draft" = the screen after a level where you pick 1 upgrade card out of 3.
+     give/take are short display rows (same style as event effects, but plain text). */
   const NODES = {
-    battle: { name: 'Battle', icon: 'flag', text: 'A normal level.', pros: ['After it: 1 draft (pick 1 of 3 upgrade cards), same as most stops'], cons: ['No bonus — the safe default'] },
-    elite: { name: 'Elite', icon: 'horns', text: 'A tougher level.', pros: ['This level gives 2.5× points', 'Its draft shows 4 cards instead of 3'], cons: ['This level only: +80% brick health', 'This level only: more armor and enemies'] },
-    treasure: { name: 'Treasure', icon: 'treasure', text: 'A wall of gold bricks.', pros: ['This level is full of gold bricks: lots of points'], cons: ['No draft after it (no new upgrade)'] },
-    merchant: { name: 'Merchant', icon: 'coin', text: 'Shop first, then a normal level.', pros: ['Spend scrap: ranks, new upgrades, relics, lift a curse', 'Sell upgrades you don’t want for scrap', 'Then a normal level + its draft'], cons: [] },
-    event: { name: 'Event', icon: 'dice', text: 'A choice first, then a normal level.', pros: ['A choice: relics, ranks or big bonuses', 'Then a normal level + its draft'], cons: ['Most options cost something: a life, a curse or a tougher next level'] },
-    recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest stop first, then a normal level.', pros: ['Choose one: +1 life, lift a curse, safety nets or energy', 'Then a normal level + its draft'], cons: [] },
-    vault: { name: 'Research vault', icon: 'flask', text: 'Study first, then a normal level.', pros: ['Choose one: a new upgrade, +2 ranks, or an evolution', 'Then a normal level + its draft'], cons: [] },
-    boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', pros: ['Big points and a relic', '2 drafts after it (you pick 2 upgrades)'], cons: ['Very tough (this level only)'] },
+    battle: { name: 'Battle', icon: 'flag', text: 'A normal level.', give: ['1 upgrade pick after it (the normal draft)'], take: [] },
+    elite: { name: 'Elite', icon: 'horns', text: 'A tougher level.', give: ['×2.5 points from this level', '4 cards to choose from after it (not 3)'], take: ['Bricks +80% health, more armor and enemies'] },
+    treasure: { name: 'Treasure', icon: 'treasure', text: 'A wall of gold bricks.', give: ['Lots of points (gold bricks)'], take: ['No upgrade pick after it'] },
+    merchant: { name: 'Merchant', icon: 'coin', text: 'Shop, then a normal level.', give: ['Spend scrap on ranks, upgrades, relics', 'Sell upgrades for scrap', 'Then a normal level + upgrade pick'], take: [] },
+    event: { name: 'Event', icon: 'dice', text: 'A choice, then a normal level.', give: ['A deal: relics, ranks or bonuses', 'Then a normal level + upgrade pick'], take: ['Most deals cost a life, a curse, scrap or a tougher level'] },
+    recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest, then a normal level.', give: ['Pick one: +1 life, remove a curse, nets or energy', 'Then a normal level + upgrade pick'], take: [] },
+    vault: { name: 'Research vault', icon: 'flask', text: 'Study, then a normal level.', give: ['Pick one: new upgrade, +2 ranks or an evolution', 'Then a normal level + upgrade pick'], take: [] },
+    boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', give: ['Big points and a relic', '2 upgrade picks after it'], take: ['Very tough'] },
   };
   /** 2–3 route options for the level after `R.level`. */
   function options(R) {
@@ -3185,6 +3369,15 @@ IB.Route = (() => {
     if (!R.curses.includes('blood') && R.lives < C.maxLives) items.push({ kind: 'life', cost: 28 });
     for (const rid of IB.Relics.offer(R, 2)) items.push({ kind: 'relic', relic: rid, cost: 25 });
     for (const id of owned.slice(0, 6)) items.push({ kind: 'sell', id, gain: Math.round(5 * R.upg[id]) });
+    // display rows in the shared effect vocabulary (buying itself is handled by buyItem)
+    for (const it of items) {
+      const pay = [{ t: 'scrap', n: -it.cost }];
+      if (it.kind === 'rank' || it.kind === 'new') Object.assign(it, { give: [{ t: 'ranks', fam: it.id, n: 1 }], take: pay });
+      else if (it.kind === 'uncurse') Object.assign(it, { give: [{ t: 'lift', id: R.curses[R.curses.length - 1] }], take: pay });
+      else if (it.kind === 'life') Object.assign(it, { give: [{ t: 'lives', n: 1 }], take: pay });
+      else if (it.kind === 'relic') Object.assign(it, { give: [{ t: 'relic', id: it.relic }], take: pay });
+      else if (it.kind === 'sell') Object.assign(it, { give: [{ t: 'scrap', n: it.gain }], take: [{ t: 'lose', fam: it.id }] });
+    }
     return items;
   }
   function buyItem(R, it) {
@@ -3200,83 +3393,71 @@ IB.Route = (() => {
   /* ---------------- recovery & vault ---------------- */
   function recovery(R) {
     const o = [];
-    if (!R.curses.includes('blood') && R.lives < C.maxLives) o.push({ id: 'life', label: 'Restore a life', gain: '+1 life', gw: 'now', apply: R => { R.lives++; } });
-    if (R.curses.length) o.push({ id: 'uncurse', label: `Lift ${IB.Curses.byId[R.curses[0]].name}`, gain: `Removes the curse: ${IB.Curses.byId[R.curses[0]].text}`, gw: 'now', refs: [{ curse: R.curses[0], lift: true }], apply: R => IB.Curses.remove(R, R.curses[0]) });
-    o.push({ id: 'nets', label: 'Reinforce', gain: '+2 safety-net charges for the next level', gw: 'next', apply: R => { R.bonusNet = (R.bonusNet || 0) + 2; } });
-    o.push({ id: 'charge', label: 'Recharge', gain: 'Energy bar filled and every ability ready to use', gw: 'now', apply: R => { R.energy = R.M.energyCap; for (const a of R.abilities) a.cd = 0; } });
-    return o;
+    if (!R.curses.includes('blood') && R.lives < C.maxLives) o.push({ id: 'life', label: 'Rest', give: [{ t: 'lives', n: 1 }] });
+    if (R.curses.length) o.push({ id: 'uncurse', label: 'Cleanse', give: [{ t: 'lift', id: R.curses[0] }] });
+    o.push({ id: 'nets', label: 'Reinforce', give: [{ t: 'nets', n: 2 }] });
+    o.push({ id: 'charge', label: 'Recharge', give: [{ t: 'refill' }] });
+    return o.map(finish);
   }
   function vault(R) {
     const o = [];
     const fresh = U.draft(R, 8).filter(c => c.kind === 'new').slice(0, 1)[0];
-    if (fresh) o.push({ id: 'new', label: U.byId[fresh.id].name, fam: fresh.id, gain: 'A new upgrade for your build (rank 1)', gw: 'run', apply: R => U.take(R, fresh) });
-    const own = Object.keys(R.upg); if (own.length) { const id = pick(own, R.rng); o.push({ id: 'ranks', label: U.byId[id].name, fam: id, gain: '+2 ranks to an upgrade you own', gw: 'run', apply: R => S.addUpgrade(R, id, 2) }); }
-    const evos = U.eligibleEvos(R); if (evos.length) { const e = pick(evos, R.rng); o.push({ id: 'evo', label: e.name, evo: e.id, gain: 'Evolution: a free extra power for two upgrades you own', gw: 'run', apply: R => U.take(R, { kind: 'evo', id: e.id }) }); }
-    else { const near = U.evos.find(e => !R.evo[e.id] && e.needs.some(k => R.upg[k])); if (near) { const miss = near.needs.find(k => (R.upg[k] || 0) < 3); o.push({ id: 'toward', label: U.byId[miss].name, fam: miss, gain: `+2 ranks (toward the ${near.name} evolution)`, gw: 'run', apply: R => S.addUpgrade(R, miss, 2) }); } }
-    return o;
+    if (fresh) o.push({ id: 'new', label: 'Study something new', give: [{ t: 'ranks', fam: fresh.id, n: 1 }], apply: R => U.take(R, fresh) });
+    const own = Object.keys(R.upg); if (own.length) { const id = pick(own, R.rng); o.push({ id: 'ranks', label: 'Refine', give: [{ t: 'ranks', fam: id, n: 2 }] }); }
+    const evos = U.eligibleEvos(R); if (evos.length) { const e = pick(evos, R.rng); o.push({ id: 'evo', label: 'Evolve', give: [{ t: 'evo', id: e.id }] }); }
+    else { const near = U.evos.find(e => !R.evo[e.id] && e.needs.some(k => R.upg[k])); if (near) { const miss = near.needs.find(k => (R.upg[k] || 0) < (R.M.evoRank || 3)); if (miss) o.push({ id: 'toward', label: `Work toward ${near.name}`, give: [{ t: 'ranks', fam: miss, n: 2 }] }); } }
+    return o.map(finish);
   }
-  /* ---------------- events ----------------
-     Every option says what it gives, what it costs and WHEN each part happens:
-     'now' (applied immediately), 'next' (the next level only) or 'run' (the rest of the run).
-     refs list the upgrades, curses and relics involved so the screen can explain each one. */
+  /* ---------------- events: every option is give/take data (see EFFECTS above) ---------------- */
   const curseFor = (R, n = 1) => shuffle(IB.Curses.offerable(R), R.rng).slice(0, n);
-  const cText = c => `Curse: ${c.name} — ${c.text}`;
+  const LEAVE = label => ({ label, give: [], take: [] });
   const EVENTS = [
-    { id: 'reliquary', w: .3, name: 'The Reliquary', text: 'Three relics on an altar. Take one, free.', ok: () => true,
-      choices(R) { return IB.Relics.offer(R, 3).map(id => ({ label: IB.Relics.byId[id].name, relic: id, gain: IB.Relics.byId[id].text, gw: 'run', refs: [{ relic: id }], apply: R => IB.Relics.add(R, id) })); } },
+    { id: 'reliquary', w: .3, name: 'The Reliquary', text: 'Three relics. Take one, free.', ok: () => true,
+      choices: R => IB.Relics.offer(R, 3).map(id => ({ label: 'Take it', give: [{ t: 'relic', id }] })) },
     { id: 'wager', name: 'The Wager', text: 'Bet blood on fortune.', ok: R => R.lives >= 2,
-      choices(R) { const [a, b] = IB.Relics.offer(R, 2, true); return [{ label: 'Bet a life', gain: `Relics: ${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name}`, gw: 'run', cost: '−1 life', cw: 'now', refs: [{ relic: a }, { relic: b }], apply: R => { R.lives--; IB.Relics.add(R, a); IB.Relics.add(R, b); } },
-        { label: 'Walk away', gain: '+6 scrap', gw: 'now', apply: R => { R.scrap += 6; } }]; } },
+      choices(R) { const [a, b] = IB.Relics.offer(R, 2, true); return [{ label: 'Bet a life', give: [{ t: 'relic', id: a }, { t: 'relic', id: b }], take: [{ t: 'lives', n: -1 }] }, { label: 'Walk away', give: [{ t: 'scrap', n: 6 }] }]; } },
     { id: 'exchange', name: 'The Foundry Exchange', text: 'Melt one upgrade into another.', ok: R => Object.keys(R.upg).length >= 2,
-      choices(R) { const own = shuffle(Object.keys(R.upg), R.rng); const out = [];
-        for (let i = 0; i + 1 < own.length && out.length < 2; i += 2) { const a = own[i], b = own[i + 1], gain = Math.ceil(R.upg[a] * .75) + 1;
-          out.push({ label: `Reforge into ${U.byId[b].name}`, gain: `${U.byId[b].name} +${gain} ranks`, gw: 'now', cost: `Lose ${U.byId[a].name} (all ${R.upg[a]} ranks)`, cw: 'now', refs: [{ fam: b, add: gain }, { fam: a, lose: true }], apply: R => { S.removeUpgrade(R, a); S.addUpgrade(R, b, gain); } }); }
-        return out.concat([{ label: 'Leave', apply: () => {} }]); } },
+      choices(R) { const own = shuffle(Object.keys(R.upg), R.rng), out = [];
+        for (let i = 0; i + 1 < own.length && out.length < 2; i += 2) { const a = own[i], b = own[i + 1]; out.push({ label: 'Reforge', give: [{ t: 'ranks', fam: b, n: Math.ceil(R.upg[a] * .75) + 1 }], take: [{ t: 'lose', fam: a }] }); }
+        return out.concat([LEAVE('Leave')]); } },
     { id: 'experiment', name: 'The Unstable Experiment', text: 'Safe, or loud.', ok: R => Object.keys(R.upg).length >= 1 && IB.Curses.offerable(R).length > 0,
-      choices(R) { const own = Object.keys(R.upg), a = pick(own, R.rng), all = U.list.filter(u => !u.needs || u.needs(R)), b = pick(all, R.rng), [curse] = curseFor(R);
-        return [{ label: 'Play it safe', gain: `${U.byId[a].name} +1 rank`, gw: 'now', refs: [{ fam: a, add: 1 }], apply: R => S.addUpgrade(R, a, 1) },
-          { label: 'Go big', gain: `${b.name} +3 ranks`, gw: 'now', cost: cText(curse), cw: 'run', refs: [{ fam: b.id, add: 3 }, { curse: curse.id }], apply: R => { S.addUpgrade(R, b.id, 3); IB.Curses.add(R, curse.id); } }]; } },
-    { id: 'contract', name: 'The Power Contract', text: 'Power for a curse.', ok: R => IB.Curses.offerable(R).length > 0,
-      choices(R) { return curseFor(R, 2).map(c => ({ label: `Sign: ${c.name}`, gain: `+20% damage · +${Math.round(c.pts * 100 * (1 + R.M.risk))}% points`, gw: 'run', cost: cText(c), cw: 'run', refs: [{ curse: c.id }], apply: R => { R.contract = (R.contract || 0) + 1; IB.Curses.add(R, c.id); S.rebuildHooks(R); } }))
-          .concat([{ label: 'Decline', apply: () => {} }]); } },
-    { id: 'trial', name: 'The Time Trial', text: 'Beat the clock for a big bonus.', ok: () => true,
-      choices(R) { return [{ label: 'Accept', gain: '+150% of that level’s points if you clear it before game speed reaches Dangerous (×1.6)', gw: 'next', cost: 'That level only: an Elite (+80% brick health, more armor and enemies)', cw: 'next', apply: R => { R.trial = true; R.nextLevel.kind = 'elite'; } },
-        { label: 'Decline', apply: () => {} }]; } },
+      choices(R) { const a = pick(Object.keys(R.upg), R.rng), b = pick(U.list.filter(u => !u.needs || u.needs(R)), R.rng), [c] = curseFor(R);
+        return [{ label: 'Play it safe', give: [{ t: 'ranks', fam: a, n: 1 }] }, { label: 'Go big', give: [{ t: 'ranks', fam: b.id, n: 3 }], take: [{ t: 'curse', id: c.id }] }]; } },
+    { id: 'contract', name: 'The Power Contract', text: 'Power, for a curse.', ok: R => IB.Curses.offerable(R).length > 0,
+      choices: R => curseFor(R, 2).map(c => ({ label: 'Sign', give: [{ t: 'dmg', pct: 20 }], take: [{ t: 'curse', id: c.id }] })).concat([LEAVE('Decline')]) },
+    { id: 'trial', name: 'The Time Trial', text: 'Beat the clock.', ok: () => true,
+      choices: () => [{ label: 'Accept', cond: 'clear the next level before game speed reaches Dangerous (×1.6)', give: [{ t: 'pointsBonus', pct: 150 }], take: [{ t: 'elite' }], arm: R => { R.trial = true; } }, LEAVE('Decline')] },
     { id: 'salvage', name: 'The Salvage Merchant', text: 'Trade resources for parts.', ok: R => Object.keys(R.upg).length >= 1 && (R.energy >= 16 || R.scrap >= 12),
-      choices(R) { const own = Object.keys(R.upg), id = pick(own, R.rng), o = [];
-        if (R.energy >= 16) o.push({ label: 'Sell energy', gain: `+${Math.floor(R.energy / 8)} scrap`, gw: 'now', cost: `All ${Math.floor(R.energy)} energy (you start the next level empty)`, cw: 'now', apply: R => { R.scrap += Math.floor(R.energy / 8); R.energy = 0; R.noLevelEnergy = true; } });
-        o.push({ label: 'Buy parts', gain: `${U.byId[id].name} +2 ranks`, gw: 'now', cost: '12 scrap', cw: 'now', can: R => R.scrap >= 12, refs: [{ fam: id, add: 2 }], apply: R => { R.scrap -= 12; S.addUpgrade(R, id, 2); } });
-        return o.concat([{ label: 'Leave', apply: () => {} }]); } },
-    { id: 'siege', name: 'The Siege Challenge', text: 'A tougher wall for a double draft.', ok: () => true,
-      choices(R) { return [{ label: 'Accept', gain: 'After that level: 2 drafts instead of 1, so you pick 2 upgrades (each from its own set of cards)', gw: 'next', cost: 'That level only: a siege, with elite brick health (+80%) and 20% more bricks', cw: 'next', apply: R => { R.nextLevel.kind = 'siege'; R.bonusDraft = (R.bonusDraft || 0) + 1; } },
-        { label: 'Decline', apply: () => {} }]; } },
+      choices(R) { const id = pick(Object.keys(R.upg), R.rng), o = [];
+        if (R.energy >= 16) o.push({ label: 'Sell energy', give: [{ t: 'scrap', n: Math.floor(R.energy / 8) }], take: [{ t: 'sellEnergy' }] });
+        o.push({ label: 'Buy parts', give: [{ t: 'ranks', fam: id, n: 2 }], take: [{ t: 'scrap', n: -12 }] });
+        return o.concat([LEAVE('Leave')]); } },
+    { id: 'siege', name: 'The Siege Challenge', text: 'A bigger wall, a bigger reward.', ok: () => true,
+      choices: () => [{ label: 'Accept', give: [{ t: 'drafts', n: 2 }], take: [{ t: 'siege' }] }, LEAVE('Decline')] },
     { id: 'altar', name: 'The Cursed Altar', text: 'Pay in blood or in curses.', ok: R => IB.Curses.offerable(R).length > 0 || (R.curses.length && R.lives > 1),
       choices(R) { const out = [];
-        if (R.curses.length && R.lives > 1) out.push({ label: 'Blood price', gain: `Lift ${IB.Curses.byId[R.curses[0]].name}`, gw: 'now', cost: '−1 life', cw: 'now', refs: [{ curse: R.curses[0], lift: true }], apply: R => { R.lives--; IB.Curses.remove(R, R.curses[0]); } });
+        if (R.curses.length && R.lives > 1) out.push({ label: 'Blood price', give: [{ t: 'lift', id: R.curses[0] }], take: [{ t: 'lives', n: -1 }] });
         const [c] = curseFor(R), own = Object.keys(R.upg);
-        if (c && own.length) { const id = own.sort((a, b) => R.upg[a] - R.upg[b])[0]; out.push({ label: 'Make an offering', gain: `${U.byId[id].name} +3 ranks`, gw: 'now', cost: cText(c), cw: 'run', refs: [{ fam: id, add: 3 }, { curse: c.id }], apply: R => { IB.Curses.add(R, c.id); S.addUpgrade(R, id, 3); } }); }
-        out.push({ label: 'Walk away', apply: () => {} }); return out; } },
-    { id: 'wheel', name: 'The Gambler’s Wheel', text: 'Half the wheel is gold. Half is rust.', ok: R => IB.Curses.offerable(R).length > 0,
+        if (c && own.length) { const id = own.sort((a, b) => R.upg[a] - R.upg[b])[0]; out.push({ label: 'Make an offering', give: [{ t: 'ranks', fam: id, n: 3 }], take: [{ t: 'curse', id: c.id }] }); }
+        return out.concat([LEAVE('Walk away')]); } },
+    { id: 'wheel', name: 'The Gambler’s Wheel', text: 'Half gold, half rust.', ok: R => IB.Curses.offerable(R).length > 0,
       choices(R) { const [a, b] = IB.Relics.offer(R, 2), [c] = curseFor(R);
-        return [{ label: 'Spin', gain: `50%: two relics (${IB.Relics.byId[a].name} + ${IB.Relics.byId[b].name})`, gw: 'run', cost: `50%: ${cText(c)} and lose half your scrap`, cw: 'run', refs: [{ relic: a }, { relic: b }, { curse: c.id }],
-          apply: R => { if (R.rng() < .5) { IB.Relics.add(R, a); IB.Relics.add(R, b); R.lastEvent = 'You won: two relics.'; } else { IB.Curses.add(R, c.id); R.scrap = Math.floor(R.scrap / 2); R.lastEvent = `You lost: ${c.name}, half your scrap gone.`; } } },
-          { label: 'Walk away', apply: () => {} }]; } },
+        return [{ label: 'Spin', outcomes: [{ p: .5, give: [{ t: 'relic', id: a }, { t: 'relic', id: b }], say: 'You won: two relics.' }, { p: .5, take: [{ t: 'curse', id: c.id }, { t: 'halfScrap' }], say: `You lost: ${c.name}, and half your scrap.` }] }, LEAVE('Walk away')]; } },
     { id: 'hunt', name: 'The Hunt', text: 'A marked machine waits ahead.', ok: () => true,
       choices(R) { const id = IB.Relics.roll(R);
-        return [{ label: 'Take the contract', gain: `Clear it without losing a life: relic ${IB.Relics.byId[id].name} and +15 scrap`, gw: 'next', cost: 'That level only: an Elite (+80% brick health). Lose a life there and you get nothing', cw: 'next', refs: [{ relic: id }],
-          apply: R => { R.hunt = id; R.nextLevel.kind = 'elite'; } },
-          { label: 'Pass', apply: () => {} }]; } },
+        return [{ label: 'Take the contract', cond: 'clear the next level without losing a life', give: [{ t: 'relic', id, when: 'after' }, { t: 'scrap', n: 15, when: 'after' }], take: [{ t: 'elite' }], arm: R => { R.hunt = id; } }, LEAVE('Pass')]; } },
   ];
+  for (const e of EVENTS) { const ch = e.choices; e.choices = R => ch(R).map(finish); }
   function rollEvent(R) { const c = EVENTS.filter(e => e.ok(R)); let t = 0; for (const e of c) t += e.w || 1; let x = R.rng() * t; for (const e of c) { x -= e.w || 1; if (x <= 0) return e; } return c[c.length - 1]; }
-  /** Sometimes an event also leaves a relic lying around. Usually it is guarded or costs something; only occasionally is it free. */
+  /** Sometimes an event also has a relic lying around: usually guarded or for sale, rarely free, often absent. */
   function relicOption(R) {
-    const id = IB.Relics.roll(R), d = IB.Relics.byId[id], x = R.rng(), base = { relic: id, gain: `${d.name}: ${d.text}`, gw: 'run', refs: [{ relic: id }] };
-    if (x < .1) return Object.assign(base, { label: 'Take the unguarded relic', apply: R => IB.Relics.add(R, id) });
-    if (x < .25) return Object.assign(base, { label: 'Take the guarded relic', cost: 'Next level only: an Elite (+80% brick health, more armor and enemies)', cw: 'next', apply: R => { IB.Relics.add(R, id); R.nextLevel.kind = R.nextLevel.kind === 'siege' ? 'siege' : 'elite'; } });
-    if (x < .4) return Object.assign(base, { label: 'Buy the relic', cost: '20 scrap', cw: 'now', can: R => R.scrap >= 20, apply: R => { R.scrap -= 20; IB.Relics.add(R, id); } });
-    return null;   // no relic this time
+    const id = IB.Relics.roll(R), x = R.rng(), give = [{ t: 'relic', id }];
+    if (x < .1) return finish({ label: 'Take the loose relic', give });
+    if (x < .25) return finish({ label: 'Take the guarded relic', give, take: [{ t: 'elite' }] });
+    if (x < .4) return finish({ label: 'Buy the relic', give, take: [{ t: 'scrap', n: -20 }] });
+    return null;
   }
-  return { NODES, options, merchant, buyItem, recovery, vault, EVENTS, rollEvent, relicOption };
+  return { FX, describe, NODES, options, merchant, buyItem, recovery, vault, EVENTS, rollEvent, relicOption };
 })();
 
 </script>
@@ -3307,6 +3488,8 @@ IB.Flow = (() => {
   function onClear(R) {
     if (R.phase !== 'level') return;
     const info = R.levelInfo;
+    // challenge goals are recorded the moment you reach them (so they count even if the run is abandoned later)
+    if (R.challenge && R.save && IB.Challenges) { const won = IB.Challenges.record(R.save, R); if (won.length) { R.tiersWon = (R.tiersWon || []).concat(won); IB.Bus.emit('challengeTier', { id: R.challenge, tiers: won, level: R.level }); } }
     let n = info.treasure ? 0 : 1;
     if (info.kind === 'boss') { n = 2; for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }
     if (R.M.insight && R.level % 5 === 0 && n > 0) n++;
@@ -3376,7 +3559,7 @@ IB.Flow = (() => {
     s.bestLevel = Math.max(s.bestLevel || 0, R.level); s.kills = (s.kills || 0) + R.stats.kills; s.bosses = (s.bosses || 0) + R.stats.bosses;
     s.playTime = (s.playTime || 0) + R.realT; s.bestCombo = Math.max(s.bestCombo || 0, R.bestCombo);
     s.maxHitL = Math.max(s.maxHitL ?? -Infinity, R.stats.maxHitL);
-    R.tiersWon = IB.Challenges.record(save, R);
+    R.tiersWon = (R.tiersWon || []).concat(IB.Challenges.record(save, R));
     // mastery XP and Pressure unlocks
     R.masteryUps = []; save.mastery = save.mastery || {};
     for (const id in R.upg) { const before = S.masteryLevel(save.mastery[id]); save.mastery[id] = (save.mastery[id] || 0) + R.upg[id]; if (S.masteryLevel(save.mastery[id]) > before) R.masteryUps.push(id); }
@@ -3435,7 +3618,7 @@ IB.Save = (() => {
     const snap = { seed: R.seed, level: R.level, lives: R.lives, points: R.points, scrap: R.scrap, energy: R.energy, upg: R.upg, evo: R.evo, curses: R.curses,
       banished: R.banished, reserved: R.reserved, rerolls: R.rerolls, banishes: R.banishes, stats: R.stats, flawless: R.flawless, streak: R.streak || 0, fragments: R.fragments,
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, hunt: R.hunt || null, noLevelEnergy: !!R.noLevelEnergy, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
-      path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
+      shape: R.shape || 'wide', path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
       challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
     if (R.phase === 'level' && R.levelInfo) {
@@ -3446,7 +3629,7 @@ IB.Save = (() => {
     return JSON.parse(JSON.stringify(snap));
   }
   function restore(save, snap) {
-    const R = IB.Sim.newRun(save, { seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
+    const R = IB.Sim.newRun(save, { shape: snap.shape || 'wide', seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
     for (const id of Object.keys(R.upg)) delete R.upg[id];
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
@@ -3898,6 +4081,8 @@ IB.Cards = (() => {
     'points': ['Points', 'Earned by destroying bricks; spent in the Workshop between runs. Higher speed bands and combos give more.'],
     'workshop': ['Workshop', 'Permanent upgrades bought with points between runs. They apply to every future run.'],
     'secondary': ['Secondary ball', 'Any extra ball besides your main ball. Losing one costs nothing.'],
+    'catch bonus': ['Catch bonus', 'An extra effect some upgrades give whenever you catch a GOOD pickup with the paddle. The Workshop’s Quick Hands makes them happen twice.'],
+    'resonance': ['Resonance', 'Each relic pairs with two upgrades. While you own the relic and the upgrade, that upgrade works as if it had +1 more rank (more with the Workshop’s Resonance Chamber).'],
     'trialchip': ['Time Trial (this level)', 'Clear this level before game speed reaches Dangerous (×1.6) to earn +150% of its points.'],
     'huntchip': ['Hunt (this level)', 'Clear this elite level without losing a life to win the promised relic and +15 scrap.'],
     'lost ball': ['Lost ball', 'A ball that falls past the paddle (and past any safety net). Losing your last ball costs a life.'],
@@ -3945,6 +4130,23 @@ IB.Cards = (() => {
   }
   /* ---- what specific pairs do together (beyond the shared +10% synergy damage) ---- */
   const SYNTEXT = {
+    'magnet+polarity': 'Magnetar: balls curve toward bricks of their own colour.',
+    'metronome+midas': 'Golden Rhythm: on-beat rebounds gild the next brick hit.',
+    'bumpers+turret': 'Flipper Battery: every bump fires a homing bolt.',
+    'chain+portals': 'Quantum Link: wormhole passes arc lightning from both portals.',
+    'frost+lance': 'Glacial Spear: lances freeze every brick they hit.',
+    'emergency+timebank': 'Bullet Time: saves bank a Time Bank charge; slow-motion lasts longer.',
+    'bumpers+replication': 'Multiball Mania: bumps can split off extra balls.',
+    'dash+lance': 'Charging Knight: dashing braces the paddle instantly.',
+    'midas+tidal': 'Gilded Tide: every tidal wave gilds the 2 toughest bricks.',
+    'combo+midas': 'Combo raises kill points, and gilded bricks pay 4× those points.',
+    'lance+rowbreak': 'Lances cut columns, Fault Line cuts rows: the wall falls apart in a grid.',
+    'charge+metronome': 'Release a charged rebound on the beat: both multipliers apply to one hit.',
+    'battery+charm': 'Charm drops more pickups; each catch also gives Battery energy.',
+    'charm+midas': 'Charm pays scrap on catches, Midas pays scrap on gilded kills.',
+    'pierce+portals': 'Piercing balls keep their pierce after a wormhole and hit the shocked bricks again.',
+    'polarity+weakpoint': 'Matching-colour hits on weak points stack both multipliers.',
+    'emergency+net': 'Slowdown fires only when no net is ready, so nets and slow-mo cover each other.',
     'bumpers+elastic': 'Pinball Wizard: bumps count as wall bounces and stack Elasticity.', 'bumpers+kinetic': 'Bumped balls carry both bonuses into the next hit.', 'bumpers+portals': 'Bumpers send balls into wormholes for double power-ups.',
     'polarity+timing': 'Perfect rebounds pick your colour on purpose at Polarity rank 10.', 'mark+polarity': 'Marked bricks of your colour take both bonuses.', 'chaos+polarity': 'Two random-colour systems: big swings both ways.',
     'bounty+midas': 'King Midas: gilding spreads and gilded bricks burst into shrapnel.', 'midas+treasure': 'Overkill on gilded bricks pays 4× the points.', 'dividend+midas': 'Gilded bricks drop scrap, and scrap raises your damage.',
@@ -4101,7 +4303,7 @@ IB.Cards = (() => {
     en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
     rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
     pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', pk_cache: 'relic', pad_serve: 'perfect', ec_combo: 'combo', ks_vault: 'potion', ks_relic: 'relic', ks_twin: 'balls3', ks_carto: 'signpost', ks_heirloom: 'crown', ks_overload: 'battery2',
-    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', cr_pinball: 'bumpers', en_overflow: 'excess', rs_ledger: 'cards', def_comeback: 'bloodpact', en_start: 'battery2', pk_potency: 'potion' };
+    ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', cr_pinball: 'bumpers', ks_resonance: 'relic', pk_reflex: 'hand', en_overflow: 'excess', rs_ledger: 'cards', def_comeback: 'bloodpact', en_start: 'battery2', pk_potency: 'potion' };
   const starterFam = n => n.kind === 'unlock' && n.name.startsWith('Starter: ') ? Object.keys(IB.Upgrades.byId).find(k => n.name.slice(9) === IB.Upgrades.byId[k].name) : null;
   function nodeIcon(n) { if (n.ability) return 'a_' + n.ability; const f = starterFam(n); if (f) return f; if (n.branch === 'cross') return 'evo'; return NI[n.id] || 'sparkle'; }
   /** Stacking rule shown in the Workshop detail panel. */
@@ -4144,6 +4346,7 @@ IB.Cards = (() => {
     pk_cache: ['Relics at start', r => `${Math.max(1, r)}`], pad_serve: ['First rebound', () => 'always perfect'], ec_combo: ['Combo lasts', r => `+${(Math.min(r, 5) * .6).toFixed(1)}s` + (r > 5 ? ` · +${(r - 5) * 2}% pts` : ''), 5],
     ks_vault: ['Pickups last', () => 'whole level'], ks_relic: ['Relic drops', r => `×${1 + Math.max(1, r)}`], ks_twin: ['Extra main ball', () => '70% power'],
     ks_carto: ['Route options', () => '+1, events named'], ks_heirloom: ['Free upgrades at start', r => `${Math.max(1, r)} at rank 2`], ks_overload: ['Energy', () => 'cap ×2, costs −25%'],
+    ks_resonance: ['Resonance per relic', r => `+${1 + (r || 1)} ranks`, 2], pk_reflex: ['Catch bonuses', () => 'happen twice', 1],
     cr_pinball: ['Bumpers in every level', r => `${r || 1}`, 3], en_overflow: ['Overflow damage cap', r => `+${15 * (r || 1)}%`, 5], rs_ledger: ['Stamped card', r => `every ${6 - Math.min(3, r || 1)}th draft`, 3],
     def_comeback: ['After losing a life', r => `+${60 + 20 * (r || 1)}% for 8 s`, 5],
     ks_evolab: ['Evolutions need', () => 'rank 2'], ks_momentum: ['Damage per level reached', r => `+${Math.max(1, r)}% (max +200%)`], ks_bossbreak: ['Boss damage', r => `+${40 * r}%`], ks_insight: ['Every 5th level', () => '+1 pick'],
@@ -4199,31 +4402,17 @@ IB.Render = (() => {
   const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], chunks: [], motes: [], sweep: 0, flash: 0, combo: null, shake: 0 };
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); }
   function setSettings(s) { settings = Object.assign(settings, s); }
-  /* View: zoom > 1 is the portrait camera — the arena is shown bigger and the view slides sideways to follow the play. */
-  let zoom = 1, camX = 0, qcap = 2, lastW = 0, lastH = 0;
-  const view = () => ({ camX, viewW: C.W / zoom, zoom });
-  function setZoomMode(m) {
-    const portrait = typeof matchMedia !== 'undefined' && matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
-    zoom = !portrait || m === 'off' ? 1 : m === 'auto' ? 1.5 : Math.max(1, +m || 1); camX = Math.min(Math.max(0, camX), C.W - C.W / zoom); return zoom;
-  }
+  /* The canvas always shows the whole arena (the arena itself changes shape per run: see IB.World). */
+  let qcap = 2, lastW = 0, lastH = 0;
+  const view = () => ({ camX: 0, viewW: C.W });
   const QUAL = { high: 2, balanced: 1.5, low: 1 };
   function setQuality(q) { qcap = QUAL[q] || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 1.5 : 2); if (lastW) resize(lastW, lastH, true); }
   function lowerQuality() { if (qcap <= 1) return false; qcap = qcap > 1.5 ? 1.5 : 1; if (lastW) resize(lastW, lastH, true); return true; }
   function resize(w, h) {
     dpr = Math.min(qcap, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     if (w < 2 || h < 2) return false; lastW = w; lastH = h;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / (C.W / zoom);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / C.W;
     sprites.clear(); cracks.clear(); bg = buildBg(); return true;
-  }
-  // follow the paddle and the ball most likely to need catching
-  function updateCam(R, rdt) {
-    if (zoom <= 1 || !R || !R.paddle) { camX = 0; return; }
-    const p = R.paddle, vw = C.W / zoom; let b = null;
-    for (const o of R.balls) if (o.alive && o.vy > 0 && (!b || o.y > b.y)) b = o;
-    const f = b ? p.x * .55 + b.x * .45 : p.x;
-    let t = Math.min(Math.max(f - vw / 2, p.x + p.w / 2 + 30 - vw), p.x - p.w / 2 - 30);   // the paddle is always on screen
-    t = Math.min(Math.max(0, t), C.W - vw);
-    camX += (t - camX) * Math.min(1, (rdt || .016) * 7);
   }
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   function noise(g, w, h, col, n, sz = 1.2) { g.fillStyle = col; for (let i = 0; i < n; i++) { const x = Math.random() * w, y = Math.random() * h; g.globalAlpha = .15 + Math.random() * .35; g.fillRect(x, y, sz, sz); } g.globalAlpha = 1; }
@@ -4359,11 +4548,10 @@ IB.Render = (() => {
   /* ---------------- main draw ---------------- */
   function draw(R, alpha, rdt) {
     updateFx(rdt);
-    updateCam(R, rdt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (bg) ctx.drawImage(bg, -camX * scale, 0);
+    if (bg) ctx.drawImage(bg, 0, 0);
     const sh = fx.shake, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
-    ctx.setTransform(scale, 0, 0, scale, (sx - camX) * scale, sy * scale);
+    ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
     if (!R) return;
     minR = 3.6 * dpr / scale; minPadH = 7 * dpr / scale;   // never draw the ball or paddle too small to see
     scaleLog = R.scaleLog || 0;
@@ -4697,9 +4885,8 @@ IB.Render = (() => {
     ctx.globalAlpha = 1;
   }
   function drawBossBar(R) {
-    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) / 2 * scale, 0);   // centred on screen, not in the world
     const B = R.boss, core = B.core; const f = clamp(core.hp / core.maxHp, 0, 1);
-    const x = 300, w = C.W - 600, y = 14;
+    const x = C.W * .2, w = C.W * .6, y = 14;
     ctx.fillStyle = 'rgba(16,12,9,.85)'; rr(ctx, x - 10, y - 6, w + 20, 34, 6); ctx.fill(); ctx.strokeStyle = PAL.brassD; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.font = '700 13px "Cinzel", serif'; ctx.fillStyle = PAL.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(B.name.toUpperCase(), x, y + 5);
     ctx.textAlign = 'right'; ctx.font = '600 12px "Barlow Semi Condensed", sans-serif'; ctx.fillStyle = PAL.mute; ctx.fillText(IB.U.fmtS(core.hp, R.scaleLog) + ' / ' + IB.U.fmtS(core.maxHp, R.scaleLog), x + w, y + 5);
@@ -4712,7 +4899,7 @@ IB.Render = (() => {
   function onBand(e) { if (e.up && e.band >= 1) { bandFlash = 2.2; bandFlashI = e.band; } }
   const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
   function drawPressure(R, rdt) {
-    ctx.setTransform(scale, 0, 0, scale, -camX * scale, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     if (bandFlash > 0) bandFlash -= rdt || 0;
     const T = R.time, bi = T.band; if (R.state !== 'play' && R.state !== 'serve') return;
     const B = IB.CFG.speed.bands[bi], col = B.col;
@@ -4721,7 +4908,6 @@ IB.Render = (() => {
       for (const side of [0, 1]) { const g = ctx.createLinearGradient(side ? C.W : 0, 0, side ? C.W - 70 : 70, 0); g.addColorStop(0, hexA(col, k)); g.addColorStop(1, hexA(col, 0)); ctx.fillStyle = g; ctx.fillRect(side ? C.W - 70 : 0, 0, 70, C.H); }
     }
     if (bi < 1 && bandFlash <= 0) return;
-    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) * scale, 0);   // gauge sticks to the screen's top-right corner
     // gauge
     const f = bandFlash > 0 ? Math.max(0, bandFlash - 1.6) / .6 : 0, sc = 1 + f * .35, w = 290, h = 54, x = C.W - 16 - w, y = 12;
     ctx.save(); ctx.translate(x + w, y); ctx.scale(sc, sc); ctx.translate(-w, 0);
@@ -4735,7 +4921,7 @@ IB.Render = (() => {
     for (let i = 0; i < 5; i++) { ctx.fillStyle = i <= bi ? IB.CFG.speed.bands[i].col : 'rgba(255,255,255,.18)'; ctx.fillRect(w - 12 - (5 - i) * 14 + 2, 38, 11, 6); }
     ctx.restore();
   }
-  return { init, resize, view, setZoomMode, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
+  return { init, resize, view, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
 })();
 
 </script>
@@ -4830,7 +5016,7 @@ IB.UI = (() => {
 
   function init(game) {
     G = game;
-    for (const el of [$('ov'), $('full'), $('tip')]) el.addEventListener('click', onAct);
+    for (const el of [$('ov'), $('full'), $('tip'), $('popup')]) el.addEventListener('click', onAct);
     $('abil').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) G.useAbility(+b.dataset.slot); });
     $('full').addEventListener('input', onInput); $('ov').addEventListener('input', onInput);
     $('pauseBtn').addEventListener('click', () => G.togglePause());
@@ -4892,6 +5078,7 @@ IB.UI = (() => {
       case 'abandon': if (el.dataset.sure) G.abandon(); else { el.dataset.sure = 1; el.textContent = 'Click again to end the run (points are kept)'; } break;
       case 'build': ovBack = curOv; showOverlay('build'); break;
       case 'back': showOverlay(ovBack && ovBack !== 'build' ? ovBack : 'pause'); break;
+      case 'popOk': popQ.shift(); showPop(); break;
       case 'cardInfo': { if (cardOpen.has(id)) cardOpen.delete(id); else cardOpen.add(id); const top = $('ov').scrollTop; showOverlay(curOv); $('ov').scrollTop = top; break; }
       case 'pick': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; if (banishMode) { banishMode = false; if (IB.Flow.banish(R, i)) G.saveRun(); showOverlay('draft'); } else G.pickCard(i); break;
       case 'starter': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; G.pickStarter(i); break;
@@ -4908,7 +5095,7 @@ IB.UI = (() => {
       case 'press': G.pressure = Math.max(0, Math.min(G.save.pressureBest || 0, (G.pressure || 0) + i)); showOverlay('menu'); break;
       case 'touchMode': G.save.settings.touchMode = id; G.persist(); showFull('settings', true); break;
       case 'quality': G.save.settings.quality = id; G.persist(); IB.Render.setQuality(id); showFull('settings', true); break;
-      case 'zoom': G.save.settings.zoom = id; G.persist(); G.applyView(); showFull('settings', true); break;
+      case 'shape': G.save.settings.shape = id; G.persist(); showFull('settings', true); break;
       case 'tipOk': G.closeTip(el.dataset.off === '1'); break;
       case 'export': { const t = $('exp'); t.value = IB.Save.exportStr(G.save); t.select(); try { navigator.clipboard.writeText(t.value).then(() => toast('Save code copied.'), () => toast('Save code ready — copy it from the box.')); } catch (er) { toast('Save code ready — copy it from the box.'); } break; }
       case 'import': { try { const s = IB.Save.importStr($('imp').value); if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = `Replace current progress with this save (${fmt(s.points)} points, ${Object.keys(s.ranks).length} upgrades)?`; return; } G.replaceSave(s); toast('Save imported.'); showFull('settings'); } catch (er) { toast(er.message); } break; }
@@ -4963,7 +5150,7 @@ IB.UI = (() => {
     if (t === 'e') { const e = U.evoById[id]; return `<b>${esc(e.name)} · evolution</b><span>${esc(e.text)}</span>`; }
     if (t === 'c') { const c = IB.Curses.byId[id]; return `<b>Curse: ${esc(c.name)}</b><span>${esc(c.text)}</span><span class="k">+${Math.round(c.pts * 100 * (R ? 1 + R.M.risk : 1))}% points while active · lasts the rest of the run unless lifted (Recovery, Merchant, Cursed Altar)</span>`; }
     if (t === 'p') { const p = IB.Pickups.byId[id]; return `<b>${p.relic ? 'Relic' : p.good ? 'Good' : 'Hazard'}: ${esc(p.name)}</b><span>${esc(p.text)}</span>${p.dur ? `<span class="k">Lasts ${p.good ? p.dur * 1.5 : p.dur}s</span>` : ''}`; }
-    if (t === 'r') { const d = IB.Relics.byId[id], c = R ? R.relics[id] || 0 : 0; return `<b>Relic: ${esc(d.name)}${c > 1 ? ' ×' + c : ''}</b><span>${esc(d.text)}</span><span class="k">Lasts the rest of the run. Copies stack up to ${d.cap}.</span>`; }
+    if (t === 'r') { const d = IB.Relics.byId[id], c = R ? R.relics[id] || 0 : 0; return `<b>Relic: ${esc(d.name)}${c > 1 ? ' ×' + c : ''}</b><span>${esc(d.text)}</span>${d.pairs && d.pairs.length ? `<span>Resonance: +${IB.Relics.resoBonus(R ? R.M : null)} rank to ${d.pairs.map(f => esc(U.byId[f].name)).join(' and ')} while you own them.</span>` : ''}<span class="k">${d.instant ? 'Takes effect once.' : `Lasts the rest of the run. Copies stack up to ${d.cap}.`}</span>`; }
     if (t === 'build') return buildTT(R);
     if (t === 'g') { const g = CD.GLOSS[id]; return g ? `<b>${esc(g[0])}</b><span>${esc(g[1])}</span>` : ''; }
     if (t === 'syn') { const [a, b] = id.split('+'), tx = CD.synText(a, b); return `<b>Synergy: ${esc(U.byId[a].name)} + ${esc(U.byId[b].name)}</b><span>Each owned partner: +10% damage (max +50%).</span>${tx ? `<span>${esc(tx)}</span>` : ''}`; }
@@ -5023,7 +5210,7 @@ IB.UI = (() => {
   }
   function inspectAt(e) {
     const R = G.R, cv = $('cv'); if (!R || !(G.paused || G.mode === 'between' || curOv === 'inspect')) return;
-    const r = cv.getBoundingClientRect(), v = IB.Render.view(), x = v.camX + (e.clientX - r.left) / r.width * v.viewW, y = (e.clientY - r.top) / r.height * IB.CFG.H;
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * IB.CFG.W, y = (e.clientY - r.top) / r.height * IB.CFG.H;
     const t = R.bricks.find(b => b.alive && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
     const tt = $('tt'); if (!t) { if (!ttEl) tt.hidden = true; return; }
     ttEl = null; tt.innerHTML = brickTT(R, t); tt.hidden = false; tt.classList.remove('wide');
@@ -5134,29 +5321,24 @@ IB.UI = (() => {
       const R = G.R, N = IB.Route.NODES, nx = R.level + 1;
       return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick a branch on the map, or a card below.'} Scrap: ${Math.floor(R.scrap)}</p>
         ${mapHTML(R, true)}
-        <div class="cards">${R.routes.map((o, i) => { const d = N[o.kind], col = KCOL[o.kind] || KCOL.battle;
-          return `<button class="card" data-act="route" data-i="${i}" style="--c:${col};border-top:3px solid ${col}"><div class="top">${disc(d.icon, col, 40)}<div><span class="cat">${'ABC'[i]} · ${o.then ? 'Stop → boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'Stop → normal level' : 'Level'}</span><h3>${esc(d.name)}</h3></div></div>
-            <span class="sh">${esc(d.text)}</span>${o.event ? `<span class="ms">${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</span>` : ''}${d.pros.map(x => `<span class="gain">${gl(x)}</span>`).join('')}${d.cons.map(x => `<span class="cost">${esc(x)}</span>`).join('')}</button>`; }).join('')}</div>
+        <div class="cards opts">${R.routes.map((o, i) => { const d = N[o.kind], col = KCOL[o.kind] || KCOL.battle, evn = o.event && IB.Route.EVENTS.find(e => e.id === o.event);
+          const row = (x, g) => `<div class="eff ${g ? 'g' : 'b'}"><div class="effrow plain"><span class="et"><b>${g ? '+' : '−'} ${gl(x)}</b></span></div></div>`;
+          return `<div class="opt" style="border-top:4px solid ${col}"><div class="row" style="gap:8px">${disc(d.icon, col, 38)}<div><span class="cat">${'ABC'[i]} · ${o.then ? 'stop, then the boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'stop, then a normal level' : 'level'}</span><h3>${esc(d.name)}</h3></div></div>
+            <span class="lead" style="margin:0">${esc(d.text)}${evn ? ` <b>${esc(evn.name)}</b>: ${esc(evn.text)}` : ''}</span>
+            ${d.give.map(x => row(x, true)).join('')}${d.take.map(x => row(x, false)).join('')}
+            <button class="primary choose" data-act="route" data-i="${i}">Go</button></div>`; }).join('')}</div>
         ${miniBuild(R)}`;
     },
     stop() {
       const R = G.R, st = R.stop;
-      if (st.kind === 'merchant') return `<h2>Merchant</h2><p class="lead">Scrap: <b>${Math.floor(R.scrap)}</b></p>
-        <div class="cards">${st.items.map((it, i) => {
-          const can = it.kind === 'sell' ? !it.done && R.upg[it.id] : !it.done && R.scrap >= it.cost;
-          const ic = it.relic ? pickIc('r_' + it.relic, 40) : it.id ? famIc(it.id, 40) : it.kind === 'life' ? disc('reconstruct', 'var(--danger)', 40) : curseIc(40);
-          const title = it.relic ? IB.Relics.byId[it.relic].name + ' (relic)' : it.id ? U.byId[it.id].name : it.kind === 'life' ? 'Restore a life' : 'Remove a curse';
-          const what = it.kind === 'rank' ? `Rank ${R.upg[it.id] || 0} → ${(R.upg[it.id] || 0) + 1}` : it.kind === 'new' ? 'New family' : it.kind === 'sell' ? `Sell all ${R.upg[it.id] || 0} ranks` : it.kind === 'uncurse' ? IB.Curses.byId[R.curses[R.curses.length - 1]]?.name || '' : '+1 life';
-          const st2 = it.kind === 'rank' ? stats(it.id, R.upg[it.id] || 0, (R.upg[it.id] || 0) + 1) : it.kind === 'new' ? `<span class="sh">${gl(CD.famShort(it.id))}</span>` : it.relic ? `<span class="sh">${gl(IB.Relics.byId[it.relic].text)} Whole run.</span>` : '';
-          const refs = it.kind === 'rank' || it.kind === 'new' ? [{ fam: it.id, add: 1 }] : it.kind === 'sell' ? [{ fam: it.id, lose: true }] : it.relic ? [{ relic: it.relic }] : it.kind === 'uncurse' && R.curses.length ? [{ curse: R.curses[R.curses.length - 1], lift: true }] : [], key = 'merch:' + i, open = cardOpen.has(key);
-          return `<div class="cardw"><button class="card${it.kind === 'sell' ? ' bad' : ''}" data-act="buyItem" data-i="${i}" ${can ? '' : 'disabled'}><div class="top">${ic}<div><span class="cat">${esc(what)}</span><h3>${esc(title)}</h3></div><span class="badge">${it.done ? 'Done' : it.kind === 'sell' ? `+${it.gain} scrap` : `${it.cost} scrap`}</span></div>${st2}</button>
-            ${refs.length ? `<div class="cardbar"><button class="small" data-act="cardInfo" data-id="${key}">${open ? '▴ Hide details' : 'ⓘ What this does'}</button></div>${open ? `<div class="cardx">${refs.map(f => refDetail(R, f)).join('')}</div>` : ''}` : ''}</div>`; }).join('')}</div>
-        <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to battle</button></div>`;
+      if (st.kind === 'merchant') return `<h2>Merchant</h2><p class="lead">You have <b>${Math.floor(R.scrap)} scrap</b>. Buy as many as you like, then continue.</p>
+        <div class="cards opts">${st.items.map((it, i) => optCard(R, Object.assign({ label: it.kind === 'sell' ? 'Sell' : it.kind === 'relic' ? 'Relic for sale' : it.kind === 'rank' ? 'More ranks' : it.kind === 'new' ? 'New upgrade' : it.kind === 'life' ? 'Medical kit' : 'Purge' }, it,
+          { can: R => it.kind === 'sell' ? !!R.upg[it.id] : R.scrap >= it.cost }), i, 'buyItem', it.kind === 'sell' ? 'Sell' : 'Buy', 'merch' + i)).join('')}</div>
+        <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to the level</button></div>`;
       const ev = st.kind === 'event' ? IB.Route.EVENTS.find(e => e.id === st.event) : null;
       const title = ev || { name: st.kind === 'recovery' ? 'Recovery station' : 'Research vault', text: 'Choose one.' };
-      return `<h2>${esc(title.name)}</h2><p class="lead">${esc(title.text)}</p>
-        ${ev ? '<p class="lead" style="margin-top:-4px">Each line says when it happens: <b>Now</b>, <b>Next level</b> only, or for the <b>Rest of run</b>.</p>' : ''}
-        <div class="cards">${st.opts.map((o, i) => stopCard(R, o, i)).join('')}</div>
+      return `<h2>${esc(title.name)}</h2><p class="lead">${esc(title.text)} <span class="dim">Tap a row for details.</span></p>
+        <div class="cards opts">${st.opts.map((o, i) => optCard(R, o, i, 'stop', 'Choose', 'stop' + i)).join('')}</div>
         <div class="row sb">${miniBuild(R)}${st.opts.length ? '' : '<button class="primary" data-act="leave">Continue</button>'}</div>`;
     },
     summary(d) {
@@ -5166,7 +5348,7 @@ IB.UI = (() => {
         ${R.recordBonus ? `<p class="gain">New record! One-off bonus: ${fmt(R.recordBonus)} points</p>` : ''}
         ${R.pressureUnlocked ? `<p class="gain">Pressure tier ${R.pressureUnlocked} unlocked — pick it in the menu for tougher bricks and +${35 * R.pressureUnlocked}% points.</p>` : ''}
         ${R.masteryUps && R.masteryUps.length ? `<p class="gain">Mastery up: ${R.masteryUps.map(k => `${esc(U.byId[k].name)} M${IB.Sim.masteryLevel(G.save.mastery[k])}`).join(', ')} (each level +3% of its damage, forever)</p>` : ''}
-        ${R.tiersWon && R.tiersWon.length ? `<p class="gain">Challenge goal${R.tiersWon.length > 1 ? 's' : ''} reached (level ${R.tiersWon.join(', ')}): ${esc(ch.reward.text)} forever</p>` : ''}
+        ${ch ? challengeBox(ch, R) : ''}
         <div class="stat"><div><span>Points earned</span><b>${fmt(d.pts)}</b></div><div><span>Bank</span><b>${fmt(G.save.points)}</b></div><div><span>Destroyed</span><b>${fmt(s.kills)}</b></div>
           <div><span>Biggest hit</span><b>${IB.U.fmtL(s.maxHitL)}</b></div><div><span>Best combo</span><b>${R.bestCombo}</b></div><div><span>Top speed</span><b>×${s.maxSpeed.toFixed(2)}</b></div>
           <div><span>Bosses</span><b>${s.bosses}</b></div><div><span>Perfect hits</span><b>${s.perfect}</b></div></div>
@@ -5180,42 +5362,74 @@ IB.UI = (() => {
   function pressureRow(s) { const k = Math.min(G.pressure || 0, s.pressureBest || 0);
     return `<div class="press"><span>${svg('gauge', 18)} Pressure</span><button class="small" data-act="press" data-i="-1" ${k > 0 ? '' : 'disabled'}>−</button><b>${k}</b><button class="small" data-act="press" data-i="1" ${k < (s.pressureBest || 0) ? '' : 'disabled'}>+</button>
       <small>${k ? PRESSURE_TXT(k).join(' · ') : 'Normal difficulty'} — reach level 15 to unlock the next tier (max ${s.pressureBest}/10)</small></div>`; }
-  /* ---------- event / recovery / vault option cards ---------- */
-  const WHEN = { now: 'Now', next: 'Next level', run: 'Rest of run' };
-  const whenTag = w => w ? `<em class="when w-${w}">${WHEN[w]}</em>` : '';
-  function optRefs(o) {
-    if (o.refs) return o.refs;
-    if (o.evo) return [{ evo: o.evo }];
-    if (o.fam) return [{ fam: o.fam, add: o.id === 'new' ? 1 : 2 }];
-    if (o.relic) return [{ relic: o.relic }];
-    return [];
+  /* ---------- stop options (events, recovery, vault, merchant, relics) ----------
+     Every option is written as give/take effects (IB.Route.FX). Each effect becomes one row:
+     icon · short text (+ a short second line) · a timing pill. Tapping a row opens its full details
+     (what an upgrade does at the new rank, what a relic/curse does, how it fits your build).
+     The option is only chosen with its own button, never by tapping the card. */
+  const WHEN = { now: 'Now', next: 'Next level', after: 'After next level', run: 'Rest of run' };
+  const WHEN_TT = { now: 'Happens the moment you choose.', next: 'Only the level you play right after this stop.', after: 'Paid out once you clear the next level.', run: 'Stays until the run ends.' };
+  function effIcon(e, sz) {
+    switch (e.t) {
+      case 'ranks': case 'lose': return famIc(e.fam, sz);
+      case 'evo': return evoIc(e.id, sz);
+      case 'relic': return pickIc('r_' + e.id, sz);
+      case 'curse': case 'lift': return curseIc(sz);
+      case 'lives': return disc('reconstruct', 'var(--danger)', sz);
+      case 'scrap': case 'halfScrap': return disc('coin', 'var(--warn)', sz);
+      case 'sellEnergy': case 'refill': return disc('battery2', 'var(--good)', sz);
+      case 'elite': case 'siege': return disc('horns', 'var(--danger)', sz);
+      case 'drafts': return disc('cards', 'var(--acc)', sz);
+      case 'dmg': return disc('power', 'var(--acc)', sz);
+      case 'pointsBonus': return disc('treasure', 'var(--warn)', sz);
+      case 'nets': return disc('net', 'var(--good)', sz);
+    }
+    return disc('sparkle', 'var(--mute)', sz);
   }
-  function refIcon(f) {
-    if (f.fam) return `<span data-tt="u:${f.fam}">${famIc(f.fam, 30)}</span>`;
-    if (f.evo) return `<span data-tt="e:${f.evo}">${evoIc(f.evo, 30)}</span>`;
-    if (f.curse) return `<span data-tt="c:${f.curse}">${curseIc(30)}</span>`;
-    if (f.relic) return `<span data-tt="r:${f.relic}">${pickIc('r_' + f.relic, 30)}</span>`;
-    return '';
+  /** Second line for upgrade rows: the stats that change, "before → after". */
+  function rankSub(R, e) {
+    const cur = R.upg[e.fam] || 0, to = cur + e.n, a = cur ? CD.famStats(e.fam, cur) : [], b = CD.famStats(e.fam, to);
+    const ch = b.filter(([k, v], i) => !a[i] || a[i][1] !== v).slice(0, 2).map(([k, v], i) => { const old = a.find(x => x[0] === k); return `${k}: ${old ? old[1] + ' → ' : ''}<b>${v}</b>`; });
+    return (cur ? '' : esc(CD.famShort(e.fam)) + (ch.length ? ' · ' : '')) + ch.join(' · ');
   }
+  function effRow(R, e, key, good) {
+    const d = IB.Route.describe(R, e), open = cardOpen.has(key);
+    const sub = e.t === 'ranks' ? rankSub(R, e) : esc(d.sub);
+    const det = e.t === 'ranks' ? refDetail(R, { fam: e.fam, add: e.n }) : e.t === 'lose' ? refDetail(R, { fam: e.fam, lose: true }) : e.t === 'relic' ? refDetail(R, { relic: e.id })
+      : e.t === 'curse' ? refDetail(R, { curse: e.id }) : e.t === 'lift' ? refDetail(R, { curse: e.id, lift: true }) : e.t === 'evo' ? refDetail(R, { evo: e.id }) : '';
+    return `<div class="eff ${good ? 'g' : 'b'}"><button class="effrow" data-act="cardInfo" data-id="${key}" ${det ? '' : 'disabled'} aria-expanded="${open}">${effIcon(e, 28)}
+        <span class="et"><b>${esc(d.text)}</b>${sub ? `<small>${sub}</small>` : ''}</span><em class="when w-${d.when}" title="${WHEN_TT[d.when]}">${WHEN[d.when]}</em>${det ? `<span class="chev">${open ? '▴' : 'ⓘ'}</span>` : ''}</button>
+      ${open && det ? `<div class="effdet">${det}</div>` : ''}</div>`;
+  }
+  const effList = (R, list, good, key) => list.map((e, k) => effRow(R, e, `${key}:${good ? 'g' : 't'}${k}`, good)).join('');
+  /** One option card. act/i = what its button does; btn = the button text. */
+  function optCard(R, o, i, act, btn, key, extraBadge = '') {
+    const dis = (o.can && !o.can(R)) || o.done, give = o.give || [], take = o.take || [];
+    let body = '';
+    if (o.outcomes) body = o.outcomes.map((oc, j) => `<div class="odds">${Math.round(oc.p * 100)}% chance</div>${effList(R, oc.give || [], true, key + 'o' + j)}${effList(R, oc.take || [], false, key + 'o' + j)}`).join('');
+    else {
+      if (o.cond) body += `<div class="cond"><b>Only if</b> you ${esc(o.cond)}.</div>`;
+      if (give.length) body += `<div class="eh g">You get</div>${effList(R, give, true, key)}`;
+      if (take.length) body += `<div class="eh b">You pay</div>${effList(R, take, false, key)}`;
+      if (!give.length && !take.length) body = '<div class="lead" style="margin:4px 0">Nothing happens.</div>';
+    }
+    const why = o.done ? 'Done' : dis ? `Need ${-take.filter(e => e.t === 'scrap').reduce((a, e) => a + e.n, 0)} scrap` : btn;
+    return `<div class="opt${take.some(e => e.t !== 'scrap') || o.outcomes ? ' risky' : ''}"><h3>${esc(o.label)}${extraBadge}</h3>${body}
+      <button class="${dis ? '' : 'primary'} choose" data-act="${act}" data-i="${i}" ${dis ? 'disabled' : ''}>${why}</button></div>`;
+  }
+  /** refDetail: the full explanation of one upgrade / relic / curse / evolution (used inside rows). */
   function refDetail(R, f) {
     if (f.fam) { const u = U.byId[f.fam], cur = R.upg[f.fam] || 0;
       if (f.lose) return `<div class="xr">${famIc(f.fam, 26)}<div><b>Lose ${esc(u.name)}</b> (all ${cur} ranks, now)<br>${gl(CD.famShort(f.fam))}</div></div>`;
       const to = cur + f.add, ms = Object.entries(u.milestones).filter(([k]) => +k > cur && +k <= to);
-      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> ${cur ? `you have rank ${cur} → this makes it rank ${to} (now, rest of run)` : `new upgrade at rank ${to} (now, rest of run)`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span><b>At rank ${to}:</b> ${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Unlocks rank ${k}: ${gl(v)}</span>`).join('')}${fitHTML(f.fam, R)}</div></div>`; }
+      return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> · ${cur ? `rank ${cur} → ${to}` : `new, rank ${to}`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span><b>At rank ${to}:</b> ${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Unlocks rank ${k}: ${gl(v)}</span>`).join('')}${fitHTML(f.fam, R)}</div></div>`; }
     if (f.evo) { const e = U.evoById[f.evo]; return `<div class="xr">${evoIc(f.evo, 26)}<div><b>${esc(e.name)}</b> (evolution, rest of run)<br>${gl(e.text)}</div></div>`; }
     if (f.curse) { const c = IB.Curses.byId[f.curse];
       if (f.lift) return `<div class="xr">${curseIc(26)}<div><b>Removes ${esc(c.name)}</b> (now)<br>${gl(c.text)}</div></div>`;
       return `<div class="xr">${curseIc(26)}<div><b>Curse: ${esc(c.name)}</b><br>${gl(c.text)}<br><span class="gain">While cursed: +${Math.round(c.pts * 100 * (1 + R.M.risk))}% points</span><br><span class="lead" style="margin:0">Lasts the rest of the run unless lifted at a Recovery stop, a Merchant or the Cursed Altar.</span></div></div>`; }
     if (f.relic) { const d = IB.Relics.byId[f.relic], have = R.relics[f.relic] || 0;
-      return `<div class="xr">${pickIc('r_' + f.relic, 26)}<div><b>Relic: ${esc(d.name)}</b>${have ? ` (you have ${have})` : ''}<br>${gl(d.text)}<br><span class="lead" style="margin:0">Lasts the rest of the run. Copies stack up to ${d.cap}; extra copies give +3% damage each.</span></div></div>`; }
+      return `<div class="xr">${pickIc('r_' + f.relic, 26)}<div><b>Relic: ${esc(d.name)}</b>${have ? ` (you have ${have})` : ''}<br>${gl(d.text)}<br><span class="lead" style="margin:0">${d.instant ? 'Takes effect once, the moment you get it.' : `Lasts the rest of the run. Copies stack up to ${d.cap}; extra copies beyond that give +3% damage each.`}</span>${resoLine(f.relic, R)}</div></div>`; }
     return '';
-  }
-  function stopCard(R, o, i) {
-    const refs = optRefs(o), key = 'stop:' + i, open = cardOpen.has(key), dis = o.can && !o.can(R);
-    const body = `<button class="card${o.cost ? ' risky' : ''}" data-act="stop" data-i="${i}" ${dis ? 'disabled' : ''}><div class="top">${refs.length ? `<span class="refs">${refs.map(refIcon).join('')}</span>` : ''}<h3>${esc(o.label)}</h3></div>
-      ${o.gain ? `<span class="gain">${whenTag(o.gw)}${gl(o.gain)}</span>` : ''}${o.cost ? `<span class="cost">${whenTag(o.cw)}${gl(o.cost)}</span>` : ''}${!o.gain && !o.cost ? '<span class="lead" style="margin:0">Nothing happens.</span>' : ''}${o.sub ? `<span class="lead" style="margin:0">${esc(o.sub)}</span>` : ''}${dis ? '<span class="cost">Not enough scrap</span>' : ''}</button>`;
-    if (!refs.length) return `<div class="cardw">${body}</div>`;
-    return `<div class="cardw">${body}<div class="cardbar"><button class="small" data-act="cardInfo" data-id="${key}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ What these do'}</button></div>${open ? `<div class="cardx">${refs.map(f => refDetail(R, f)).join('')}</div>` : ''}</div>`;
   }
   const miniBuild = R => Object.keys(R.upg).length ? `<div class="mini">${buildStrip(R, 28)}<button class="small" data-act="build">Full build</button></div>` : '';
   function srcName(k) { return U.byId[k]?.name || U.evoById[k]?.name || IB.Abilities.byId[k]?.name || ({ ball: 'Main ball', secondary: 'Extra balls', keg: 'Powder kegs', support: 'Support collapse', overflow: 'Overflow damage', fieldturret: 'Field turret', net: 'Safety net', relay: 'Relays', glacier: 'Frozen Prism', demolition: 'Demolition Engine', grid: 'Electrical Grid', recursion: 'Recursive Echo', poison: 'Poison', combustion: 'Combustion', catalyst: 'Reaction Catalyst', transmute: 'Elemental Transmutation', pickup: 'Pickups' })[k] || k; }
@@ -5250,7 +5464,7 @@ IB.UI = (() => {
     if (buildTab === 'relics') {
       const rel = Object.entries(R.relics || {});
       body = `<p class="lead">${gl('Relics last the whole run and stack. Pickups fall from bricks: green round = good (catch), red spiky = hazard (dodge), gold hexagon = relic.')}</p>`;
-      body += rel.length ? `<div class="grid">${rel.map(([id, c]) => `<div class="tile"><div class="top">${pickIc('r_' + id, 34)}<div><h3>${esc(IB.Relics.byId[id].name)}${c > 1 ? ` ×${c}` : ''}</h3><p>${gl(IB.Relics.byId[id].text)}</p></div></div></div>`).join('')}</div>` : '<p class="lead">No relics yet. They drop rarely from bricks, always after bosses, and from events and merchants.</p>';
+      body += rel.length ? `<div class="grid">${rel.map(([id, c]) => `<div class="tile"><div class="top">${pickIc('r_' + id, 34)}<div><h3>${esc(IB.Relics.byId[id].name)}${c > 1 ? ` ×${c}` : ''}</h3><p>${gl(IB.Relics.byId[id].text)}</p>${resoLine(id, R)}</div></div></div>`).join('')}</div>` : '<p class="lead">No relics yet. They drop rarely from bricks, always after bosses, and from events and merchants.</p>';
       if (R.temp.length) body += `<div class="grp">Active now <i></i></div><div class="grid">${R.temp.map(e => `<div class="tile"><div class="top">${pickIc(e.id, 30)}<div><h3>${esc(IB.Pickups.byId[e.id].name)} · ${e.t > 1e5 ? 'this level' : e.t.toFixed(0) + 's left'}</h3><p>${gl(IB.Pickups.byId[e.id].text)}</p></div></div></div>`).join('')}</div>`;
       if ((R.pickLog || []).length) body += `<div class="grp">Recently caught <i></i></div><div class="grid">${R.pickLog.map(e => { const p = IB.Pickups.byId[e.id]; return `<div class="tile"><div class="top">${pickIc(e.id, 26)}<div><h3 style="color:${p.good ? 'var(--good)' : 'var(--danger)'}">${esc(p.name)} <span style="color:var(--mute);font-size:13px">level ${e.lvl}</span></h3><p>${gl(p.text)}${p.dur ? ` (${p.dur * (p.good ? 1.5 : 1)}s)` : p.relic ? '' : ' (instant)'}</p></div></div></div>`; }).join('')}</div>`;
       body += `<div class="grp">Every pickup <i></i></div>${pickupList()}`;
@@ -5305,6 +5519,8 @@ IB.UI = (() => {
       <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
       ${c.ledger ? '<span class="ms" data-tt="n:rs_ledger">✦ Stamped by Draft Ledger: +1 extra rank</span>' : ''}
+      ${R.reso && R.reso[u.id] ? `<span class="ms reso">◈ +${R.reso[u.id]} ranks from relic resonance</span>` : (() => { const rs = IB.Relics.list.filter(x => R.relics[x.id] && (x.pairs || []).includes(u.id)); return rs.length ? `<span class="ms reso">◈ Your ${esc(rs[0].name)} gives it +${IB.Relics.resoBonus(R.M)} rank</span>` : ''; })()}
+      ${u.catchText ? `<span class="ms catch">✋ ${gl(u.catchText.replace('Catching a good pickup ', 'Catch bonus: '))}</span>` : ''}
       ${stats(u.id, info.rank, info.to)}
       ${next ? `<span class="ms">☆ Rank ${next[0]}: ${gl(next[1])}</span>` : ''}
       ${works.length ? `<div class="works">Synergy with your ${works.slice(0, 6).map(k => `<span data-tt="syn:${[u.id, k].join('+')}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
@@ -5368,6 +5584,9 @@ IB.UI = (() => {
   }
   /** One compact line of what a run upgrade does at rank k, e.g. "Extra ball: every 7 kills · Max balls: 3". */
   function starterEff(id, k) { const st = CD.famStats(id, k); return st.length ? st.slice(0, 2).map(([a, v]) => `${a}: ${v}`).join(' · ') : 'rank ' + k; }
+  /** Relic resonance line: which upgrades this relic boosts (owned ones ticked). */
+  function resoLine(id, R) { const d = IB.Relics.byId[id]; if (!d || !d.pairs || !d.pairs.length) return ''; const rb = IB.Relics.resoBonus(R ? R.M : IB.Meta.compute(G.save.ranks));
+    return `<span class="reso">◈ Resonance: +${rb} rank${rb > 1 ? 's' : ''} to ${d.pairs.map(f => `<span data-tt="u:${f}">${esc(U.byId[f].name)}${R && R.upg[f] ? ' ✓' : ''}</span>`).join(' and ')} while you own them</span>`; }
   /** How an upgrade fits a build: synergy partners and the evolutions it belongs to (owned pieces are marked in a run). */
   function fitHTML(id, R) {
     const u = U.byId[id]; if (!u) return ''; const own = R ? R.upg : {}, need = R ? R.M.evoRank || 3 : 3;
@@ -5378,7 +5597,9 @@ IB.UI = (() => {
     const active = partners.filter(k => own[k]).length;
     return `<div class="fit"><b>How it fits${R ? ' your build' : ' a build'}</b>
       ${partners.length ? `<div class="lead" style="margin:2px 0">Synergy partners: owning both gives +10% damage each (up to 5 partners)${R ? ` · you own ${active}` : ''}.</div><div class="fitps">${p}</div>` : '<div class="lead" style="margin:0">No synergy partners.</div>'}
-      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}</div>`;
+      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}
+      ${u.catchText ? `<div class="lead" style="margin:6px 0 0"><b>✋ Catch bonus:</b> ${gl(u.catchText)}</div>` : ''}
+      ${(() => { const rs = IB.Relics.list.filter(x => (x.pairs || []).includes(id)); return rs.length ? `<div class="lead" style="margin:6px 0 0"><b>◈ Resonating relics:</b> ${rs.map(x => `<span data-tt="r:${x.id}">${esc(x.name)}${R && R.relics[x.id] ? ' ✓' : ''}</span>`).join(', ')} give it +${IB.Relics.resoBonus(R ? R.M : null)} rank each.</div>` : ''; })()}</div>`;
   }
   /** Starter nodes: show the run upgrade they give, the same way a draft card would. */
   function starterBox(n, cur, rk) {
@@ -5437,7 +5658,7 @@ IB.UI = (() => {
     ['fuse', 'Fuse bombs', ['Once damaged they explode 3 s later — great damage, but two shells come at you.']],
     ['strongbox', 'Strongboxes', ['Tough, but always drop a good pickup and lots of scrap.']],
     ['abil', 'Abilities (Q / E / R)', ['Unlock them in the Workshop → Abilities branch, then equip them there (or in Your build → Abilities).', 'They cost energy and have a cooldown.', 'The button pops and glows the moment you can afford one — no need to watch the energy bar.']],
-    ['relic', 'Relics', ['Gold hexagon pickups that last the whole run and stack.', 'Every boss gives one; events always offer one; merchants sell them.']],
+    ['relic', 'Relics', ['Gold hexagon pickups that last the whole run and stack.', 'Every boss gives one; some events and merchants offer them.', 'Each relic resonates with two upgrades: +1 rank to them while you own both.']],
     ['bricklegend', 'What is on a brick?', ['The number is its health (decimals below 10). Grey plates are armor: −60% direct damage while any remain.', 'Pause → Inspect bricks, then hover any brick to see everything on it.']],
     ['speed', 'Pressure & mastery', ['Reach level 15 to unlock Pressure tiers (menu): tougher bricks for +35% points per tier.', 'Mastery: every upgrade you own at the end of a run earns XP; each mastery level gives it +3% damage forever.']],
     ['trophy', 'Challenges', ['Special runs with fixed rules (from level 6 in the menu).', 'Reach level 8 / 16 / 28 once for a permanent reward each.', 'Records also pay: the first time you reach every 5th level you get a bonus.']],
@@ -5539,7 +5760,7 @@ IB.UI = (() => {
       if (codexTab === 'upgrades') body = Object.keys(CAT).filter(k => k !== 'evolution').map(cat => `<h3 class="sec" style="grid-column:1/-1">${disc(cat === 'build' ? 'ascension' : U.list.find(u => u.cat === cat).id, TH.CAT[cat], 28)} ${CAT[cat]}</h3>` + U.list.filter(u => u.cat === cat).map(u => `<details class="tile${d[u.id] ? '' : ' locked'}"><summary>${famIc(u.id, 36)}<div><h3>${esc(u.name)}</h3><p>${esc(CD.famShort(u.id))}</p></div><span class="more">▾</span></summary>
         ${stats(u.id, 1, 1)}<p>${gl(u.desc(1))}</p>${Object.entries(u.milestones).map(([k, v]) => `<span class="ms">☆ Rank ${k}: ${gl(v)}</span>`).join('')}${u.syn.length ? `<div class="works">Works with ${u.syn.map(k => U.byId[k] ? famIc(k, 24) : '').join('')}</div>` : ''}</details>`).join('')).join('');
       if (codexTab === 'glossary') body = Object.entries(CD.GLOSS).filter(([k], i, a) => a.findIndex(x => x[1][0] === CD.GLOSS[k][0]) === i).sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, g]) => `<div class="tile"><h3>${esc(g[0])}</h3><p>${esc(g[1])}</p></div>`).join('');
-      if (codexTab === 'relics') body = IB.Relics.list.map(r => `<div class="tile${d['relic:' + r.id] ? '' : ' locked'}"><div class="top">${pickIc('r_' + r.id, 36)}<div><h3>${esc(r.name)}</h3><p>${gl(r.text)}</p></div></div></div>`).join('') + `<div class="tile"><h3>Where relics come from</h3><p>Rare drops from any brick, one after every boss, events (always one free relic) and merchants.</p></div>`;
+      if (codexTab === 'relics') body = IB.Relics.list.map(r => `<div class="tile${d['relic:' + r.id] ? '' : ' locked'}"><div class="top">${pickIc('r_' + r.id, 36)}<div><h3>${esc(r.name)}</h3><p>${gl(r.text)}</p>${resoLine(r.id, null)}</div></div></div>`).join('') + `<div class="tile"><h3>Where relics come from</h3><p>Rare drops from any brick, one after every boss, some events and merchants.</p></div>`;
       if (codexTab === 'evos') body = U.evos.map(e => `<div class="tile${d['evo:' + e.id] ? '' : ' locked'}"><div class="top">${evoIc(e.id, 38)}<div><h3>${esc(e.name)}</h3><div class="works">${e.needs.map(k => famIc(k, 22)).join(' + ')} at rank 3</div></div></div><p>${esc(e.text)}</p></div>`).join('');
       if (codexTab === 'status') body = [['combustion', 'Heat', 'At 100: burns, then explodes.'], ['frost', 'Chill', 'At 100: frozen. Next hit shatters it.'], ['poison', 'Poison', 'Stacks forever. Jumps on death.'], ['corrosion', 'Corrosion', 'Strips armor, adds vulnerability.'], ['fracture', 'Cracks', '+damage taken; spreads.'],
         ['mark', 'Mark', 'Weakness that jumps on death.'], ['charges', 'Charges', 'Red studs. Explode when full or destroyed.'], ['weakpoint', 'Weak point', 'Reticle: direct hits crit hard.'], ['catalyst', 'Thermal shock', 'Heat + chill: burst, strips armor.'], ['catalyst', 'Toxic flare', 'Poison on a burning brick explodes.'], ['infection', 'Infection', 'Green spots. Bursts into spores on death.'], ['prism', 'Crystal', 'Splits projectiles passing through.']]
@@ -5576,7 +5797,8 @@ IB.UI = (() => {
         <h3>Audio</h3>${rng('master', 'Master volume', 0, 1, .05)}${rng('sfx', 'Effects volume', 0, 1, .05)}<div><button data-act="audioTest">Test sound</button></div>
         <h3>Graphics</h3>
         <label>Resolution<span class="row">${[['auto', 'Auto (drops if the game stutters)'], ['high', 'High'], ['balanced', 'Balanced'], ['low', 'Low (fastest)']].map(([v, n]) => `<button class="small ${(s.quality || 'auto') === v ? 'primary' : ''}" data-act="quality" data-id="${v}">${n}</button>`).join('')}</span></label>
-        <label>Phone held upright: arena zoom<span class="row">${[['auto', 'Bigger (1.5×, view follows the ball)'], ['1.8', 'Biggest (1.8×)'], ['off', 'Off (whole arena, small)']].map(([v, n]) => `<button class="small ${(s.zoom || 'auto') === v ? 'primary' : ''}" data-act="zoom" data-id="${v}">${n}</button>`).join('')}</span></label>
+        <label>Arena shape for new runs<span class="row">${[['auto', 'Automatic (tall on an upright phone)'], ['wide', 'Always wide'], ['tall', 'Always tall']].map(([v, n]) => `<button class="small ${(s.shape || 'auto') === v ? 'primary' : ''}" data-act="shape" data-id="${v}">${n}</button>`).join('')}</span></label>
+        <p class="lead" style="margin:-4px 0 6px">A run keeps its shape until it ends, even if you rotate the device. The tall arena is narrower with more rows, made for phones held upright.</p>
         <h3>Visuals</h3>${rng('fx', 'Effects intensity', .2, 1, .1)}${rng('shake', 'Screen shake', 0, 1, .1)}${chk('reducedMotion', 'Reduced motion')}${chk('numbers', 'Damage numbers')}
         <h3>Controls</h3>${chk('mouseCapture', 'Capture the mouse while playing (Esc releases it)')}
         <label>Touch control<span class="row"><button class="small ${s.touchMode !== 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="pad">Trackpad drag (finger never covers the paddle)</button><button class="small ${s.touchMode === 'direct' ? 'primary' : ''}" data-act="touchMode" data-id="direct">Paddle follows finger</button></span></label>
@@ -5643,9 +5865,21 @@ IB.UI = (() => {
     set('chips', chips.join(''), 'innerHTML');
   }
   let toastT = 0;
+  /** Challenge progress: goals reached (✓), rewards earned this run, the next goal. */
+  function challengeBox(ch, R) {
+    const best = (G.save.challenges || {})[ch.id] || 0, T = IB.Challenges.TIERS, won = new Set(R.tiersWon || []);
+    return `<div class="chbox"><div class="row" style="gap:8px">${disc(ch.icon, 'var(--warn)', 34)}<div><b>Challenge: ${esc(ch.name)}</b><br><span class="lead" style="margin:0">Best: level ${best}</span></div></div>
+      <div class="chgoals">${T.map((t, i) => `<span class="${best >= t ? 'done' : ''}${won.has(t) ? ' new' : ''}">${best >= t ? '✓' : '○'} Level ${t}${won.has(t) ? ' · NEW' : ''}<small>${esc(ch.reward.text)}${i ? ` (×${i + 1} total)` : ''}</small></span>`).join('')}</div>
+      ${won.size ? `<p class="gain" style="margin:4px 0 0">Earned this run: ${[...won].map(() => esc(ch.reward.text)).join(' + ')}, permanently, in every run.</p>` : `<p class="lead" style="margin:4px 0 0">${best >= T[T.length - 1] ? 'All goals complete.' : `Next goal: reach level ${T.find(t => best < t)}.`}</p>`}</div>`;
+  }
+  /* Pop-up card for things worth stopping for (challenge goals). Several queue up. */
+  const popQ = [];
+  function popup(o) { popQ.push(o); if (popQ.length === 1) showPop(); }
+  function showPop() { const el = $('popup'), o = popQ[0]; if (!o) { el.hidden = true; return; }
+    el.innerHTML = `<div class="popc" role="dialog" aria-label="${esc(o.title)}">${o.icon || ''}<h3>${esc(o.title)}</h3>${(o.lines || []).map(l => `<p>${l}</p>`).join('')}<button class="primary" data-act="popOk">${esc(o.btn || 'Great')}</button></div>`; el.hidden = false; }
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
   function banner(title, text, ms = 1400) { $('bnTitle').textContent = title; $('bnText').textContent = text || ''; $('banner').hidden = false; clearTimeout(banner.t); banner.t = setTimeout(() => { $('banner').hidden = true; }, ms); }
-  return { init, showOverlay, showFull, closeFull, hud, toast, banner, esc, srcName, icon, svg, tipHTML, TIPS, HELP, curOv: () => curOv, setBack: k => { ovBack = k; } };
+  return { init, showOverlay, showFull, closeFull, hud, popup, toast, banner, esc, srcName, icon, svg, tipHTML, TIPS, HELP, curOv: () => curOv, setBack: k => { ovBack = k; } };
 })();
 
 </script>
@@ -5692,8 +5926,8 @@ IB.UI = (() => {
   };
   G.openBuild = () => { if (!G.R || G.mode === 'menu' || G.fullOpen) return; if (G.mode === 'play' && !G.paused) pause(); UI.setBack(UI.curOv()); UI.showOverlay('build'); };
   G.openHelp = () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('help'); };
-  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.paused = false; enterPhase(); lockMouse(); };
-  G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
+  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { shape: G.shapeForNewRun(), startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.applyShape(G.R.shape); G.paused = false; enterPhase(); lockMouse(); };
+  G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); G.applyShape(G.R.shape); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
   G.pickCard = i => { if (F.pickCard(G.R, i)) enterPhase(); };
   G.pickStarter = i => { F.pickStarter(G.R, i); enterPhase(); };
   G.skipDraft = () => { F.skipDraft(G.R); enterPhase(); };
@@ -5708,6 +5942,9 @@ IB.UI = (() => {
   IB.Bus.on('levelClear', ({ R }) => { if (R !== G.R) return; const c = R.lastClear; UI.banner(`Level ${R.level} cleared`, `${c.time.toFixed(0)}s · ${IB.Speed.band(c.mult).name}${c.bonus ? ` · efficiency +${IB.U.fmt(c.bonus)}` : ''}`, 1300); G.clearAt = performance.now(); });
   IB.Bus.on('levelStart', ({ R, info }) => { if (R !== G.R) return; UI.banner(info.kind === 'boss' ? info.archName : `Level ${R.level}`, info.kind === 'boss' ? 'Boss' : `${info.archName}${info.elite ? ' · elite' : ''}${info.treasure ? ' · treasure' : ''}`, 1600); });
   IB.Bus.on('eventResult', e => UI.toast(e.text));
+  IB.Bus.on('challengeTier', e => { const ch = IB.Challenges.byId[e.id], T = IB.Challenges.TIERS; for (const t of e.tiers) { const k = T.indexOf(t) + 1;
+    UI.popup({ icon: `<span class="ic" style="--c:var(--warn);--s:54px">${IB.Cards ? '' : ''}🏆</span>`, title: 'Challenge goal reached!', btn: 'Keep going',
+      lines: [`<b>${ch.name}</b>: you reached level ${t} (goal ${k} of ${T.length}).`, `<span class="gain">You earned ${ch.reward.text} — permanently, in every run.</span>`, k < T.length ? `Next goal: level ${T[k]}.` : 'That was the final goal. Well played.'] }); } G.persist(); });
   IB.Bus.on('band', e => { if (e.up && e.band >= 1) G.tip('speed'); });   // the band itself is shown by the in-arena speed gauge (corner) — never a banner over the play area
   IB.Bus.on('pickupDrop', e => { if (G.mode === 'play') G.tip(IB.Pickups.byId[e.id].relic ? 'relic' : 'pickups'); });
   IB.Bus.on('relic', e => { if (G.R && G.mode !== 'menu') UI.toast(`Relic: ${IB.Relics.byId[e.id].name} — ${IB.Relics.byId[e.id].text}`); });
@@ -5747,8 +5984,8 @@ IB.UI = (() => {
   document.addEventListener('pointerlockerror', () => { mouse.locked = false; if (performance.now() - mouse.unlockedAt > 1500 || ++mouse.errors >= 3) mouse.disabled = true; });
 
   /* ---------- input ---------- */
-  // screen → arena coordinates (accounts for the portrait zoom camera)
-  const toField = e => { const r = cv.getBoundingClientRect(), v = IB.Render.view(); return v.camX + (e.clientX - r.left) / r.width * v.viewW; };
+  // screen → arena coordinates
+  const toField = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * C.W; };
   const lastTap = { left: 0, right: 0 };
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('textarea, input')) return;
@@ -5846,8 +6083,16 @@ IB.UI = (() => {
   let rsT = 0, rsW = 0, rsH = 0;
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (w < 2) return; if (Math.abs(w - rsW) < 2 && Math.abs(h - rsH) < 2) return; rsW = w; rsH = h; IB.Render.resize(w, h); }
   new ResizeObserver(() => { clearTimeout(rsT); rsT = setTimeout(resize, rsW ? 120 : 0); }).observe(stage); resize();
-  G.applyView = () => { const z = IB.Render.setZoomMode(G.save.settings.zoom || 'auto'); stage.style.setProperty('--ar', (1.6 / z).toFixed(4)); rsW = 0; resize(); };
-  G.applyView(); addEventListener('resize', () => G.applyView());
+  /* Arena shape: a new run picks one (Settings → Arena shape; "auto" = tall on an upright phone) and keeps it.
+     applyShape() makes the page match the CURRENT run's shape (aspect ratio + html.shape-* class for the CSS). */
+  const uprightPhone = () => matchMedia('(pointer: coarse) and (orientation: portrait)').matches;
+  G.shapeForNewRun = () => { const s = G.save.settings.shape || 'auto'; return s === 'auto' ? (uprightPhone() ? 'tall' : 'wide') : s; };
+  G.applyShape = shape => { IB.World.set(shape); const h = document.documentElement; h.classList.toggle('shape-tall', shape === 'tall'); h.classList.toggle('shape-wide', shape !== 'tall');
+    stage.style.setProperty('--ar', IB.World.aspect(shape).toFixed(4)); document.documentElement.style.setProperty('--ar', IB.World.aspect(shape).toFixed(4)); rsW = 0; resize(); G.orientHint(); };
+  G.orientHint = () => { const el = document.querySelector('.rot'); if (!el) return; const tall = IB.World.tall, up = uprightPhone(), coarse = matchMedia('(pointer: coarse)').matches;
+    el.textContent = !coarse ? '' : tall && !up ? 'This run uses the tall arena: hold your phone upright.' : !tall && up ? 'This run uses the wide arena: turn your phone sideways (new runs started upright use the tall arena).' : '';
+    el.hidden = !el.textContent; };
+  addEventListener('resize', () => { rsW = 0; resize(); G.orientHint(); });
   function frame(now) {
     requestAnimationFrame(frame);
     let dt = Math.max(0, (now - last) / 1000); last = now;
@@ -5864,13 +6109,18 @@ IB.UI = (() => {
         if (R.state === 'clear' && R.phase === 'level' && G.clearAt && now - G.clearAt > 1100) { G.clearAt = 0; F.onClear(R); enterPhase(); }
         autosave += dt; if (autosave > 5) { autosave = 0; G.saveRun(); }
       } else pollPad();
-      IB.Render.draw(G.R && G.mode !== 'menu' ? G.R : G.demo(), 1, G.paused ? 0 : dt);
+      const shown = G.R && G.mode !== 'menu' ? G.R : G.demo();
+      if (shown && shown.shape && IB.World.shape !== shown.shape) G.applyShape(shown.shape);   // safety net: the page always matches the run on screen
+      IB.Render.draw(shown, 1, G.paused ? 0 : dt);
       hudT += dt; if (hudT > .1 && G.R) { hudT = 0; UI.hud(G.R); }
       G.frames++;
     } catch (e) { if ((G.errors = (G.errors || 0) + 1) < 5) console.error('[Breaker]', e); }
   }
   let demoR = null;
-  G.demo = () => { if (!demoR) { try { demoR = IB.Sim.newRun(IB.Save.fresh(), { seed: 12 }); IB.Sim.startLevel(demoR, 14, 'battle'); demoR.balls = []; } catch (e) { demoR = null; } } return demoR; };
+  // the menu background: a quiet level in the shape the NEXT run would use
+  G.demo = () => { const want = G.shapeForNewRun();
+    if (!demoR || demoR.shape !== want) { try { demoR = IB.Sim.newRun(IB.Save.fresh(), { seed: 12, shape: want }); IB.Sim.startLevel(demoR, 14, 'battle'); demoR.balls = []; } catch (e) { demoR = null; } }
+    if (demoR && IB.World.shape !== demoR.shape) G.applyShape(demoR.shape); return demoR; };
   /* Developer access: ?dev=<passphrase> in the address unlocks the cheat menu on this device (then the parameter is removed). */
   try { const q = new URLSearchParams(location.search), d = q.get('dev') || (location.hash.match(/dev=([^&]+)/) || [])[1];
     if (d) { if (IB.Cheats.tryUnlock(G.save, decodeURIComponent(d))) { G.persist(); setTimeout(() => UI.toast('Cheat menu unlocked on this device: press ` or the 🛠 button.'), 400); } q.delete('dev'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch (e) {}

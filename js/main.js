@@ -40,8 +40,8 @@
   };
   G.openBuild = () => { if (!G.R || G.mode === 'menu' || G.fullOpen) return; if (G.mode === 'play' && !G.paused) pause(); UI.setBack(UI.curOv()); UI.showOverlay('build'); };
   G.openHelp = () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('help'); };
-  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.paused = false; enterPhase(); lockMouse(); };
-  G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
+  G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { shape: G.shapeForNewRun(), startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.applyShape(G.R.shape); G.paused = false; enterPhase(); lockMouse(); };
+  G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); G.applyShape(G.R.shape); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
   G.pickCard = i => { if (F.pickCard(G.R, i)) enterPhase(); };
   G.pickStarter = i => { F.pickStarter(G.R, i); enterPhase(); };
   G.skipDraft = () => { F.skipDraft(G.R); enterPhase(); };
@@ -56,6 +56,9 @@
   IB.Bus.on('levelClear', ({ R }) => { if (R !== G.R) return; const c = R.lastClear; UI.banner(`Level ${R.level} cleared`, `${c.time.toFixed(0)}s · ${IB.Speed.band(c.mult).name}${c.bonus ? ` · efficiency +${IB.U.fmt(c.bonus)}` : ''}`, 1300); G.clearAt = performance.now(); });
   IB.Bus.on('levelStart', ({ R, info }) => { if (R !== G.R) return; UI.banner(info.kind === 'boss' ? info.archName : `Level ${R.level}`, info.kind === 'boss' ? 'Boss' : `${info.archName}${info.elite ? ' · elite' : ''}${info.treasure ? ' · treasure' : ''}`, 1600); });
   IB.Bus.on('eventResult', e => UI.toast(e.text));
+  IB.Bus.on('challengeTier', e => { const ch = IB.Challenges.byId[e.id], T = IB.Challenges.TIERS; for (const t of e.tiers) { const k = T.indexOf(t) + 1;
+    UI.popup({ icon: `<span class="ic" style="--c:var(--warn);--s:54px">${IB.Cards ? '' : ''}🏆</span>`, title: 'Challenge goal reached!', btn: 'Keep going',
+      lines: [`<b>${ch.name}</b>: you reached level ${t} (goal ${k} of ${T.length}).`, `<span class="gain">You earned ${ch.reward.text} — permanently, in every run.</span>`, k < T.length ? `Next goal: level ${T[k]}.` : 'That was the final goal. Well played.'] }); } G.persist(); });
   IB.Bus.on('band', e => { if (e.up && e.band >= 1) G.tip('speed'); });   // the band itself is shown by the in-arena speed gauge (corner) — never a banner over the play area
   IB.Bus.on('pickupDrop', e => { if (G.mode === 'play') G.tip(IB.Pickups.byId[e.id].relic ? 'relic' : 'pickups'); });
   IB.Bus.on('relic', e => { if (G.R && G.mode !== 'menu') UI.toast(`Relic: ${IB.Relics.byId[e.id].name} — ${IB.Relics.byId[e.id].text}`); });
@@ -95,8 +98,8 @@
   document.addEventListener('pointerlockerror', () => { mouse.locked = false; if (performance.now() - mouse.unlockedAt > 1500 || ++mouse.errors >= 3) mouse.disabled = true; });
 
   /* ---------- input ---------- */
-  // screen → arena coordinates (accounts for the portrait zoom camera)
-  const toField = e => { const r = cv.getBoundingClientRect(), v = IB.Render.view(); return v.camX + (e.clientX - r.left) / r.width * v.viewW; };
+  // screen → arena coordinates
+  const toField = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * C.W; };
   const lastTap = { left: 0, right: 0 };
   addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('textarea, input')) return;
@@ -194,8 +197,16 @@
   let rsT = 0, rsW = 0, rsH = 0;
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (w < 2) return; if (Math.abs(w - rsW) < 2 && Math.abs(h - rsH) < 2) return; rsW = w; rsH = h; IB.Render.resize(w, h); }
   new ResizeObserver(() => { clearTimeout(rsT); rsT = setTimeout(resize, rsW ? 120 : 0); }).observe(stage); resize();
-  G.applyView = () => { const z = IB.Render.setZoomMode(G.save.settings.zoom || 'auto'); stage.style.setProperty('--ar', (1.6 / z).toFixed(4)); rsW = 0; resize(); };
-  G.applyView(); addEventListener('resize', () => G.applyView());
+  /* Arena shape: a new run picks one (Settings → Arena shape; "auto" = tall on an upright phone) and keeps it.
+     applyShape() makes the page match the CURRENT run's shape (aspect ratio + html.shape-* class for the CSS). */
+  const uprightPhone = () => matchMedia('(pointer: coarse) and (orientation: portrait)').matches;
+  G.shapeForNewRun = () => { const s = G.save.settings.shape || 'auto'; return s === 'auto' ? (uprightPhone() ? 'tall' : 'wide') : s; };
+  G.applyShape = shape => { IB.World.set(shape); const h = document.documentElement; h.classList.toggle('shape-tall', shape === 'tall'); h.classList.toggle('shape-wide', shape !== 'tall');
+    stage.style.setProperty('--ar', IB.World.aspect(shape).toFixed(4)); document.documentElement.style.setProperty('--ar', IB.World.aspect(shape).toFixed(4)); rsW = 0; resize(); G.orientHint(); };
+  G.orientHint = () => { const el = document.querySelector('.rot'); if (!el) return; const tall = IB.World.tall, up = uprightPhone(), coarse = matchMedia('(pointer: coarse)').matches;
+    el.textContent = !coarse ? '' : tall && !up ? 'This run uses the tall arena: hold your phone upright.' : !tall && up ? 'This run uses the wide arena: turn your phone sideways (new runs started upright use the tall arena).' : '';
+    el.hidden = !el.textContent; };
+  addEventListener('resize', () => { rsW = 0; resize(); G.orientHint(); });
   function frame(now) {
     requestAnimationFrame(frame);
     let dt = Math.max(0, (now - last) / 1000); last = now;
@@ -212,13 +223,18 @@
         if (R.state === 'clear' && R.phase === 'level' && G.clearAt && now - G.clearAt > 1100) { G.clearAt = 0; F.onClear(R); enterPhase(); }
         autosave += dt; if (autosave > 5) { autosave = 0; G.saveRun(); }
       } else pollPad();
-      IB.Render.draw(G.R && G.mode !== 'menu' ? G.R : G.demo(), 1, G.paused ? 0 : dt);
+      const shown = G.R && G.mode !== 'menu' ? G.R : G.demo();
+      if (shown && shown.shape && IB.World.shape !== shown.shape) G.applyShape(shown.shape);   // safety net: the page always matches the run on screen
+      IB.Render.draw(shown, 1, G.paused ? 0 : dt);
       hudT += dt; if (hudT > .1 && G.R) { hudT = 0; UI.hud(G.R); }
       G.frames++;
     } catch (e) { if ((G.errors = (G.errors || 0) + 1) < 5) console.error('[Breaker]', e); }
   }
   let demoR = null;
-  G.demo = () => { if (!demoR) { try { demoR = IB.Sim.newRun(IB.Save.fresh(), { seed: 12 }); IB.Sim.startLevel(demoR, 14, 'battle'); demoR.balls = []; } catch (e) { demoR = null; } } return demoR; };
+  // the menu background: a quiet level in the shape the NEXT run would use
+  G.demo = () => { const want = G.shapeForNewRun();
+    if (!demoR || demoR.shape !== want) { try { demoR = IB.Sim.newRun(IB.Save.fresh(), { seed: 12, shape: want }); IB.Sim.startLevel(demoR, 14, 'battle'); demoR.balls = []; } catch (e) { demoR = null; } }
+    if (demoR && IB.World.shape !== demoR.shape) G.applyShape(demoR.shape); return demoR; };
   /* Developer access: ?dev=<passphrase> in the address unlocks the cheat menu on this device (then the parameter is removed). */
   try { const q = new URLSearchParams(location.search), d = q.get('dev') || (location.hash.match(/dev=([^&]+)/) || [])[1];
     if (d) { if (IB.Cheats.tryUnlock(G.save, decodeURIComponent(d))) { G.persist(); setTimeout(() => UI.toast('Cheat menu unlocked on this device: press ` or the 🛠 button.'), 400); } q.delete('dev'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } } catch (e) {}

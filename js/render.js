@@ -21,31 +21,17 @@ IB.Render = (() => {
   const fx = { parts: [], rings: [], arcs: [], nums: [], flashes: [], texts: [], chunks: [], motes: [], sweep: 0, flash: 0, combo: null, shake: 0 };
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); }
   function setSettings(s) { settings = Object.assign(settings, s); }
-  /* View: zoom > 1 is the portrait camera — the arena is shown bigger and the view slides sideways to follow the play. */
-  let zoom = 1, camX = 0, qcap = 2, lastW = 0, lastH = 0;
-  const view = () => ({ camX, viewW: C.W / zoom, zoom });
-  function setZoomMode(m) {
-    const portrait = typeof matchMedia !== 'undefined' && matchMedia('(orientation: portrait) and (pointer: coarse)').matches;
-    zoom = !portrait || m === 'off' ? 1 : m === 'auto' ? 1.5 : Math.max(1, +m || 1); camX = Math.min(Math.max(0, camX), C.W - C.W / zoom); return zoom;
-  }
+  /* The canvas always shows the whole arena (the arena itself changes shape per run: see IB.World). */
+  let qcap = 2, lastW = 0, lastH = 0;
+  const view = () => ({ camX: 0, viewW: C.W });
   const QUAL = { high: 2, balanced: 1.5, low: 1 };
   function setQuality(q) { qcap = QUAL[q] || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 1.5 : 2); if (lastW) resize(lastW, lastH, true); }
   function lowerQuality() { if (qcap <= 1) return false; qcap = qcap > 1.5 ? 1.5 : 1; if (lastW) resize(lastW, lastH, true); return true; }
   function resize(w, h) {
     dpr = Math.min(qcap, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     if (w < 2 || h < 2) return false; lastW = w; lastH = h;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / (C.W / zoom);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); scale = cv.width / C.W;
     sprites.clear(); cracks.clear(); bg = buildBg(); return true;
-  }
-  // follow the paddle and the ball most likely to need catching
-  function updateCam(R, rdt) {
-    if (zoom <= 1 || !R || !R.paddle) { camX = 0; return; }
-    const p = R.paddle, vw = C.W / zoom; let b = null;
-    for (const o of R.balls) if (o.alive && o.vy > 0 && (!b || o.y > b.y)) b = o;
-    const f = b ? p.x * .55 + b.x * .45 : p.x;
-    let t = Math.min(Math.max(f - vw / 2, p.x + p.w / 2 + 30 - vw), p.x - p.w / 2 - 30);   // the paddle is always on screen
-    t = Math.min(Math.max(0, t), C.W - vw);
-    camX += (t - camX) * Math.min(1, (rdt || .016) * 7);
   }
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   function noise(g, w, h, col, n, sz = 1.2) { g.fillStyle = col; for (let i = 0; i < n; i++) { const x = Math.random() * w, y = Math.random() * h; g.globalAlpha = .15 + Math.random() * .35; g.fillRect(x, y, sz, sz); } g.globalAlpha = 1; }
@@ -181,11 +167,10 @@ IB.Render = (() => {
   /* ---------------- main draw ---------------- */
   function draw(R, alpha, rdt) {
     updateFx(rdt);
-    updateCam(R, rdt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (bg) ctx.drawImage(bg, -camX * scale, 0);
+    if (bg) ctx.drawImage(bg, 0, 0);
     const sh = fx.shake, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
-    ctx.setTransform(scale, 0, 0, scale, (sx - camX) * scale, sy * scale);
+    ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
     if (!R) return;
     minR = 3.6 * dpr / scale; minPadH = 7 * dpr / scale;   // never draw the ball or paddle too small to see
     scaleLog = R.scaleLog || 0;
@@ -519,9 +504,8 @@ IB.Render = (() => {
     ctx.globalAlpha = 1;
   }
   function drawBossBar(R) {
-    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) / 2 * scale, 0);   // centred on screen, not in the world
     const B = R.boss, core = B.core; const f = clamp(core.hp / core.maxHp, 0, 1);
-    const x = 300, w = C.W - 600, y = 14;
+    const x = C.W * .2, w = C.W * .6, y = 14;
     ctx.fillStyle = 'rgba(16,12,9,.85)'; rr(ctx, x - 10, y - 6, w + 20, 34, 6); ctx.fill(); ctx.strokeStyle = PAL.brassD; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.font = '700 13px "Cinzel", serif'; ctx.fillStyle = PAL.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(B.name.toUpperCase(), x, y + 5);
     ctx.textAlign = 'right'; ctx.font = '600 12px "Barlow Semi Condensed", sans-serif'; ctx.fillStyle = PAL.mute; ctx.fillText(IB.U.fmtS(core.hp, R.scaleLog) + ' / ' + IB.U.fmtS(core.maxHp, R.scaleLog), x + w, y + 5);
@@ -534,7 +518,7 @@ IB.Render = (() => {
   function onBand(e) { if (e.up && e.band >= 1) { bandFlash = 2.2; bandFlashI = e.band; } }
   const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
   function drawPressure(R, rdt) {
-    ctx.setTransform(scale, 0, 0, scale, -camX * scale, 0);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     if (bandFlash > 0) bandFlash -= rdt || 0;
     const T = R.time, bi = T.band; if (R.state !== 'play' && R.state !== 'serve') return;
     const B = IB.CFG.speed.bands[bi], col = B.col;
@@ -543,7 +527,6 @@ IB.Render = (() => {
       for (const side of [0, 1]) { const g = ctx.createLinearGradient(side ? C.W : 0, 0, side ? C.W - 70 : 70, 0); g.addColorStop(0, hexA(col, k)); g.addColorStop(1, hexA(col, 0)); ctx.fillStyle = g; ctx.fillRect(side ? C.W - 70 : 0, 0, 70, C.H); }
     }
     if (bi < 1 && bandFlash <= 0) return;
-    ctx.setTransform(scale, 0, 0, scale, (C.W / zoom - C.W) * scale, 0);   // gauge sticks to the screen's top-right corner
     // gauge
     const f = bandFlash > 0 ? Math.max(0, bandFlash - 1.6) / .6 : 0, sc = 1 + f * .35, w = 290, h = 54, x = C.W - 16 - w, y = 12;
     ctx.save(); ctx.translate(x + w, y); ctx.scale(sc, sc); ctx.translate(-w, 0);
@@ -557,5 +540,5 @@ IB.Render = (() => {
     for (let i = 0; i < 5; i++) { ctx.fillStyle = i <= bi ? IB.CFG.speed.bands[i].col : 'rgba(255,255,255,.18)'; ctx.fillRect(w - 12 - (5 - i) * 14 + 2, 38, 11, 6); }
     ctx.restore();
   }
-  return { init, resize, view, setZoomMode, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
+  return { init, resize, view, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
 })();

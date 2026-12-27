@@ -1,0 +1,131 @@
+# Infinite Breaker — architecture and working guide
+
+This is the map of the code: how a frame runs, where each kind of content lives, how the systems
+talk to each other, and the rules that keep things from breaking. Read this before changing anything.
+For a full list of the content itself, see `docs/CATALOG.md` (generated: `node tools/catalog.js`).
+
+## 1. The big picture
+
+```
+index.html (layout + CSS)      js/*.js (classic scripts, one global namespace: IB)
+        │                                  │
+        └──────────── python3 build.py ────┴──► dist/index.html  (single file: the artifact / GitHub Pages)
+```
+
+* **Simulation files never touch the DOM** (core, theme, meta, sim, status, upgrades, levels, bosses,
+  abilities, relics, route, flow, challenges, cheats, cards). The tests load them in Node through
+  `tests/harness.js` and run whole runs headless.
+* **Presentation files** (render, audio, ui, main) read the run state and listen on `IB.Bus`.
+  A presentation error can never stop the simulation (bus listeners are isolated).
+
+### Load order (build.py and index.html use the same list)
+core → theme → meta → sim → status → upgrades → levels → bosses → abilities → relics → route → flow →
+challenges → cheats → cards → render → audio → ui → main. A file may only use files above it at load
+time (relics.js reads `IB.Upgrades` at load, so it must stay below upgrades.js).
+
+## 2. One frame
+
+`main.js` loop (requestAnimationFrame):
+1. Input is read (mouse / keys / gamepad / touch pad) into `inp`.
+2. **Lag guard**: a frame longer than 50 ms counts as 1/60 s. The game never jumps ahead after a stall.
+3. `Sim.step(R, 1/120, inp)` runs in fixed steps (at most 3 per frame).
+4. `Render.draw(R)` draws the arena; `UI.hud(R)` updates the HUD every 0.1 s.
+
+`Sim.step` moves the paddle, balls, projectiles, pickups and enemies, resolves collisions and runs the
+**hooks** (below). When all bricks are gone `clearLevel` fires and `Flow.onClear` takes over.
+
+## 3. Run lifecycle (js/flow.js)
+
+`Flow.start` → level → `onClear` → **draft** (pick upgrade cards) → **route** (map: pick the next stop)
+→ optional **stop** (merchant / event / recovery / vault) → next level … → `finish` (bank points, record
+challenge goals, mastery XP). `IB.Save.snapshot / restore` save a run between levels and mid-level.
+
+Each level is one **path step** (`R.path`): the route options not taken, the stop and what was picked,
+and marks (lives lost, relics, curses, upgrades, evolutions). The route screen and the run summary draw it
+as the left-to-right map (`mapHTML` in ui.js).
+
+## 4. Arena shapes (IB.World in core.js)
+
+A run is **wide** (16:10, computers and sideways phones) or **tall** (narrower and taller, phones held
+upright). The shape is picked when the run starts (Settings → Arena shape; "Automatic" = tall on an
+upright phone), saved with the run, and never changes mid-run.
+
+* `IB.World.set(shape)` rewrites `IB.CFG.W/H`, paddle size/position, serve height, brick grid and ball
+  speed. **Never cache these values at load time**; read `IB.CFG` when you need them.
+* Bosses are laid out in wide coordinates and squeezed sideways for the tall arena (bosses.js `build`).
+  New fixed positions for wide-arena designs should use `IB.World.sx(x)`.
+* `tests/shape_balance.js` compares clear time and lives lost in both shapes (keep the ratio near 1).
+* The page follows the shape through `html.shape-tall` / `html.shape-wide` and the `--ar` CSS variable
+  (`G.applyShape` in main.js). The tall phone layout (no scrolling) is the `TALL ARENA` block in index.html.
+
+## 5. Hooks: how content plugs into the game
+
+Every upgrade family, evolution, relic, curse, challenge and timed pickup can define `hooks`:
+
+| Hook | When | Event fields |
+|---|---|---|
+| `mods(R, r, m)` | stats are rebuilt | `m` = run modifiers (dmg, paddleW, energy, grace …) |
+| `levelStart` | a level is built | level info |
+| `tick(R, r, dt)` | every physics step | dt in game seconds |
+| `preHit` / `hit` / `damage` / `kill` | the damage pipeline | `ev.t` target, `ev.raw`, `ev.ball`, `ev.src` … |
+| `paddle` | a ball rebounds off the paddle | `ev.ball`, `ev.perfect` |
+| `wall`, `netBounce`, `absorb`, `ballOut`, `ballLost`, `spawnBall`, `projHit` | as named | |
+| `pickup` | a pickup is caught | `ev.id`, `ev.good` |
+| `bumper`, `portal`, `beat`, `slowdown`, `save`, `dash`, `wave` | the new mechanics fire | `ev.ball`, `ev.bumper` |
+| `levelClear`, `lifeLost`, `band`, `ability` | as named | |
+
+`r` is the **effective rank**: upgrade rank + relic resonance. Evolutions, curses and relics get 1 or their
+copy count. **Adding a new hook type?** Add its name to `HOOKS` in sim.js and call `S.run(R, 'name', ev)`.
+`IB.Bus.emit(...)` is only for presentation (sounds, particles, toasts), never for game rules.
+
+## 6. The interaction systems
+
+| System | Where | What it does |
+|---|---|---|
+| Synergy | `PAIRS` + `syn` in upgrades.js | Each owned partner gives an upgrade +10% damage (max +50%). Text: `SYNTEXT` in cards.js (only real interactions). |
+| Evolutions | `EVO` in upgrades.js | Two upgrades at rank 3 (2 with Evolution Lab) unlock a new effect. New evolutions keep their effect in their own `hooks`. |
+| Catch bonuses | `CATCH` in upgrades.js | Owned upgrades react when a good pickup is caught (twice with Workshop "Quick Hands"). |
+| Relic resonance | `PAIRS` in relics.js, `rebuildHooks` in sim.js | Each relic gives two upgrades +1 effective rank (`IB.Relics.resoBonus`; more with "Resonance Chamber"). |
+| Mastery | `S.masteryLevel`, flow.js finish | Permanent +3% damage per mastery level of an upgrade, earned by playing it. |
+| Workshop | meta.js | Permanent nodes; `compute(ranks)` turns them into the run's `R.M` stats. |
+
+## 7. Stop options are data (js/route.js)
+
+Every event, merchant item, recovery and vault option is `{ label, give: [effect], take: [effect], cond?, outcomes?, arm? }`.
+Effects are typed (`ranks`, `relic`, `curse`, `lives`, `scrap`, `elite`, `siege`, `drafts` …, see `FX`). Each
+type knows its text, its timing (now / next level / after next level / rest of run) and how to apply
+itself. `finish(o)` derives `apply()` and `can()` from the effects, so **the screen and the game can never
+disagree**. The UI turns each effect into a row (`effRow` in ui.js) with an icon, a timing pill and a
+details panel. Choices are made with a button, never by tapping the card.
+
+## 8. Adding content (checklist)
+
+* **Upgrade family**: `fam({...})` in upgrades.js (id, name, cat, tags, syn, text, desc(r), milestones, hooks)
+  → icon `I.<id>`, `SHORT`, `SHORT2` and stat lines `S.<id>` in cards.js → optional `CATCH` entry → run tests.
+* **Evolution**: an entry in `EVO` with `needs` and `hooks` (preferred) → `SYNTEXT` for the pair.
+* **Relic**: an entry in relics.js (cap, icon, text, hooks) → `PAIRS` resonance entry.
+* **Workshop node**: `node({...})` or `ks({...})` in meta.js → `NODE` short/value and icon in cards.js →
+  default field in `base()`.
+* **Event**: an entry in `EVENTS` using effect data. Use `cond` + `arm` for promises paid later, `outcomes` for gambles.
+* **Glossary term**: `GLOSS` (+ `ALIAS` for plurals) in cards.js. Terms in any description are auto-linked.
+* Text rules: `SHORT` lines ≤ 45 characters; distances in brick widths (`IB.U.bw`), never pixels;
+  say when and for how long things happen.
+
+## 9. Tests (run after EVERY change)
+
+```
+node tests/suite.js                 # logic: every family/evo/ability/curse/pickup/boss, flow, saves, shapes
+python3 build.py && python3 tests/browser.py   # the real page in Chromium: desktop, phone (both shapes), flows
+node tests/progression.js 12        # career simulation: levels reached over 12 runs (balance)
+node tests/shape_balance.js         # wide vs tall difficulty
+```
+`ONLY=regex node tests/suite.js` runs a subset; `TRACE=1` prints each test name (to find a hang).
+
+## 10. Pitfalls we have hit before
+
+* The spatial hash (`S.query/near`) is rebuilt during `step`; headless tests that damage bricks without
+  stepping must call `S.rebuildHash(R)` first.
+* `IB.World.set` is global: creating a run (even the menu demo) changes it. `G.applyShape` keeps the page in sync.
+* Clicking a card centre in browser tests can land on nested buttons; tests click headings or buttons.
+* Overlays ignore clicks for 0.35 s after opening and need press and release on the same element (anti mis-click).
+* Two evolutions once shared an id; the "content ids are unique" test now catches that.

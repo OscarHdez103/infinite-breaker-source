@@ -2,6 +2,10 @@
 
 `index.html` + `js/*.js` is the modular source. `python3 build.py` bundles it into `dist/index.html` (one self-contained page — that is what the artifact runs).
 
+**Start here:** `docs/ARCHITECTURE.md` explains how a frame runs, the hook system, arena shapes, the
+interaction systems, how to add content and which tests to run. `docs/CATALOG.md` lists every upgrade,
+evolution, relic, pickup, ability, curse, Workshop node and event (regenerate it with `node tools/catalog.js`).
+
 ## Modules (load order)
 | File | What it owns |
 |---|---|
@@ -17,7 +21,7 @@
 | `relics.js` | Relics: rare whole-run pickups that stack (with caps); registered as `r_<id>` pickups |
 | `cheats.js` | Passphrase-locked developer menu (only a SHA-256 hash is stored; change it with `tools/set_cheat_pass.py`) |
 | `challenges.js` | Challenge runs: rule sets with the same hooks as upgrades, goal tiers (levels 8/16/28) and permanent rewards |
-| `route.js` | Route map, merchant, recovery, vault, events |
+| `route.js` | Route stops: the give/take **effects vocabulary** (`FX`), merchant, recovery, vault, events |
 | `flow.js` | Run flow (level → draft → route → stop), payouts, versioned saves, run snapshots |
 | `cards.js` | Presentation data: an icon (SVG path data, also drawn on canvas), a one-line summary and `stats(rank)` lines for every upgrade, node, ability and pickup |
 | `render.js`, `audio.js`, `ui.js`, `main.js` | Presentation only (`ui.js` has the build view, Workshop board, tutorial tips and How to play) |
