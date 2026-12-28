@@ -85,7 +85,9 @@ IB.Enemies = (() => {
 IB.Levels = (() => {
   const C = IB.CFG, { clamp, mulberry32, shuffle } = IB.U;
   // health exponent grows slightly faster with depth (quadratic term): it always overtakes a build's polynomial growth eventually
-  const unitLog = n => (n - 1) * Math.log(C.scale.hpGrowth) + C.scale.hpQuad * (n - 1) ** 2 + Math.log(1 + C.scale.hpLinear * (n - 1));
+  // evoHp: bricks toughen by +80% between levels 6 and 20, the stretch where builds start to evolve
+  const evoGate = n => { const k = Math.max(0, Math.min(1, (n - 6) / 14)); return Math.log(1 + C.scale.evoHp * k * k * (3 - 2 * k)); };
+  const unitLog = n => evoGate(n) + (n - 1) * Math.log(C.scale.hpGrowth) + C.scale.hpQuad * (n - 1) ** 2 + Math.log(1 + C.scale.hpLinear * (n - 1));
   const unit = n => Math.exp(unitLog(n));   // brick health unit (real size); combat stores health relative to it
   const reward = n => C.scale.rewardBase * Math.exp(Math.min(667, (n - 1) * Math.log(C.scale.rewardGrowth) + C.scale.rewardQuad * (n - 1) ** 2));   // points per ordinary brick
   const brickCount = n => 20 + 4 * (n - 1);

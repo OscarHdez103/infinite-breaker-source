@@ -99,7 +99,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .mini{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--panel2);border-radius:10px;border:1px solid var(--edge)}
 .mini .ic{--s:30px}
 .gain{color:var(--good);font-size:14px}.cost{color:var(--danger);font-size:14px}
-.gain::before{content:"+ ";font-weight:700}.cost::before{content:"− ";font-weight:700}
+.gain:not(.par .gain):not(.fitl .gain)::before{content:"+ ";font-weight:700}.cost::before{content:"− ";font-weight:700}
 .full{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .full>header{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--edge);flex-wrap:wrap;background:var(--bg2)}
 .full>header h2{font-size:24px;margin-right:auto}
@@ -236,6 +236,9 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .rlab{position:absolute;transform:translateY(-50%);font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none}.rlab small{display:block;color:var(--mute);font-weight:500;font-size:12px}
 .rmk{position:absolute;transform:translateX(-50%);display:flex;gap:2px;font-size:13px;font-weight:800;white-space:nowrap;cursor:help}.rmk i{font-style:normal}
 .rleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-bottom:10px}.rleg i{font-style:normal;font-weight:800;margin-right:3px}.rleg .dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);opacity:.6;vertical-align:-1px}.rleg .dot.stop{border-radius:2px;transform:rotate(45deg)}
+.parents{display:grid;gap:5px;margin-top:6px}.par{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:13px;line-height:1.3;background:var(--panel2);border:1px solid var(--edge);border-radius:9px;padding:5px 8px;cursor:help}
+.effrow.rich{align-items:start}.effrow.rich .et{grid-column:2/-1}.effrow.rich .when{grid-column:2;justify-self:start}.effrow.rich .chev{grid-column:3/-1;justify-self:end}
+.fitl{border-top:1px dashed var(--edge2);padding-top:3px;margin-top:4px!important}
 .popup{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,6,8,.55);padding:16px}.popup[hidden]{display:none}
 .popc{background:var(--panel);border:2px solid var(--warn);border-radius:16px;padding:18px 20px;max-width:420px;width:100%;text-align:center;display:grid;gap:8px;justify-items:center;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:popin .25s ease-out}
 .popc h3{margin:0;font-size:22px}.popc p{margin:0}.popc .primary{min-width:140px;min-height:44px;margin-top:4px}
@@ -392,6 +395,7 @@ html.shape-tall .stage{width:var(--w);justify-self:center}
 <script src="js/sim.js"></script>
 <script src="js/status.js"></script>
 <script src="js/upgrades.js"></script>
+<script src="js/evolutions.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/bosses.js"></script>
 <script src="js/abilities.js"></script>

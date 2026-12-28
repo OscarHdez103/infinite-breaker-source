@@ -14,7 +14,8 @@ evolution, relic, pickup, ability, curse, Workshop node and event (regenerate it
 | `meta.js` | Permanent Workshop nodes: branches, scaling/capped/unlock/cross kinds, costs, `compute(ranks)` → run stats |
 | `sim.js` | Run state, speed system, physics, broadphase, **damage pipeline**, hooks, lives/clear/run end. No DOM. |
 | `status.js` | Heat, chill, poison, corrosion, fracture, mark, charges, reservoir; reactions |
-| `upgrades.js` | Run-upgrade families, evolutions, drafting |
+| `upgrades.js` | Run-upgrade families, drafting |
+| `evolutions.js` | All evolutions and `IB.Ents`, the engine for summoned things (black holes, blades, clouds, guns) |
 | `levels.js` | Brick types, enemies, procedural level archetypes (with compatibility rules) |
 | `bosses.js` | Boss machines, mutations |
 | `abilities.js` | Active abilities (+ mastery), curses, temporary pickups |
@@ -57,3 +58,5 @@ See **DEPLOY.md** for GitHub Pages (serve the repository root; `.nojekyll` and `
 ## Clarity rules
 - Every family needs a `SHORT` line (≤45 chars) and `S` stats in `cards.js`; glossary terms in any description are linked automatically (`Cards.gloss`). Add new terms to `GLOSS`.
 - Synergy: each owned partner gives a family +10% damage (max +50%, `sim.rebuildHooks` → `R.synCount`). Pair-specific notes live in `SYNTEXT`; only describe interactions that really exist in code.
+
+Design principles (creativity first): `docs/DESIGN.md`.

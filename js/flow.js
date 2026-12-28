@@ -47,7 +47,7 @@ IB.Flow = (() => {
     return true;
   }
   function skipDraft(R) { R.scrap += 3; R.draftsLeft = 1; R.cards = [{ kind: 'skip' }]; R.draftsLeft = 0; R.cards = null; if (R.afterDraft === 'level') { R.phase = 'level'; S.startLevel(R, R.level + 1, 'battle'); } else toRoute(R); }
-  function reroll(R) { if (R.rerolls <= 0 || !R.cards) return false; R.rerolls--; R.cards = U.draft(R, R.cards.length); return true; }
+  function reroll(R) { if (R.rerolls <= 0 || !R.cards) return false; R.rerolls--; R.cards = U.draft(R, R.cards.filter(c => c.kind !== 'evo').length || R.M.choices); return true; }
   function banish(R, i) {
     const c = R.cards && R.cards[i]; if (!c || c.kind === 'evo' || R.banishes <= 0) return false;
     R.banishes--; R.banished[c.id] = true;

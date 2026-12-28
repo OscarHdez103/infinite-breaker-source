@@ -525,10 +525,10 @@ IB.Upgrades = (() => {
   /* ============ BUILD-DEFINING ============ */
   fam({ id: 'monolith', name: 'Monolith', cat: 'build', tags: ['impact'], syn: ['lastball', 'overkill', 'pierce'],
     text: 'All ball generation is absorbed into one enormous main ball.',
-    desc: r => `Main ball damage ×${(1.5 + r * .3).toFixed(1)} and larger. Any new ball is absorbed, adding 35% of its power to the main ball.`,
+    desc: r => `Main ball damage ×${(1.5 + r * .3).toFixed(1)} and larger. Any new ball is absorbed, adding 35% of its power (counted up to 1× ball power) to the main ball.`,
     needs: R => !R.upg.swarm,
     acquire(R) { for (const b of R.balls) if (b.main) { b.baseR = C.ball.r + 4; b.r = Math.max(b.r, b.baseR); } },
-    hooks: { spawnBall(R, r, b) { const m = R.balls.find(x => x.main); if (!m || b === m) return; m.power += b.power * .35; b.alive = false; b.fusedAway = true; },
+    hooks: { spawnBall(R, r, b) { const m = R.balls.find(x => x.main); if (!m || b === m) return; m.power += Math.min(1, b.power) * .35; b.alive = false; b.fusedAway = true; },
       preHit(R, r, ev) { if (ev.ball.main) ev.raw *= 1.5 + r * .3; },
       levelStart(R) { R._mono = true; } },
     mods(R, r, m) { } });
@@ -596,7 +596,7 @@ IB.Upgrades = (() => {
     hooks: { levelStart(R, r) { R.anchor = Math.min(4, 1 + Math.floor(r / 3)); },
       ballOut(R, r, ev) { const b = ev.ball; if (ev.saved || !(R.anchor > 0) || R.balls.filter(x => x.alive && x !== b).length) return; const h = b.anchorHist; if (!h || h.length < 2) return;
         const [x, y] = h[0]; R.anchor--; b.x = x; b.y = Math.min(y, C.H * .6); const sp = Math.hypot(b.vx, b.vy); b.vx = (R.rng() - .5) * sp * .6; b.vy = -Math.sqrt(sp * sp - b.vx * b.vx); ev.saved = true;
-        if (R.M.cross.anchorTime) S.relieve(R, 5); if (r > 9) S.areaDamage(R, x, y, 150, 1 + (r - 9) * .4, { type: 'shock', src: 'anchor', depth: 1, proc: .3, max: 12 }); IB.Bus.emit('rewind', { x, y }); } } });
+        if (R.M.cross.anchorTime) S.relieve(R, 5); if (r > 9) S.areaDamage(R, x, y, 150, 1 + (r - 9) * .4, { type: 'shock', src: 'anchor', depth: 1, proc: .3, max: 12 }); S.run(R, 'rewind', { ball: b }); IB.Bus.emit('rewind', { x, y }); } } });
   fam({ id: 'capnet', name: 'Capacitor Network', cat: 'destruction', tags: ['shock', 'status'], syn: ['chain', 'tether', 'conductor', 'catalyst'],
     text: 'Electric damage charges bricks; a fully charged brick discharges into its neighbours.',
     desc: r => `Shock damage adds charge. At ${Math.max(2, 5 - (r >> 2))} charge a brick discharges: arcs to ${R0().evo?.tesla ? 6 : 3} neighbours for ${(.6 + r * .2).toFixed(1)}× each.`,
@@ -792,85 +792,10 @@ IB.Upgrades = (() => {
         if (r >= 5) S.areaDamage(R, R.paddle.x, R.paddle.y - 60, 180, .6 * ev.ball.power, { type: 'shock', src: 'metronome', depth: 1, proc: .3, max: 10 }); } } });
 
   /* ============ EVOLUTIONS ============ */
-  const EVO = [
-    { id: 'pinball', name: 'Pinball Wizard', needs: ['bumpers', 'elastic'], text: '+1 bumper. Every bump counts as a wall bounce (feeding Elasticity) and zaps one more brick.' },
-    { id: 'dipole', name: 'Dipole Storm', needs: ['polarity', 'chain'], text: 'Matching-colour hits deal 20% more and arc to the 2 nearest bricks of the same colour.' },
-    { id: 'kingmidas', name: 'King Midas', needs: ['midas', 'bounty'], text: 'Gilding spreads to 2 bricks at once, and gilded bricks burst into gold shrapnel (1.5× ball damage around them) when destroyed.' },
-    { id: 'impaler', name: 'Impaler', needs: ['lance', 'charge'], text: 'Lances fire three abreast and ignore armor.' },
-    { id: 'eventhorizon', name: 'Event Horizon', needs: ['portals', 'homing'], text: 'Wormholes pull nearby balls in, and each pass powers the ball 50% more.' },
-    { id: 'syncopation', name: 'Syncopation', needs: ['metronome', 'timing'], text: 'Perfect rebounds always count as on the beat, and on-beat hits deal 30% more.' },
-    { id: 'railgun', name: 'Precision Railgun', needs: ['magnet', 'charge'], text: 'Released captured balls become rail shots: enormous pierce budget and double charge.' },
-    { id: 'demolition', name: 'Demolition Engine', needs: ['charges', 'shockwave'], text: 'Detonations also send a wider shockwave and plant charges on survivors.' },
-    { id: 'grid', name: 'Electrical Grid', needs: ['chain', 'tether'], text: 'Tethers throw chain arcs; chains always leap between balls.' },
-    { id: 'avalanche', name: 'Controlled Avalanche', needs: ['collapse', 'fracture'], text: 'Collapse also spreads sideways and deals double to fractured bricks.' },
-    { id: 'swarmfusion', name: 'Multiball Ecosystem', needs: ['replication', 'fusion'], text: 'Fused balls become spawners: every 4 of their kills spawn another ball.',
-      hooks: { kill(R, r, ev) { const b = ev.ball; if (!b || !b.spawner) return; b.spawnK = (b.spawnK || 0) + 1; if (b.spawnK >= 4) { b.spawnK = 0; S.spawnBall(R, ev.x, ev.y); } } } },
-    { id: 'glacier', name: 'Frozen Prism', needs: ['frost', 'fragmentation'], text: 'Shattering a frozen brick bursts into 6 fragments; frozen bricks take +25% damage.' },
-    { id: 'toxic', name: 'Poison Reactor', needs: ['poison', 'reservoir'], text: 'Poison transfers at 100% and the reservoir stores poison damage at double rate.' },
-    { id: 'inferno', name: 'Overdrive Furnace', needs: ['combustion', 'overdrive'], text: 'Heat applied is multiplied by game speed (up to ×6).' },
-    { id: 'fortress', name: 'Fortress Counterattack', needs: ['net', 'absorption'], text: 'Net bounces restore absorption; every 3 absorbed shots rebuild a net charge.' },
-    { id: 'foundry', name: 'Infinite Foundry', needs: ['forge', 'debris'], text: 'Debris hits feed the forge; missiles shed debris on impact.' },
-    { id: 'chrono', name: 'Chronological Echo', needs: ['delayed', 'timebank'], text: 'Delayed impacts repeat one extra time; their kills fill the time bank.' },
-    { id: 'laststand', name: 'Last Stand Machine', needs: ['lastball', 'compensation'], text: 'Becoming the last ball grants a net charge once per level; compensation stacks double then.' },
-    { id: 'tempest', name: 'Elemental Tempest', needs: ['chaos', 'catalyst'], text: 'Chaos Engine applies two elements per hit, setting up reactions instantly.' },
-    { id: 'siegeworks', name: 'Siegeworks', needs: ['turret', 'artillery'], text: 'Turret bolts mark targets for artillery, which fires 40% more often.' },
-    { id: 'storm', name: 'Thunderhead', needs: ['conductor', 'chain'], text: 'Lightning columns are twice as wide and every strike chains to 3 more targets.' },
-    { id: 'plague', name: 'Plague Bloom', needs: ['infection', 'poison'], text: 'Spores carry poison into everything they infect.' },
-    { id: 'prismcannon', name: 'Prism Cannon', needs: ['prism', 'turret'], text: 'Crystal splits your projectiles into 3 instead of 2.' },
-    { id: 'pressurecooker', name: 'Pressure Cooker', needs: ['overpressure', 'combustion'], text: 'Overpressure rings set everything they touch alight.' },
-    { id: 'sentinel', name: 'Sentinel Plating', needs: ['bulwark', 'parry'], text: 'Shots deflected by the plated paddle ends fire back as homing bolts.' },
-    { id: 'harvest', name: 'Grim Harvest', needs: ['executioner', 'combo'], text: 'Executions add 2 combo and burst into fragments.' },
-    { id: 'orbitfield', name: 'Orbit Field', needs: ['gravity', 'orbitals'], text: 'Shards caught by a ball\'s gravity hit 50% harder again.' },
-    { id: 'tesla', name: 'Tesla Coil', needs: ['capnet', 'tether'], text: 'Discharges reach twice as far and hit 6 neighbours.' },
-    { id: 'faultquake', name: 'Faultquake', needs: ['rowbreak', 'collapse'], text: 'Tremors deal double and every tremor kill collapses the bricks above.',
-      hooks: { kill(R, r, ev) { if (ev.src !== 'rowbreak' || ev.deep) return; for (const n of S.query(R, ev.t.x + 4, ev.t.y - 30, ev.t.x + ev.t.w - 4, ev.t.y - 2, []).filter(b => b.alive && b !== ev.t).slice(0, 2)) S.damage(R, n, ev.raw * .8, { type: 'collapse', src: 'faultquake', depth: ev.depth + 1, proc: .2 }); } } },
-    { id: 'jackpot', name: 'Jackpot', needs: ['charm', 'bounty'], text: 'Bounty kills always drop a good pickup; good pickups gild a new bounty.',
-      hooks: { kill(R, r, ev) { if (ev.t.bounty) S.dropPickup(R, ev.x, ev.y, IB.Pickups.roll(R, true)); },
-        pickup(R, r, ev) { if (!ev.good) return; const c = R.bricks.filter(b => b.alive && !b.boss && !b.bounty); if (c.length) IB.U.pick(c, R.rng).bounty = 4; } } },
-    { id: 'crossfire', name: 'Crossfire', needs: ['sentry', 'turret'], text: 'Sentry bolts pierce, and every 4th volley fires three bolts per wall.' },
-    { id: 'eruption', name: 'Eruption', needs: ['magma', 'combustion'], text: 'Lava deals double and splashes two bricks below.' },
-    { id: 'icecap', name: 'Ice Cap', needs: ['permafrost', 'frost'], text: 'Frozen deaths chill a wider area, and freezes last twice as long.' },
-    { id: 'supernova', name: 'Supernova', needs: ['comet', 'overdrive'], text: 'Comet trail is twice as wide, 50% stronger, and its kills explode.' },
-    { id: 'arcflash', name: 'Arc Flash', needs: ['livewire', 'battery'], text: 'Live Wire bonus doubles.' },
-    { id: 'deathmark', name: 'Death Mark', needs: ['executioner', 'mark'], text: 'Marked bricks below 30% health are destroyed instantly.',
-      hooks: { damage(R, r, ev) { const t = ev.t; if (t.alive && !t.boss && t.st && t.st.mark > 0 && t.hp > 0 && t.hp < t.maxHp * .3) S.later(R, 0, () => { if (t.alive) S.damage(R, t, t.hp + 1, { type: 'impact', src: 'deathmark', final: true, depth: ev.depth + 1, noProc: true }); }); } } },
-    { id: 'staticedge', name: 'Static Edge', needs: ['keen', 'chain'], text: 'Every direct critical hit arcs lightning to 2 nearby bricks for 60% of the hit.',
-      hooks: { hit(R, r, ev) { if (!ev.crit || !ev.direct) return; for (const n of S.near(R, ev.x, ev.y, 150, ev.t).slice(0, 2)) { IB.Bus.emit('arc', { x1: ev.x, y1: ev.y, x2: cx(n), y2: cy(n) }); S.damage(R, n, ev.raw * .6, { type: 'shock', src: 'staticedge', depth: ev.depth + 1, proc: .3 }); } } } },
-    { id: 'glassfrost', name: 'Glass Frost', needs: ['frost', 'fracture'], text: 'Hits on frozen bricks add 2 cracks, and cracks spread to frozen neighbours.',
-      hooks: { hit(R, r, ev) { const t = ev.t; if (t.alive && t.st && t.st.frozen > 0) { St.apply(R, t, 'fract', 2, { src: 'glassfrost' }); for (const n of S.near(R, ev.x, ev.y, 80, t).slice(0, 3)) if (n.st && n.st.frozen > 0) St.apply(R, n, 'fract', 1, { src: 'glassfrost' }); } } } },
-    { id: 'clustermines', name: 'Cluster Mines', needs: ['mines', 'debris'], text: 'Mine explosions throw 3 shards each.',
-      hooks: { damage(R, r, ev) { if (ev.src === 'mines' && ev.depth < 3 && R.rng() < .34) S.burstFragments(R, ev.x, ev.y, 3, .5 + r * .1, 'clustermines'); } } },
-    { id: 'blizzard', name: 'Blizzard', needs: ['frost', 'shockwave'], text: 'Shockwave rings add 35 chill to every brick they hit.',
-      hooks: { damage(R, r, ev) { if (ev.src === 'shockwave' && ev.t.alive) St.apply(R, ev.t, 'chill', 35, { src: 'blizzard' }); } } },
-    { id: 'stormfront', name: 'Stormfront', needs: ['thunderhead', 'chain'], text: 'Every storm strike arcs on to 2 nearby bricks.' },
-    { id: 'tsunami', name: 'Tsunami', needs: ['tidal', 'shockwave'], text: 'Waves come twice as often and hit 50% harder.' },
-    { id: 'martyr', name: 'Martyr', needs: ['bloodpact', 'lastball'], text: 'On your last life, Blood Pact counts double.' },
-    { id: 'goldrush', name: 'Gold Rush', needs: ['bounty', 'executioner'], text: 'Executed bricks pay as if they were bounties (×4 points).',
-      hooks: { kill(R, r, ev) { if (ev.src === 'executioner' && !ev.t.bounty) R.points += IB.Levels.reward(R.level) * 3 * R.M.points * R.mod.points; } } },
-
-    /* ── cross-system evolutions (Dec 2026). Each one is self-contained: its effect lives in its own hooks. ── */
-    { id: 'magnetar', name: 'Magnetar', needs: ['magnet', 'polarity'], text: 'Balls curve toward the nearest brick of their own colour.',
-      hooks: { tick(R, r, dt) { for (const b of R.balls) { if (!b.alive || b.stuck || b.held || b.pol == null) continue; const t = S.nearest(R, b.x, b.y, null, x => x.pol === b.pol); if (t && dist2(b.x, b.y, cx(t), cy(t)) < 320 * 320) S.steerBall(b, cx(t), cy(t), 1.1 * dt); } } } },
-    { id: 'goldenbeat', name: 'Golden Rhythm', needs: ['metronome', 'midas'], text: 'On-beat rebounds gild the next brick the ball hits.',
-      hooks: { beat(R, r, ev) { ev.ball.gildNext = true; }, preHit(R, r, ev) { const b = ev.ball; if (b && b.gildNext && !ev.t.gilded && !ev.t.enemy) { b.gildNext = false; ev.t.gilded = true; ev.t.reward *= 4; IB.Bus.emit('gild', ev.t); } } } },
-    { id: 'flipper', name: 'Flipper Battery', needs: ['bumpers', 'turret'], text: 'Every bump fires a homing bolt from the bumper.',
-      hooks: { bumper(R, r, ev) { const k = ev.bumper; S.shoot(R, { x: k.x, y: k.y - k.r, vx: 0, vy: -760, raw: .8 * ev.ball.power, type: 'turret', src: 'flipper', r: 5, life: 2, home: 7, depth: 1, proc: .4, kind: 'bolt' }); } } },
-    { id: 'quantumlink', name: 'Quantum Link', needs: ['portals', 'chain'], text: 'Every wormhole pass arcs lightning from both portals into 2 bricks each.',
-      hooks: { portal(R, r, ev) { for (const P of R.portals || []) for (const t of S.near(R, P.x, P.y, 420).slice(0, 2)) arc(R, P.x, P.y, t, ev.ball.power * .8, 1, 'quantumlink', { depth: 1, proc: .4 }); } } },
-    { id: 'glacialspear', name: 'Glacial Spear', needs: ['lance', 'frost'], text: 'Lances freeze every brick they hit.',
-      hooks: { hit(R, r, ev) { if (ev.src === 'lance' && ev.t.alive) IB.Status.apply(R, ev.t, 'chill', 100); } } },
-    { id: 'bullettime', name: 'Bullet Time', needs: ['emergency', 'timebank'], text: 'Each Emergency Slowdown save banks 1 Time Bank charge, and the slow-motion lasts 50% longer.',
-      hooks: { slowdown(R) { R.time.slowT *= 1.5; }, save(R) { R.bank = Math.min(2 + ((R.upg.timebank || 0) >> 1), (R.bank || 0) + 1); IB.Bus.emit('bank', R.bank); } } },
-    { id: 'drumline', name: 'Drumline', needs: ['metronome', 'combo'], text: 'Every on-beat rebound adds +3 combo, and missing the beat no longer resets your streak if your combo is above 20.',
-      hooks: { beat(R) { R.combo += 3; R.comboT = Math.max(R.comboT || 0, 3.5 + R.M.comboTime); } } },
-    { id: 'multiball', name: 'Multiball Mania', needs: ['bumpers', 'replication'], text: 'Each bump has a 20% chance to split off an extra ball.',
-      hooks: { bumper(R, r, ev) { if (R.rng() < .2) S.spawnBall(R, ev.bumper.x, ev.bumper.y + ev.bumper.r + 10, { power: ev.ball.power * .5 }); } } },
-    { id: 'knight', name: 'Charging Knight', needs: ['lance', 'dash'], text: 'Dashing braces the paddle instantly, and dash rebounds fire the lance at double damage.',
-      hooks: { dash(R) { R.paddle.still = 99; R.braced = true; R.knightT = R.realT + .6; }, hit(R, r, ev) { if (ev.src === 'lance' && R.knightT > R.realT && ev.t.alive) S.damage(R, ev.t, ev.raw, { type: 'impact', src: 'knight', depth: 2, proc: 0, noProc: true }); } } },
-    { id: 'gildedwave', name: 'Gilded Tide', needs: ['tidal', 'midas'], text: 'Each tidal wave gilds the 2 toughest bricks it passes.',
-      hooks: { wave(R) { const ts = R.bricks.filter(t => t.alive && !t.gilded && !t.enemy && !t.indestructible).sort((a, b) => b.hp - a.hp).slice(0, 2); for (const t of ts) { t.gilded = true; t.reward *= 4; IB.Bus.emit('gild', t); } } } },
-  ];
-  const evoById = {}; for (const e of EVO) { e.evo = true; evoById[e.id] = e; }
+  // The evolutions themselves live in js/evolutions.js, which registers them through defineEvos().
+  const EVO = [], evoById = {};
+  const link = (a, b) => { if (!byId[a] || !byId[b]) return; if (!byId[a].syn.includes(b)) byId[a].syn.push(b); if (!byId[b].syn.includes(a)) byId[b].syn.push(a); };
+  function defineEvos(list) { for (const e of list) { e.evo = true; EVO.push(e); evoById[e.id] = e; link(e.needs[0], e.needs[1]); } }
   const byId = {}; for (const u of L) byId[u.id] = u;
 
   /* ── CATCH BONUSES: extra effects when you catch a GOOD pickup with the paddle, per owned upgrade.
@@ -905,7 +830,7 @@ IB.Upgrades = (() => {
     + 'rowbreak-fracture charm-flawless sentry-artillery magma-debris permafrost-catalyst keen-critelem keen-timing livewire-engine comet-elastic comet-race '
     + 'bumpers-elastic bumpers-kinetic bumpers-portals polarity-timing polarity-mark polarity-chaos midas-bounty midas-treasure midas-dividend lance-charge lance-pierce lance-metronome portals-homing portals-memory metronome-timing metronome-combo metronome-streak '
     + 'midas-combo lance-rowbreak metronome-charge charm-battery charm-midas portals-pierce polarity-weakpoint emergency-net').split(' ').map(p => p.split('-'));
-  for (const [a, b] of PAIRS.concat(EVO.map(e => e.needs))) { if (!byId[a] || !byId[b]) continue; if (!byId[a].syn.includes(b)) byId[a].syn.push(b); if (!byId[b].syn.includes(a)) byId[b].syn.push(a); }
+  for (const [a, b] of PAIRS) link(a, b);
   for (const u of L) { u.syn = u.syn.filter(k => byId[k] && k !== u.id); for (const k of u.syn) if (!byId[k].syn.includes(u.id)) byId[k].syn.push(u.id); }
 
   let _R = null; const R0 = () => _R || { M: {}, evo: {} };
@@ -915,11 +840,15 @@ IB.Upgrades = (() => {
   function ownedTags(R) { const s = {}; for (const id of Object.keys(R.upg)) for (const t of byId[id].tags) s[t] = (s[t] || 0) + 1; return s; }
   function interacts(R, u) { return Object.keys(R.upg).filter(id => id !== u.id && (u.syn.includes(id) || byId[id].syn.includes(u.id))); }
   /** Build a draft: new families, rank-ups and (sometimes) an evolution. Never offers unusable cards. */
+  /** Evolution power: 1 when it is first available, +5% for every parent rank beyond that. */
+  function evoPower(R, e) { const need = R.M.evoRank || 3; return 1 + .05 * Math.max(0, (R.upg[e.needs[0]] || 0) + (R.upg[e.needs[1]] || 0) - 2 * need); }
+  /** n ready evolutions, the least-offered ones first, so nothing stays hidden behind repeats. */
+  function pickEvos(R, n) { const seen = R.stats.evoSeen ||= {}; const out = IB.U.shuffle(eligibleEvos(R), R.rng).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, n); for (const e of out) seen[e.id] = (seen[e.id] || 0) + 1; return out; }
+  /** Draft cards. A ready evolution is ALWAYS offered, as an extra card on top of the normal ones (Workshop: chance of a second). */
   function draft(R, n) {
     _R = R; n = n || R.M.choices; if (R.minimal) n = 2;
     const tags = ownedTags(R), out = [], used = new Set();
-    const evos = eligibleEvos(R);
-    if (evos.length && R.rng() < R.M.evoLuck) { const e = IB.U.pick(evos, R.rng); out.push({ kind: 'evo', id: e.id }); }
+    const evos = pickEvos(R, R.rng() < R.M.evoLuck ? 2 : 1); for (const e of evos) out.push({ kind: 'evo', id: e.id }); n += evos.length;
     if (R.reserved) { out.push(Object.assign({ reserved: true }, R.reserved)); used.add(R.reserved.id); R.reserved = null; }
     const pool = L.filter(u => !R.banished[u.id] && (R.upg[u.id] || 0) < u.max && (!u.needs || u.needs(R)) && !used.has(u.id));
     let guard = 0;
@@ -935,7 +864,7 @@ IB.Upgrades = (() => {
       const ranks = (R.rng() < R.M.doubleCard ? 2 : 1) + (R.minimal ? 1 : 0);
       out.push({ kind: R.upg[u.id] ? 'rank' : 'new', id: u.id, ranks });
     }
-    if (R.M.ledger && out.length) { R.ledgerN = (R.ledgerN || 0) + 1; if (R.ledgerN >= R.M.ledger) { R.ledgerN = 0; const c = out[(R.rng() * out.length) | 0]; if (c.kind !== 'evo') { c.ranks = (c.ranks || 1) + 1; c.ledger = true; } } }
+    if (R.M.ledger && out.length) { R.ledgerN = (R.ledgerN || 0) + 1; if (R.ledgerN >= R.M.ledger) { R.ledgerN = 0; const nm = out.filter(c => c.kind !== 'evo'), c = nm[(R.rng() * nm.length) | 0]; if (c) { c.ranks = (c.ranks || 1) + 1; c.ledger = true; } } }
     return out;
   }
   function cardInfo(R, c) {
@@ -951,7 +880,7 @@ IB.Upgrades = (() => {
     if (c.kind === 'evo') { R.evo[c.id] = true; if (R.M.evoBonus) for (const k of evoById[c.id].needs) S.addUpgrade(R, k, R.M.evoBonus, true); S.rebuildHooks(R); IB.Bus.emit('evolve', { id: c.id }); if (R.save) (R.save.discovered ||= {})['evo:' + c.id] = true; return; }
     S.addUpgrade(R, c.id, c.ranks || 1);
   }
-  return { list: L, byId, evos: EVO, evoById, draft, cardInfo, take, release, useBank, detonate, debris, arc, eligibleEvos, interacts,
+  return { list: L, byId, evos: EVO, evoById, draft, cardInfo, take, release, useBank, detonate, debris, arc, eligibleEvos, pickEvos, evoPower, defineEvos, interacts,
     CAT_NAMES: { ball: 'Ball physics', destruction: 'Destruction', status: 'Status', paddle: 'Paddle', resource: 'Resource', automation: 'Automation', time: 'Time', defense: 'Defense', economy: 'Economy', build: 'Build-defining', evolution: 'Evolution' } };
 })();
 

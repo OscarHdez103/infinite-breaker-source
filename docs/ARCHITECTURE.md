@@ -2,6 +2,7 @@
 
 This is the map of the code: how a frame runs, where each kind of content lives, how the systems
 talk to each other, and the rules that keep things from breaking. Read this before changing anything.
+The design principles (creativity first, evolution rules) are in `docs/DESIGN.md`.
 For a full list of the content itself, see `docs/CATALOG.md` (generated: `node tools/catalog.js`).
 
 ## 1. The big picture
@@ -12,14 +13,14 @@ index.html (layout + CSS)      js/*.js (classic scripts, one global namespace: I
         └──────────── python3 build.py ────┴──► dist/index.html  (single file: the artifact / GitHub Pages)
 ```
 
-* **Simulation files never touch the DOM** (core, theme, meta, sim, status, upgrades, levels, bosses,
+* **Simulation files never touch the DOM** (core, theme, meta, sim, status, upgrades, evolutions, levels, bosses,
   abilities, relics, route, flow, challenges, cheats, cards). The tests load them in Node through
   `tests/harness.js` and run whole runs headless.
 * **Presentation files** (render, audio, ui, main) read the run state and listen on `IB.Bus`.
   A presentation error can never stop the simulation (bus listeners are isolated).
 
 ### Load order (build.py and index.html use the same list)
-core → theme → meta → sim → status → upgrades → levels → bosses → abilities → relics → route → flow →
+core → theme → meta → sim → status → upgrades → evolutions → levels → bosses → abilities → relics → route → flow →
 challenges → cheats → cards → render → audio → ui → main. A file may only use files above it at load
 time (relics.js reads `IB.Upgrades` at load, so it must stay below upgrades.js).
 
@@ -129,3 +130,16 @@ node tests/shape_balance.js         # wide vs tall difficulty
 * Clicking a card centre in browser tests can land on nested buttons; tests click headings or buttons.
 * Overlays ignore clicks for 0.35 s after opening and need press and release on the same element (anti mis-click).
 * Two evolutions once shared an id; the "content ids are unique" test now catches that.
+
+## Evolutions and summons (js/evolutions.js)
+
+* `ev(id, name, parentA, parentB, text, hooks)` defines one; `U.defineEvos(LIST)` registers them all and links the parents.
+  In every hook `r` is `U.evoPower(R, e)`: 1 when the parents just qualify, +5% per extra parent rank.
+* Older evolutions may also have inline bonuses in their parent's hooks (`if (R.evo.xyz)` in upgrades.js).
+* `IB.Ents.add(R, look, {...})` puts a persistent thing in the arena (`R.ents`, at most 90, removed at level start).
+  Each `look` needs a drawing of the same name in `LOOK` (render.js). A test checks this.
+* Shared pieces: hole, pool, gun, boulder, scythe, nova, meteor, orbiter, beam, blast, zapNear, ghost. Use `ready` / `cnt` /
+  `every` for cooldowns and counters.
+* `U.pickEvos` offers ready evolutions, least offered first. `U.draft` always adds one as an extra card.
+* `b.wreck` (a Set on a ball) = passes through bricks and hits each one once. Hook `rewind` fires when Anchor turns back time.
+* Whole-level pickups: `startLevel` removes them and MUST call `IB.Pickups.refresh` + `rebuildHooks`, or their stats leak.

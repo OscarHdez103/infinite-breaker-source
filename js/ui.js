@@ -156,7 +156,7 @@ IB.UI = (() => {
   function ttHTML(k) {
     const [t, id] = k.split(':'), R = G.R;
     if (t === 'u') { const u = U.byId[id], r = R ? R.upg[id] || 0 : 0, sk = R && R.synCount && R.synCount[id]; return `<b>${esc(u.name)}${r ? ' · rank ' + r : ''}</b><span>${esc(CD.famShort(id))}</span>${stats(id, r || 1, r || 1)}${sk ? `<span class="gain">Synergy: +${sk * 10}% damage (${sk} partner${sk > 1 ? 's' : ''})</span>` : ''}<span class="k">${esc(u.desc(r || 1))}</span>`; }
-    if (t === 'e') { const e = U.evoById[id]; return `<b>${esc(e.name)} · evolution</b><span>${esc(e.text)}</span>`; }
+    if (t === 'e') { const e = U.evoById[id]; return `<b>${esc(e.name)} · evolution</b><span>${esc(e.text)}</span><span>Made from ${e.needs.map(k => esc(U.byId[k].name)).join(' + ')}, both at rank 3.</span>`; }
     if (t === 'c') { const c = IB.Curses.byId[id]; return `<b>Curse: ${esc(c.name)}</b><span>${esc(c.text)}</span><span class="k">+${Math.round(c.pts * 100 * (R ? 1 + R.M.risk : 1))}% points while active · lasts the rest of the run unless lifted (Recovery, Merchant, Cursed Altar)</span>`; }
     if (t === 'p') { const p = IB.Pickups.byId[id]; return `<b>${p.relic ? 'Relic' : p.good ? 'Good' : 'Hazard'}: ${esc(p.name)}</b><span>${esc(p.text)}</span>${p.dur ? `<span class="k">Lasts ${p.good ? p.dur * 1.5 : p.dur}s</span>` : ''}`; }
     if (t === 'r') { const d = IB.Relics.byId[id], c = R ? R.relics[id] || 0 : 0; return `<b>Relic: ${esc(d.name)}${c > 1 ? ' ×' + c : ''}</b><span>${esc(d.text)}</span>${d.pairs && d.pairs.length ? `<span>Resonance: +${IB.Relics.resoBonus(R ? R.M : null)} rank to ${d.pairs.map(f => esc(U.byId[f].name)).join(' and ')} while you own them.</span>` : ''}<span class="k">${d.instant ? 'Takes effect once.' : `Lasts the rest of the run. Copies stack up to ${d.cap}.`}</span>`; }
@@ -401,16 +401,38 @@ IB.UI = (() => {
     const ch = b.filter(([k, v], i) => !a[i] || a[i][1] !== v).slice(0, 2).map(([k, v], i) => { const old = a.find(x => x[0] === k); return `${k}: ${old ? old[1] + ' → ' : ''}<b>${v}</b>`; });
     return (cur ? '' : esc(CD.famShort(e.fam)) + (ch.length ? ' · ' : '')) + ch.join(' · ');
   }
+  /** Always-visible line under an upgrade row: synergies and evolutions it opens (or breaks, when losing it). */
+  function fitLine(R, id, to, lose, goal) {
+    const need = R.M.evoRank || 3, u = U.byId[id], pals = u.syn.filter(k => R.upg[k] && k !== id), out = [];
+    if (lose) {
+      const dead = Object.keys(R.evo).filter(k => U.evoById[k].needs.includes(id));
+      if (dead.length) out.push(`<span class="cost">✖ You also lose ${dead.length > 1 ? 'the evolutions' : 'the evolution'} ${dead.map(k => `<b data-tt="e:${k}">${esc(U.evoById[k].name)}</b>`).join(', ')}</span>`);
+      out.push(pals.length ? `Breaks ${pals.length} synerg${pals.length > 1 ? 'ies' : 'y'}: ${pals.map(k => esc(U.byId[k].name)).join(', ')}` : 'No synergies with your build');
+    } else {
+      out.push(pals.length ? `<span class="gain">Synergy with your ${pals.slice(0, 4).map(k => esc(U.byId[k].name)).join(', ')}${pals.length > 4 ? ` +${pals.length - 4}` : ''}</span>` : 'No synergy with your build yet');
+    }
+    const ev = U.evos.filter(x => x.needs.includes(id) && !R.evo[x.id]).map(x => { const o = x.needs.find(k => k !== id); return { x, o, have: R.upg[o] || 0 }; }).filter(x => x.have).sort((a, b) => b.have - a.have);
+    if (goal && !ev.some(v => v.x.id === goal)) { const g = U.evoById[goal], o = g.needs.find(k => k !== id); out.push(`☆ Toward <b data-tt="e:${goal}">${esc(g.name)}</b>: rank ${Math.min(to, need)}/${need} here, still needs ${esc(U.byId[o].name)} at rank ${need}`); }
+    if (!lose) for (const { x, o, have } of ev.slice(0, 2)) out.push(to >= need && have >= need ? `<span class="ms">★ Unlocks evolution <b data-tt="e:${x.id}">${esc(x.name)}</b> (with ${esc(U.byId[o].name)})</span>` : `☆ Toward <b data-tt="e:${x.id}">${esc(x.name)}</b>: rank ${Math.min(to, need)}/${need} here, ${esc(U.byId[o].name)} ${Math.min(have, need)}/${need}`);
+    else if (ev.length) out.push(`Gives up progress toward ${ev.slice(0, 3).map(v => esc(v.x.name)).join(', ')}`);
+    return `<small class="fitl">${out.join('<br>')}</small>`;
+  }
   function effRow(R, e, key, good) {
     const d = IB.Route.describe(R, e), open = cardOpen.has(key);
     const sub = e.t === 'ranks' ? rankSub(R, e) : esc(d.sub);
     const det = e.t === 'ranks' ? refDetail(R, { fam: e.fam, add: e.n }) : e.t === 'lose' ? refDetail(R, { fam: e.fam, lose: true }) : e.t === 'relic' ? refDetail(R, { relic: e.id })
       : e.t === 'curse' ? refDetail(R, { curse: e.id }) : e.t === 'lift' ? refDetail(R, { curse: e.id, lift: true }) : e.t === 'evo' ? refDetail(R, { evo: e.id }) : '';
-    return `<div class="eff ${good ? 'g' : 'b'}"><button class="effrow" data-act="cardInfo" data-id="${key}" ${det ? '' : 'disabled'} aria-expanded="${open}">${effIcon(e, 28)}
-        <span class="et"><b>${esc(d.text)}</b>${sub ? `<small>${sub}</small>` : ''}</span><em class="when w-${d.when}" title="${WHEN_TT[d.when]}">${WHEN[d.when]}</em>${det ? `<span class="chev">${open ? '▴' : 'ⓘ'}</span>` : ''}</button>
+    return `<div class="eff ${good ? 'g' : 'b'}"><button class="effrow${det ? ' rich' : ''}" data-act="cardInfo" data-id="${key}" ${det ? '' : 'disabled'} aria-expanded="${open}">${effIcon(e, 28)}
+        <span class="et"><b>${esc(d.text)}</b>${sub ? `<small>${sub}</small>` : ''}${e.t === 'ranks' ? fitLine(R, e.fam, (R.upg[e.fam] || 0) + e.n, false, e.evo) : e.t === 'lose' ? fitLine(R, e.fam, 0, true) : ''}</span><em class="when w-${d.when}" title="${WHEN_TT[d.when]}">${WHEN[d.when]}</em>${det ? `<span class="chev">${open ? '▴ Less' : 'ⓘ Details'}</span>` : ''}</button>
       ${open && det ? `<div class="effdet">${det}</div>` : ''}</div>`;
   }
   const effList = (R, list, good, key) => list.map((e, k) => effRow(R, e, `${key}:${good ? 'g' : 't'}${k}`, good)).join('');
+  /** The two upgrades an evolution is made of: icon, rank, what each does. Hover or tap for full details. */
+  function evoParents(R, e) {
+    const need = R ? R.M.evoRank || 3 : 3;
+    return `<div class="parents"><small class="dim">Made from (both keep working, and each extra rank makes the evolution 5% stronger):</small>${e.needs.map(k => { const u = U.byId[k], r = R ? R.upg[k] || 0 : 0;
+      return `<div class="par" data-tt="u:${k}">${famIc(k, 30, r)}<div><b>${esc(u.name)}</b> <span class="${r >= need ? 'gain' : 'dim'}">${R ? `your rank ${r}${r < need ? ` of ${need}` : ''}` : `rank ${need}`}</span><br>${gl(CD.famShort(k))}</div></div>`; }).join('')}</div>`;
+  }
   /** One option card. act/i = what its button does; btn = the button text. */
   function optCard(R, o, i, act, btn, key, extraBadge = '') {
     const dis = (o.can && !o.can(R)) || o.done, give = o.give || [], take = o.take || [];
@@ -429,10 +451,10 @@ IB.UI = (() => {
   /** refDetail: the full explanation of one upgrade / relic / curse / evolution (used inside rows). */
   function refDetail(R, f) {
     if (f.fam) { const u = U.byId[f.fam], cur = R.upg[f.fam] || 0;
-      if (f.lose) return `<div class="xr">${famIc(f.fam, 26)}<div><b>Lose ${esc(u.name)}</b> (all ${cur} ranks, now)<br>${gl(CD.famShort(f.fam))}</div></div>`;
+      if (f.lose) return `<div class="xr">${famIc(f.fam, 26)}<div><b>Lose ${esc(u.name)}</b> (all ${cur} ranks, now)<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur, cur)}<span><b>What you give up (rank ${cur}):</b> ${gl(u.desc(cur || 1))}</span>${fitHTML(f.fam, R)}</div></div>`;
       const to = cur + f.add, ms = Object.entries(u.milestones).filter(([k]) => +k > cur && +k <= to);
       return `<div class="xr">${famIc(f.fam, 26)}<div><b>${esc(u.name)}</b> · ${cur ? `rank ${cur} → ${to}` : `new, rank ${to}`}<br>${gl(CD.famShort(f.fam))}${stats(f.fam, cur || to, to)}<span><b>At rank ${to}:</b> ${gl(u.desc(to))}</span>${ms.map(([k, v]) => `<br><span class="gain">★ Unlocks rank ${k}: ${gl(v)}</span>`).join('')}${fitHTML(f.fam, R)}</div></div>`; }
-    if (f.evo) { const e = U.evoById[f.evo]; return `<div class="xr">${evoIc(f.evo, 26)}<div><b>${esc(e.name)}</b> (evolution, rest of run)<br>${gl(e.text)}</div></div>`; }
+    if (f.evo) { const e = U.evoById[f.evo]; return `<div class="xr">${evoIc(f.evo, 26)}<div><b>${esc(e.name)}</b> (evolution, rest of run)<br>${gl(e.text)}${evoParents(R, e)}</div></div>`; }
     if (f.curse) { const c = IB.Curses.byId[f.curse];
       if (f.lift) return `<div class="xr">${curseIc(26)}<div><b>Removes ${esc(c.name)}</b> (now)<br>${gl(c.text)}</div></div>`;
       return `<div class="xr">${curseIc(26)}<div><b>Curse: ${esc(c.name)}</b><br>${gl(c.text)}<br><span class="gain">While cursed: +${Math.round(c.pts * 100 * (1 + R.M.risk))}% points</span><br><span class="lead" style="margin:0">Lasts the rest of the run unless lifted at a Recovery stop, a Merchant or the Cursed Altar.</span></div></div>`; }
@@ -458,7 +480,7 @@ IB.UI = (() => {
           ${stats(id, r, r)}<p>${gl(u.desc(r))}</p>${ms.map(([k, v]) => `<span class="ms" style="${+k <= r ? '' : 'opacity:.55'}">${+k <= r ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('')}</details>`; };
       body = own.length ? Object.keys(CAT).filter(k => own.some(([id]) => U.byId[id].cat === k)).map(k => `<div class="grp" style="color:${TH.CAT[k]}">${esc(CAT[k])} <i></i></div><div class="grid">${own.filter(([id]) => U.byId[id].cat === k).map(tile).join('')}</div>`).join('')
         : '<p class="lead">No upgrades yet — you pick one after each level.</p>';
-      if (Object.keys(R.evo).length) body += `<div class="grp" style="color:${TH.CAT.evolution}">Evolutions <i></i></div><div class="grid">${Object.keys(R.evo).map(e => `<div class="tile"><div class="top">${evoIc(e, 38)}<div><h3>${esc(U.evoById[e].name)}</h3><p>${gl(U.evoById[e].text)}</p></div></div></div>`).join('')}</div>`;
+      if (Object.keys(R.evo).length) body += `<div class="grp" style="color:${TH.CAT.evolution}">Evolutions <i></i></div><div class="grid">${Object.keys(R.evo).map(e => `<div class="tile"><div class="top">${evoIc(e, 38)}<div><h3>${esc(U.evoById[e].name)} <span style="color:var(--accL);font-size:14px">power ×${U.evoPower(R, U.evoById[e]).toFixed(2)}</span></h3><p>${gl(U.evoById[e].text)}</p></div></div>${evoParents(R, U.evoById[e])}</div>`).join('')}</div>`;
     }
     if (buildTab === 'synergy') {
       body = `<p class="lead">${gl('Linked upgrades form a synergy: each owned partner gives an upgrade +10% damage (max +50%). Some pairs also react in special ways (listed below). Two linked upgrades at rank ' + need + ' can evolve.')}</p>`;
@@ -521,7 +543,7 @@ IB.UI = (() => {
     if (c.kind === 'evo') { const e = U.evoById[c.id];
       return `<div class="card evo" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${TH.CAT.evolution}">
         <div class="top">${evoIc(c.id, 44)}<div><span class="cat">Evolution</span><h3>${esc(e.name)}</h3></div><span class="badge evo">Evolve</span></div>
-        <span class="sh">${gl(e.text)}</span><span class="lead" style="margin:0;font-size:13px">An evolution adds a new effect; both upgrades keep working.</span><div class="works">From ${e.needs.map(k => famIc(k, 24, R.upg[k])).join(' + ')}</div></div>`; }
+        <span class="sh">${gl(e.text)}</span>${evoParents(R, e)}</div>`; }
     const u = U.byId[c.id], col = TH.CAT[u.cat], works = U.interacts(R, u), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
     const evo = U.evos.filter(e => e.needs.includes(u.id) && !R.evo[e.id]);
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
@@ -541,7 +563,7 @@ IB.UI = (() => {
   const cardOpen = new Set();
   function cardWrap(R, c, i, starter) {
     const open = cardOpen.has(c.kind + ':' + c.id), info = U.cardInfo(R, c);
-    const exact = c.kind === 'evo' ? gl(U.evoById[c.id].text) + ' ' + U.evoById[c.id].needs.map(k => `<br><b>${esc(U.byId[k].name)}:</b> ${gl(U.byId[k].desc(R.upg[k] || 1))}`).join('')
+    const exact = c.kind === 'evo' ? gl(U.evoById[c.id].text) + U.evoById[c.id].needs.map(k => `<div class="xr">${famIc(k, 26, R.upg[k])}<div><b>${esc(U.byId[k].name)}</b> · rank ${R.upg[k] || 0}${stats(k, R.upg[k] || 1, R.upg[k] || 1)}${gl(U.byId[k].desc(R.upg[k] || 1))}</div></div>`).join('')
       : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R);
     return `<div class="cardw">${card(R, c, i, starter)}
       <div class="cardbar"><button class="small" data-act="cardInfo" data-id="${c.kind}:${c.id}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ Exact effect'}</button>
@@ -770,7 +792,7 @@ IB.UI = (() => {
         ${stats(u.id, 1, 1)}<p>${gl(u.desc(1))}</p>${Object.entries(u.milestones).map(([k, v]) => `<span class="ms">☆ Rank ${k}: ${gl(v)}</span>`).join('')}${u.syn.length ? `<div class="works">Works with ${u.syn.map(k => U.byId[k] ? famIc(k, 24) : '').join('')}</div>` : ''}</details>`).join('')).join('');
       if (codexTab === 'glossary') body = Object.entries(CD.GLOSS).filter(([k], i, a) => a.findIndex(x => x[1][0] === CD.GLOSS[k][0]) === i).sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, g]) => `<div class="tile"><h3>${esc(g[0])}</h3><p>${esc(g[1])}</p></div>`).join('');
       if (codexTab === 'relics') body = IB.Relics.list.map(r => `<div class="tile${d['relic:' + r.id] ? '' : ' locked'}"><div class="top">${pickIc('r_' + r.id, 36)}<div><h3>${esc(r.name)}</h3><p>${gl(r.text)}</p>${resoLine(r.id, null)}</div></div></div>`).join('') + `<div class="tile"><h3>Where relics come from</h3><p>Rare drops from any brick, one after every boss, some events and merchants.</p></div>`;
-      if (codexTab === 'evos') body = U.evos.map(e => `<div class="tile${d['evo:' + e.id] ? '' : ' locked'}"><div class="top">${evoIc(e.id, 38)}<div><h3>${esc(e.name)}</h3><div class="works">${e.needs.map(k => famIc(k, 22)).join(' + ')} at rank 3</div></div></div><p>${esc(e.text)}</p></div>`).join('');
+      if (codexTab === 'evos') body = U.evos.map(e => `<div class="tile${d['evo:' + e.id] ? '' : ' locked'}"><div class="top">${evoIc(e.id, 38)}<div><h3>${esc(e.name)}</h3></div></div><p>${gl(e.text)}</p>${evoParents(null, e)}</div>`).join('');
       if (codexTab === 'status') body = [['combustion', 'Heat', 'At 100: burns, then explodes.'], ['frost', 'Chill', 'At 100: frozen. Next hit shatters it.'], ['poison', 'Poison', 'Stacks forever. Jumps on death.'], ['corrosion', 'Corrosion', 'Strips armor, adds vulnerability.'], ['fracture', 'Cracks', '+damage taken; spreads.'],
         ['mark', 'Mark', 'Weakness that jumps on death.'], ['charges', 'Charges', 'Red studs. Explode when full or destroyed.'], ['weakpoint', 'Weak point', 'Reticle: direct hits crit hard.'], ['catalyst', 'Thermal shock', 'Heat + chill: burst, strips armor.'], ['catalyst', 'Toxic flare', 'Poison on a burning brick explodes.'], ['infection', 'Infection', 'Green spots. Bursts into spores on death.'], ['prism', 'Crystal', 'Splits projectiles passing through.']]
         .map(([k, a, b]) => `<div class="tile"><div class="top">${disc(k, TH.CAT.status, 34)}<div><h3>${a}</h3><p>${b}</p></div></div></div>`).join('');

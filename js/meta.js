@@ -156,13 +156,13 @@ IB.Meta = (() => {
   node({ id: 'rs_reserve', branch: 'research', kind: 'unlock', name: 'Upgrade Reservation', max: 1, base: 450, growth: 2, req: { rs_reroll: 2 },
     desc: () => `Reserve one offered card; it reappears in a later draft.`, apply: (M, r) => { M.reserve = r > 0; } });
   node({ id: 'rs_focus', branch: 'research', kind: 'cap', name: 'Specialized Draft', base: 120, growth: 1.3,
-    desc: r => r <= 10 ? `Upgrades that interact with your build are ${pct(r * .2)} more likely (cap +200%).` : `+200% (capped). Extra ranks: evolution offers +${(r - 10) * 2}% likelier.`,
+    desc: r => r <= 10 ? `Upgrades that interact with your build are ${pct(r * .2)} more likely (cap +200%).` : `+200% (capped). Extra ranks: +${(r - 10) * 2}% chance of a second evolution card.`,
     apply: (M, r) => { M.focus += Math.min(r, 10) * .2; M.evoLuck += Math.max(0, r - 10) * .02; } });
   node({ id: 'rs_pick', branch: 'research', kind: 'unlock', name: 'Starter Selection', max: 1, base: 600, growth: 2,
     desc: () => `Choose one of three upgrades to own before the first level of every run.`, apply: (M, r) => { M.starterPick = r > 0; } });
   node({ id: 'rs_evo', branch: 'research', kind: 'cap', name: 'Evolution Discovery', base: 350, growth: 1.5, req: { rs_focus: 2 },
-    desc: r => r <= 5 ? `Eligible evolutions appear in drafts ${pct(.25 + r * .1)} of the time.` : `75% (capped). Extra ranks: evolution cards also grant +${r - 5} rank${r > 6 ? 's' : ''}.`,
-    apply: (M, r) => { M.evoLuck += Math.min(r, 5) * .1; M.evoBonus += Math.max(0, r - 5); } });
+    desc: r => r <= 5 ? `Drafts always offer an evolution you qualify for. This gives a ${pct(r * .12)} chance to offer a second one to choose from.` : `60% (capped). Extra ranks: evolution cards also grant +${r - 5} rank${r > 6 ? 's' : ''}.`,
+    apply: (M, r) => { M.evoLuck += Math.min(r, 5) * .12; M.evoBonus += Math.max(0, r - 5); } });
 
   // ---------- Exploration ----------
   const route = (id, name, key, base, text, req) => node({ id, branch: 'exploration', kind: 'unlock', name, max: 1, base, growth: 2, req,
@@ -270,7 +270,7 @@ IB.Meta = (() => {
       secondaryAll: 1, volatile: false, element: { fire: 1, frost: 1, poison: 1, corrode: 1, shock: 1 }, primer: 0, reactDmg: 1,
       summonDmg: 1, lives: IB.CFG.lives, shield: 0, absorbEnergy: 0, netStart: 0, netRegen: 0, netShock: 0, escDamp: 0, overdrive: 0,
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
-      scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: .25,
+      scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: 0,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
       cross: {}, abilities: [], mastery: {}, resonance: 0, catchTwice: false, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }

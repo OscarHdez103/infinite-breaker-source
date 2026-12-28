@@ -45,7 +45,7 @@ IB.Sim = (() => {
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
@@ -54,7 +54,7 @@ IB.Sim = (() => {
     for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.pairs) for (const f of d.pairs) if (R.upg[f]) reso[f] = Math.min(2 * rb, (reso[f] || 0) + rb); }
     R.reso = reso;
     for (const [id, r] of Object.entries(R.upg)) { const d = IB.Upgrades.byId[id]; if (d) add(d, () => R.upg[id] + (R.reso[id] || 0)); }
-    for (const id of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[id]; if (d) add(d, () => 1); }
+    for (const id of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[id]; if (d) add(d, () => IB.Upgrades.evoPower(R, d)); }
     for (const id of R.curses) { const d = IB.Curses.byId[id]; if (d) add(d, () => 1); }
     for (const id in R.relics) { const d = IB.Relics.byId[id]; if (d && d.hooks) { const c = IB.Relics.effective(id, R.relics[id]); add(d, () => c); } }
     if (R.pressure) { const k = R.pressure; add({ hooks: { mods(R2, c, m) { m.pointBonus += .35 * k; if (k >= 2) m.pickupBad *= 1.5; if (k >= 4) m.escal *= 1.15; } } }, () => 1); }
@@ -101,15 +101,18 @@ IB.Sim = (() => {
     R.pendingVia = R.pendingAlts = R.pendingPick = R.pendingMarks = null;
     R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
     if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
-    R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0;
+    R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0; R.ents = []; R.dam = 0; R.prey = null;
     IB.Status.clear(); R.hash.clear();
+    // "This level" pickups (Pickup Vault) end with the level. Their stat changes (tempMod) and hooks MUST be rebuilt here,
+    // otherwise the bonus silently carries over although the pickup is gone.
+    if (R.temp.some(e => e.t >= 1e5)) { R.temp = R.temp.filter(e => e.t < 1e5); IB.Pickups.refresh(R); rebuildHooks(R); }
     R.time.t = 0; R.time.mult = 1; R.time.band = 0; R.time.grace = R.M.grace; R.time.k = C.speed.k * (info.escal || 1);
     R.lifeLostThisLevel = false; R.levelPoints = 0; R.stallT = 0; R.combo = 0; R.counters = {}; R.catchBalls = 0; R.catchNet = 0;
     recomputeMods(R);
     R.net.max = clamp(R.M.netStart + R.mod.netMax, 0, 8); R.net.charges = R.net.max;
     R.shield.max = clamp(R.M.shield + R.mod.shieldMax, 0, 8); R.shield.charges = R.shield.max;
     if (R.bonusNet) { R.net.charges += R.bonusNet; R.bonusNet = 0; }
-    if (R.M.pickupVault) R.temp = R.temp.filter(e => e.t < 1e5);   // "this level" pickups end with the level
+
     R.openingUsed = false; R.firstRebound = false; R.relicDropped = false; if (R.noLevelEnergy) R.noLevelEnergy = false; else if (R.M.levelEnergy) R.energy = Math.min(R.M.energyCap + (R.mod.energyCap || 0), R.energy + R.M.levelEnergy);
     R.bumpTarget = R.M.bumpers || 0; R.portals = null; R.beat = 0; R.braced = false; R.ovE = 0; R.ovDmg = 0; R.chT = 0;
     run(R, 'levelStart', info);
@@ -470,6 +473,7 @@ IB.Sim = (() => {
       if (t.phase && t.phaseOff) continue; // phase brick currently intangible
       const cx = clamp(b.x, t.x, t.x + t.w), cy = clamp(b.y, t.y, t.y + t.h);
       if ((b.x - cx) ** 2 + (b.y - cy) ** 2 >= b.r * b.r) continue;
+      if (b.wreck) { if (!b.wreck.has(t)) { b.wreck.add(t); directHit(R, b, t, b.x, b.y, 1); } if (!t.indestructible) continue; }   // Wrecking Ball: nothing stops it
       if (b.phased) {   // Phase Shift: pass through, damage each brick once per phase
         if (!b.phaseHits.has(t)) { b.phaseHits.add(t); directHit(R, b, t, b.x, b.y, .8); }
         continue;
@@ -554,6 +558,7 @@ IB.Sim = (() => {
     // scheduled effects
     if (R.fx.length) { const due = []; for (const f of R.fx) { f.t -= simDt; if (f.t <= 0) due.push(f); } if (due.length) { R.fx = R.fx.filter(f => f.t > 0); for (const f of due) f.fn(R); } }
     run(R, 'tick', simDt);
+    IB.Ents.tick(R, simDt);
     IB.Status.tick(R, simDt);
     IB.Bricks.tick(R, simDt);
     IB.Enemies.tick(R, simDt, projDt);

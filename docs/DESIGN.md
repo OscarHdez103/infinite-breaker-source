@@ -1,0 +1,35 @@
+# Infinite Breaker — design principles
+
+These come before balance, code style or speed of delivery. Check every new idea against them.
+
+## 1. Creativity, quality and variety are the core of the game
+* **Every addition must create a new moment.** The test: can a player describe what happened without a number?
+  "A sniper shot every weak point" passes. "+20% critical damage" does not.
+* **Never pad.** Ten ideas that play differently beat a hundred that differ by a value. If two items feel alike,
+  change one of them or cut it.
+* **Something must be visible.** A powerful effect that cannot be seen on the board does not count as powerful.
+* **Variety between runs is a feature.** Offers remember what was shown (evolutions, research) and avoid repeats.
+* When the engine cannot do an idea, extend the engine (hooks, `IB.Ents`) before watering the idea down.
+
+## 2. Evolutions (js/evolutions.js)
+1. A new mechanic: something neither parent does. Never "2 becomes 3", never a plain multiplier.
+2. It grows out of both parents. The name and picture should make the pairing feel obvious afterwards.
+3. Very strong: getting one changes how the level looks and how you play it.
+4. Parents keep working, and extra parent ranks keep improving it (+5% each).
+5. Every upgrade has at least 2 evolutions and the average stays at 3 or more (tested). A new upgrade ships with its evolutions.
+6. A ready evolution is always offered. Both parents are always shown, with their ranks.
+7. Bounded: cooldowns, caps and `IB.Ents` limits, so that all of them together still run smoothly.
+
+`node tests/evo_power.js` measures how much each one adds. Around ×1.5 to ×8 is healthy; utility evolutions
+(extra lives, time, scrap) can sit at ×1 because their value is not damage.
+
+## 3. Clarity
+* Short, concrete sentences. Say what happens, when, and for how long. Use brick widths, not pixels.
+* Everything that has a name can be hovered or tapped for an explanation.
+* A choice shows what you get, what you pay, how long it lasts, and what it does to your build (synergies and
+  evolutions gained or lost) before you commit.
+
+## 4. Fairness and safety
+* Risk is always shown before the choice. "This level" really means this level.
+* The desktop layout is settled: improve it, do not rearrange it. Phones get their own layout.
+* No release without `node tests/suite.js`, `python3 build.py` and `python3 tests/browser.py` all passing.

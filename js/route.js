@@ -14,7 +14,7 @@ IB.Route = (() => {
   const FX = {
     ranks: { when: 'run', text: (R, e) => R.upg[e.fam] ? `${nm(e.fam)} +${plural(e.n, 'rank')}` : `New upgrade: ${nm(e.fam)}${e.n > 1 ? ` at rank ${e.n}` : ''}`, apply: (R, e) => S.addUpgrade(R, e.fam, e.n) },
     lose: { when: 'now', text: (R, e) => `Lose ${nm(e.fam)} (all ${plural(R.upg[e.fam] || 0, 'rank')})`, apply: (R, e) => S.removeUpgrade(R, e.fam) },
-    evo: { when: 'run', text: (R, e) => `Evolution: ${U.evoById[e.id].name}`, sub: (R, e) => U.evoById[e.id].text, apply: (R, e) => U.take(R, { kind: 'evo', id: e.id }) },
+    evo: { when: 'run', text: (R, e) => `Evolution: ${U.evoById[e.id].name}`, sub: (R, e) => `${U.evoById[e.id].needs.map(nm).join(' + ')}. ${U.evoById[e.id].text}`, apply: (R, e) => U.take(R, { kind: 'evo', id: e.id }) },
     relic: { when: 'run', text: (R, e) => `Relic: ${IB.Relics.byId[e.id].name}`, sub: (R, e) => IB.Relics.byId[e.id].text, apply: (R, e) => IB.Relics.add(R, e.id) },
     curse: { when: 'run', text: (R, e) => `Curse: ${IB.Curses.byId[e.id].name}`, sub: (R, e) => `${IB.Curses.byId[e.id].text} (+${Math.round(IB.Curses.byId[e.id].pts * 100 * (1 + R.M.risk))}% points while cursed)`, apply: (R, e) => IB.Curses.add(R, e.id) },
     lift: { when: 'now', text: (R, e) => `Remove curse: ${IB.Curses.byId[e.id].name}`, sub: (R, e) => IB.Curses.byId[e.id].text, apply: (R, e) => IB.Curses.remove(R, e.id) },
@@ -52,7 +52,7 @@ IB.Route = (() => {
     merchant: { name: 'Merchant', icon: 'coin', text: 'Shop, then a normal level.', give: ['Spend scrap on ranks, upgrades, relics', 'Sell upgrades for scrap', 'Then a normal level + upgrade pick'], take: [] },
     event: { name: 'Event', icon: 'dice', text: 'A choice, then a normal level.', give: ['A deal: relics, ranks or bonuses', 'Then a normal level + upgrade pick'], take: ['Most deals cost a life, a curse, scrap or a tougher level'] },
     recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest, then a normal level.', give: ['Pick one: +1 life, remove a curse, nets or energy', 'Then a normal level + upgrade pick'], take: [] },
-    vault: { name: 'Research vault', icon: 'flask', text: 'Study, then a normal level.', give: ['Pick one: new upgrade, +2 ranks or an evolution', 'Then a normal level + upgrade pick'], take: [] },
+    vault: { name: 'Research vault', icon: 'flask', text: 'Study, then a normal level.', give: ['Pick 1 project: evolutions, ranks, new upgrades, trades', 'Then a normal level + upgrade pick'], take: [] },
     boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', give: ['Big points and a relic', '2 upgrade picks after it'], take: ['Very tough'] },
   };
   /** 2–3 route options for the level after `R.level`. */
@@ -107,13 +107,34 @@ IB.Route = (() => {
     o.push({ id: 'charge', label: 'Recharge', give: [{ t: 'refill' }] });
     return o.map(finish);
   }
+  /** Research vault: up to 4 projects drawn from 9 kinds. Ready evolutions always come first; anything offered in the last
+      visits (R.stats.lab) is put at the back of the queue, so consecutive vaults differ. */
   function vault(R) {
-    const o = [];
-    const fresh = U.draft(R, 8).filter(c => c.kind === 'new').slice(0, 1)[0];
-    if (fresh) o.push({ id: 'new', label: 'Study something new', give: [{ t: 'ranks', fam: fresh.id, n: 1 }], apply: R => U.take(R, fresh) });
-    const own = Object.keys(R.upg); if (own.length) { const id = pick(own, R.rng); o.push({ id: 'ranks', label: 'Refine', give: [{ t: 'ranks', fam: id, n: 2 }] }); }
-    const evos = U.eligibleEvos(R); if (evos.length) { const e = pick(evos, R.rng); o.push({ id: 'evo', label: 'Evolve', give: [{ t: 'evo', id: e.id }] }); }
-    else { const near = U.evos.find(e => !R.evo[e.id] && e.needs.some(k => R.upg[k])); if (near) { const miss = near.needs.find(k => (R.upg[k] || 0) < (R.M.evoRank || 3)); if (miss) o.push({ id: 'toward', label: `Work toward ${near.name}`, give: [{ t: 'ranks', fam: miss, n: 2 }] }); } }
+    const seen = R.stats.lab ||= [], need = R.M.evoRank || 3, own = Object.keys(R.upg), lvl = k => R.upg[k] || 0, o = [], used = new Set();
+    const fresh = k => !used.has(k), usable = k => U.byId[k] && !R.banished[k] && (!U.byId[k].needs || U.byId[k].needs(R) || lvl(k));
+    const rare = list => shuffle(list, R.rng).sort((a, b) => seen.lastIndexOf(a.key) - seen.lastIndexOf(b.key));   // never seen (-1) first
+    for (const e of U.pickEvos(R, 2)) o.push({ key: 'evo:' + e.id, id: 'evo', label: 'Evolve now', give: [{ t: 'evo', id: e.id }] });
+    const P = [], add = (key, id, label, give, take, extra) => P.push(Object.assign({ key, id, label, give, take }, extra));
+    // closest unfinished evolutions: missing ranks to go, partners you already have first
+    const near = U.evos.filter(e => !R.evo[e.id] && e.needs.some(lvl) && e.needs.every(usable) && e.needs.some(k => lvl(k) < need)).map(e => ({ e, gap: e.needs.reduce((a, k) => a + Math.max(0, need - lvl(k)), 0) }))
+      .sort((a, b) => a.gap - b.gap).slice(0, 12);
+    for (const { e } of near) { const miss = e.needs.filter(k => lvl(k) < need).sort((a, b) => lvl(b) - lvl(a))[0]; add('to:' + e.id, 'toward', `Toward ${e.name}`, [{ t: 'ranks', fam: miss, n: 2, evo: e.id }]); }
+    const crossed = U.evos.filter(e => !R.evo[e.id] && e.needs.every(k => !lvl(k) && usable(k)));
+    if (crossed.length) { const e = pick(crossed, R.rng); add('blue:' + e.id, 'blueprint', `Blueprint: ${e.name}`, e.needs.map(k => ({ t: 'ranks', fam: k, n: 1, evo: e.id }))); }
+    for (const c of U.draft(R, 6).filter(c => c.kind === 'new').slice(0, 3)) add('new:' + c.id, 'new', 'New field', [{ t: 'ranks', fam: c.id, n: 2 }]);
+    if (own.length) {
+      for (const id of shuffle(own, R.rng).slice(0, 3)) add('ref:' + id, 'ranks', 'Refine', [{ t: 'ranks', fam: id, n: 2 }]);
+      const top = own.slice().sort((a, b) => lvl(b) - lvl(a))[0], pal = U.byId[top].syn.filter(k => !lvl(k) && usable(k));
+      if (pal.length) { const k = pick(pal, R.rng); add('pal:' + k, 'partner', `Partner for ${nm(top)}`, [{ t: 'ranks', fam: k, n: 2 }]); }
+      if (own.length >= 4) add('broad', 'broad', 'Broad study', shuffle(own, R.rng).slice(0, 4).map(k => ({ t: 'ranks', fam: k, n: 1 })));
+      if (own.length >= 3) { const low = own.slice().sort((a, b) => lvl(a) - lvl(b)).find(k => !Object.keys(R.evo).some(e => U.evoById[e].needs.includes(k))); if (low && low !== top) add('trade', 'trade', 'Dismantle and rebuild', [{ t: 'ranks', fam: top, n: lvl(low) + 3 }], [{ t: 'lose', fam: low }]); }
+      const rel = IB.Relics.list.filter(x => !x.instant && !R.relics[x.id] && (x.pairs || []).some(lvl));
+      if (rel.length) add('relic', 'relic', 'Resonant relic', [{ t: 'relic', id: pick(rel, R.rng).id }], [{ t: 'scrap', n: -18 }]);
+    }
+    const kinds = {}; for (const p of rare(P)) (kinds[p.id] ||= []).push(p);
+    const order = Object.values(kinds).map(l => l[0]).sort((a, b) => (seen.lastIndexOf('k:' + a.id) - seen.lastIndexOf('k:' + b.id)));   // one of each kind, least recent kind first
+    for (const p of order) { if (o.length >= 4) break; const f = p.give[0].fam || p.key; if (!fresh(f)) continue; used.add(f); o.push(p); }
+    for (const p of o) seen.push(p.key, 'k:' + p.id); if (seen.length > 40) seen.splice(0, seen.length - 40);
     return o.map(finish);
   }
   /* ---------------- events: every option is give/take data (see EFFECTS above) ---------------- */

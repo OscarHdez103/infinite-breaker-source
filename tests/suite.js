@@ -237,7 +237,7 @@ t('extreme ranks (500 in every infinite node) at level 2500 stay finite', () => 
 });
 t('thousands of completed levels: fast-forward clears to level 1500', () => {
   const save = freshSave(); const R = IB.Flow.start(save, { seed: 4 });
-  for (let n = 0; n < 1500; n++) { for (const b of R.bricks) if (b.alive) S.damage(R, b, 1e300, { type: 'impact', src: 'test', absolute: true, noProc: true }); if (R.boss) for (const b of R.bricks) b.alive = false; R.fx = [];
+  for (let n = 0; n < 1500; n++) { R.budget = -1e9; for (const b of R.bricks) if (b.alive) S.damage(R, b, 1e300, { type: 'impact', src: 'test', absolute: true, noProc: true }); if (R.boss) for (const b of R.bricks) b.alive = false; R.fx = [];
     R.state = 'play'; R.phase = 'level'; S.step(R, C.step, inp0()); ok(R.state === 'clear', 'L' + R.level + ' not cleared'); IB.Flow.onClear(R);
     while (R.phase === 'draft') IB.Flow.pickCard(R, 0); if (R.phase === 'route') IB.Flow.chooseRoute(R, 0); if (R.phase === 'stop') IB.Flow.leaveStop(R); }
   ok(R.level >= 1500 && Number.isFinite(R.points), 'level ' + R.level); return `level ${R.level}, points ${IB.U.fmt(R.points)}, ${Object.keys(R.upg).length} families`;
@@ -599,7 +599,7 @@ t('catch bonuses fire on good pickups (twice with Quick Hands)', () => {
 t('new evolutions do what they say', () => {
   const R = run(freshSave(), 5); for (const k of ['bumpers', 'turret', 'replication']) S.addUpgrade(R, k, 3); R.evo.flipper = R.evo.multiball = true; S.rebuildHooks(R); S.startLevel(R, 6, 'battle'); S.launch(R);
   const p0 = R.proj.length; S.run(R, 'bumper', { ball: R.balls[0], bumper: R.bumpers[0] }); ok(R.proj.length > p0, 'flipper bolt');
-  const Q = run(freshSave(), 5); S.addUpgrade(Q, 'tidal', 2); S.addUpgrade(Q, 'midas', 2); Q.evo.gildedwave = true; S.rebuildHooks(Q); S.run(Q, 'wave', {}); ok(Q.bricks.filter(t => t.gilded).length === 2, 'gilded tide');
+  const Q = run(freshSave(), 5); S.addUpgrade(Q, 'tidal', 2); S.addUpgrade(Q, 'midas', 2); Q.evo.gildedwave = true; S.rebuildHooks(Q); S.run(Q, 'wave', {}); ok(Q.bricks.filter(t => t.gilded).length >= 5, 'gilded tide');
   const P = run(freshSave(), 5); S.addUpgrade(P, 'lance', 2); S.addUpgrade(P, 'dash', 2); P.evo.knight = true; S.rebuildHooks(P); S.run(P, 'dash', {}); ok(P.braced, 'knight brace');
 });
 t('stop options: every route, event, recovery, vault and merchant row has readable text and a timing', () => {
@@ -608,6 +608,53 @@ t('stop options: every route, event, recovery, vault and merchant row has readab
   for (const o of all) for (const e of [...(o.give || []), ...(o.take || [])]) { const d = IB.Route.describe(R, e); ok(d.text && !/undefined|NaN/.test(d.text + d.sub) && d.when, 'bad row ' + JSON.stringify(e)); }
   for (const k in IB.Route.NODES) { const n = IB.Route.NODES[k]; ok(n.give.length + n.take.length >= 1, 'route ' + k); for (const x of [...n.give, ...n.take]) ok(x.length <= 60, `route text too long: ${x}`); }
   return all.length + ' stop options checked';
+});
+
+/* ---------------- evolutions: rules every one of them must follow ---------------- */
+t('evolution coverage: every upgrade has at least 2, about 3 on average, no duplicate ids or names', () => {
+  const U = IB.Upgrades, n = {}; for (const e of U.evos) { ok(e.needs.length === 2 && e.needs[0] !== e.needs[1] && e.needs.every(k => U.byId[k]), e.id + ' parents'); for (const k of e.needs) n[k] = (n[k] || 0) + 1; ok(e.text.length > 30 && e.text.length <= 220, `${e.id} text length ${e.text.length}`); ok(!/px|undefined/.test(e.text), e.id + ' text'); }
+  ok(new Set(U.evos.map(e => e.id)).size === U.evos.length, 'duplicate id'); ok(new Set(U.evos.map(e => e.name)).size === U.evos.length, 'duplicate name');
+  const low = U.list.filter(u => (n[u.id] || 0) < 2).map(u => u.id); ok(!low.length, 'fewer than 2: ' + low); const avg = U.evos.length * 2 / U.list.length; ok(avg >= 3, 'average ' + avg);
+  return `${U.evos.length} evolutions, average ${avg.toFixed(2)}, max ${Math.max(...Object.values(n))}`;
+});
+t('evolutions offered always have both parents ready, and a ready one is always offered (300 random builds)', () => {
+  const U = IB.Upgrades; let offered = 0;
+  for (let s = 1; s <= 300; s++) {
+    const R = run(freshSave(s % 3 ? {} : { rs_evo: 3 }), 4, 'battle', { seed: s }), rng = IB.U.mulberry32(s);
+    for (let i = 0; i < 9; i++) S.addUpgrade(R, U.list[Math.floor(rng() * U.list.length)].id, 1 + Math.floor(rng() * 4), true);
+    if (s % 2) { const e = U.evos[Math.floor(rng() * U.evos.length)]; for (const k of e.needs) S.addUpgrade(R, k, 3, true); }
+    const elig = U.eligibleEvos(R).map(e => e.id), cards = U.draft(R, 3).filter(c => c.kind === 'evo').map(c => c.id), v = IB.Route.vault(R).flatMap(o => o.give.filter(g => g.t === 'evo').map(g => g.id));
+    ok(!elig.length || cards.length, `seed ${s}: ready evolution not offered`);
+    for (const id of [...cards, ...v]) { offered++; ok(U.evoById[id].needs.every(k => (R.upg[k] || 0) >= R.M.evoRank || 0), `seed ${s}: ${id} offered without its parents`); }
+  }
+  ok(offered > 150, 'only ' + offered); return offered + ' offers checked';
+});
+t('selling a parent removes its evolutions', () => {
+  const R = run(freshSave(), 4); S.addUpgrade(R, 'chain', 3, true); S.addUpgrade(R, 'tether', 3, true); R.evo.grid = true; S.rebuildHooks(R); S.removeUpgrade(R, 'chain'); ok(!R.evo.grid, 'evolution stayed');
+});
+t('evolution power: +5% per parent rank beyond the requirement', () => {
+  const R = run(freshSave(), 4), e = IB.Upgrades.evoById.grid; S.addUpgrade(R, 'chain', 3, true); S.addUpgrade(R, 'tether', 3, true); ok(Math.abs(IB.Upgrades.evoPower(R, e) - 1) < 1e-9, 'base'); S.addUpgrade(R, 'chain', 4, true); ok(Math.abs(IB.Upgrades.evoPower(R, e) - 1.2) < 1e-9, 'grown');
+});
+t('summons: capped, cleared between levels, drawn by the renderer, and work in the tall arena', () => {
+  const U = IB.Upgrades, src = require('fs').readFileSync(__dirname + '/../js/evolutions.js', 'utf8'), ren = require('fs').readFileSync(__dirname + '/../js/render.js', 'utf8');
+  for (const m of new Set([...src.matchAll(/(?:add|orbiter|gun)\(R, '(\w+)'/g)].map(m => m[1]))) ok(new RegExp(`^    ${m}\\(e`, 'm').test(ren), 'no drawing for ' + m);
+  const R = run(Object.assign(freshSave(), {}), 24, 'battle', { shape: 'tall' }); for (const e of U.evos) { for (const k of e.needs) if (!R.upg[k]) S.addUpgrade(R, k, 3, true); R.evo[e.id] = true; } S.rebuildHooks(R); R.lives = 50; R.god = true; S.startLevel(R, 24, 'battle');
+  let mx = 0; const p = H.makePilot(IB, .9, IB.U.mulberry32(3)), inp = inp0(), t0 = Date.now(); let n = 0; for (; n < 120 * 12 && R.state !== 'clear' && Date.now() - t0 < 20000; n++) { p(R, inp); S.step(R, C.step, inp); mx = Math.max(mx, R.ents.length); } finiteRun(R);
+  ok(mx <= 90, 'too many ' + mx); S.startLevel(R, 25, 'battle'); ok(R.ents.every(e => e.life > 1e8), 'summons survived the level change'); IB.World.set('wide');
+  return `all ${U.evos.length} at once: peak ${mx} summons, ${((Date.now() - t0) / n).toFixed(2)} ms per step`;
+});
+t('pickup vault: a "whole level" drop ends with that level', () => {
+  const R = run(freshSave({ ks_vault: 1 }), 6); IB.Pickups.refresh(R); const state = () => JSON.stringify([R.tempMod, R.mod.pointBonus, S.ballSpeed(R) / (1 + Math.min(R.level, 40) * .006)]), base = state(); let n = 0;
+  for (const p of IB.Pickups.list) if (p.good && p.dur && p.id !== 'timestop') { IB.Pickups.collect(R, p.id); n++; }
+  S.rebuildHooks(R); const during = state(), hooks = R.temp.length; ok(during !== base && hooks > 3, 'drops did nothing'); S.startLevel(R, 7, 'battle');
+  ok(!R.temp.some(e => e.t > 1e5), 'a whole-level drop survived'); ok(state() === base, `leaked into the next level: ${state()} vs ${base}`); S.step(R, C.step, inp0()); S.rebuildHooks(R); ok(state() === base, 'came back');
+  return `${n} timed drops, ${hooks} active, all gone next level`;
+});
+t('research: consecutive vaults offer different projects', () => {
+  const U = IB.Upgrades; let rep = 0, tot = 0;
+  for (let s = 1; s <= 20; s++) { const R = run(freshSave(), 8, 'battle', { seed: s }); for (const k of ['chain', 'frost', 'keen', 'pierce', 'net']) S.addUpgrade(R, k, 2, true);
+    let last = []; for (let v = 0; v < 6; v++) { const now = IB.Route.vault(R).map(o => JSON.stringify(o.give)); ok(now.length === 4, 'projects ' + now.length); ok(new Set(now).size === 4, 'same project twice'); rep += now.filter(x => last.includes(x)).length; tot += 4; last = now; } }
+  ok(rep / tot < .08, `repeat share ${rep / tot}`); return `${(100 * rep / tot).toFixed(1)}% repeats between visits`;
 });
 
 /* ---------------- report ---------------- */
