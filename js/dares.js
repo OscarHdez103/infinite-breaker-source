@@ -1,18 +1,16 @@
-/* DARES — optional module, replaces the old Pressure tiers. Turn off with IB.Features.dares = false (core.js) and Pressure returns.
-   Idea: difficulty is a choice you make ON THE MAP, level by level, never a menu setting and never "the same bricks with more health".
-     · Every normal level is a Dare: a rule that changes how the level plays, 1–3 flames, and a prize you can see beforehand.
-       Most dares make bricks WEAKER, so daring levels are shorter, not longer.
-     · Clear it without losing a life = prize + Nerve. A win also pays +50/100/200% of the level's points. Nerve is +10% points per flame; losing a life halves it.
-     · Stops (merchant, vault, event…) lead to a calm level: safe, but no prize and no Nerve.
-     · Breakthrough: clear a level very fast and you smash through the next ones too (their points + bigger upgrade picks).
-       So strong builds never have to sit through easy levels.
-   Everything a run needs is in R.dare / R.nerve / R.rules.dare. Drawing and screens: dares_ui.js. */
+/* DARES and SHORTCUTS — optional module. Turn off with IB.Features.dares = false (core.js) and the old Pressure tiers return.
+     · About every 3rd level the map offers ONE dare next to a normal level: a rule that changes how the level plays,
+       1–3 flames and a prize you see beforehand. It is never the only way forward, and its bricks are always weaker.
+       Clear it without losing a life = the prize, plus 50/100/200% more points from that level.
+     · Shortcut: clear a level you have beaten before very fast and the map offers to skip the next one or two.
+       You keep their points AND their upgrade picks, so taking it only saves time.
+   Everything a run needs is in R.dare / R.rules.dare. Drawing and screens: dares_ui.js. */
 IB.Dares = (() => {
   const S = IB.Sim, C = IB.CFG, add = IB.Ents.add, on = () => IB.Features.dares !== false;
   const cx = t => t.x + t.w / 2, cy = t => t.y + t.h / 2;
   const soft = (R, k) => { for (const b of R.bricks) if (!b.boss) { b.hp *= k; b.maxHp *= k; } };
   const live = R => R.bricks.filter(t => t.alive && !t.indestructible);
-  const NERVE = .1, PAY = [0, .5, 1, 2], RUSH = 40, BREAK = [[8, 4], [13, 3], [20, 2], [30, 1]];
+  const PAY = [0, .5, 1, 2], RUSH = 40, FAST = [[10, 2], [20, 1]], EVERY = 3;
   const L = [
     { id: 'descent', name: 'Falling Ceiling', flames: 1, hp: .5, icon: 'collapse', text: 'The wall sinks toward you. If it reaches the line, you lose a life. The bricks that touch it are crushed.',
       hooks: { tick(R) { const T = live(R); if (!T.length) return; const v = (C.paddle.y - 420) / 42 * (R.rdt || 0); for (const t of R.bricks) t.y += v; if (Math.max(...T.map(t => t.y + t.h)) > C.paddle.y - 110) { const line = C.paddle.y - 190; for (const t of T) if (t.y + t.h > line) { t.alive = false; IB.Bus.emit('smash', t); } for (const t of R.bricks) t.y -= 90; S.loseLife(R); } } } },
@@ -60,49 +58,45 @@ IB.Dares = (() => {
 
   /* Rules shared by every dare. */
   const RULE = { hooks: {
-    mods(R, r, m) { m.pointBonus += NERVE * (R.nerve || 0); },
-    lifeLost(R) { if (R.nerve && !IB.Forge.has('daredevil')) { R.nerve = Math.floor(R.nerve / 2); IB.Bus.emit('nerve', { n: R.nerve, down: true }); } if (R.dare) R.dare.lost = true; },
+    lifeLost(R) { if (R.dare) R.dare.lost = true; },
     levelClear(R) { const d = R.dare; if (!d) return; const def = byId[d.id]; d.won = !d.lost && !d.timeout && (!def.won || def.won(R));
-      if (d.won) { R.nerve = (R.nerve || 0) + def.flames; R.stats.dares = (R.stats.dares || 0) + 1; { const b = R.levelPoints * PAY[def.flames]; R.points += b; R.levelPoints += b; } for (const e of d.prize) IB.Route.FX[e.t].apply(R, e); }
-      S.mark(R, d.won ? 'dare' : 'daref', d.id); IB.Bus.emit('dareEnd', { d, def, won: d.won, nerve: R.nerve }); },
+      if (d.won) { R.stats.dares = (R.stats.dares || 0) + 1; const b = R.levelPoints * PAY[def.flames]; R.points += b; R.levelPoints += b; for (const e of d.prize) IB.Route.FX[e.t].apply(R, e); }
+      S.mark(R, d.won ? 'dare' : 'daref', d.id); IB.Bus.emit('dareEnd', { d, def, won: d.won }); },
   } };
   function wire(R) { (R.rules ||= {}).dare = on() ? [RULE].concat(R.dare ? [byId[R.dare.id]] : []) : []; }
 
   /* Prizes are lists of route effects, so the map shows them with full details. */
   function prize(R, flames) {
-    const own = IB.U.shuffle(Object.keys(R.upg), R.rng), relic = () => ({ t: 'relic', id: IB.Relics.offer(R, 1)[0] }), gear = () => ({ t: 'gear', id: IB.Gears.offer(R, 1)[0] }), ranks = n => own[0] ? { t: 'ranks', fam: own[0], n } : { t: 'scrap', n: 14 };
+    const own = IB.U.shuffle(Object.keys(R.upg), R.rng), relic = () => ({ t: 'relic', id: IB.Relics.offer(R, 1)[0] }), ranks = n => own[0] ? { t: 'ranks', fam: own[0], n } : { t: 'scrap', n: 14 };
     const toward = () => { const need = R.M.evoRank || 3, c = IB.Upgrades.evos.filter(e => !R.evo[e.id] && e.needs.some(k => R.upg[k])).map(e => ({ e, gap: e.needs.reduce((a, k) => a + Math.max(0, need - (R.upg[k] || 0)), 0) })).filter(x => x.gap > 0 && x.gap <= 4).sort((a, b) => a.gap - b.gap)[0];
       return c ? c.e.needs.filter(k => (R.upg[k] || 0) < need).map(k => ({ t: 'ranks', fam: k, n: need - (R.upg[k] || 0), evo: c.e.id })) : [ranks(4)]; };
-    const has = R.abilities.length > 0, one = [[{ t: 'scrap', n: 16 }], [ranks(2)], [{ t: 'bigpick', n: 1 }]].concat(has ? [[gear()]] : []);
-    const two = [[relic()], [{ t: 'extrapick', n: 1 }], [{ t: 'bigpick', n: 2 }], [ranks(3)]].concat(R.lives < C.maxLives && !R.curses.includes('blood') ? [[{ t: 'lives', n: 1 }]] : [], has ? [[gear(), { t: 'scrap', n: 10 }]] : []);
-    const three = [toward(), [relic(), { t: 'extrapick', n: 1 }], [{ t: 'bigpick', n: 3 }, { t: 'scrap', n: 20 }]].concat(has ? [[gear(), gear(), { t: 'extrapick', n: 1 }]] : []);
-    const p = IB.U.pick([one, two, three][flames - 1], R.rng); if (R.M.doublePrize) p.push(...IB.U.pick(one, R.rng)); return p;
+    const one = [[{ t: 'scrap', n: 16 }], [ranks(2)], [{ t: 'bigpick', n: 1 }]];
+    const two = [[relic()], [{ t: 'extrapick', n: 1 }], [{ t: 'bigpick', n: 2 }], [ranks(3)]].concat(R.lives < C.maxLives && !R.curses.includes('blood') ? [[{ t: 'lives', n: 1 }]] : []);
+    const three = [toward(), [relic(), { t: 'extrapick', n: 1 }], [{ t: 'bigpick', n: 3 }, { t: 'scrap', n: 20 }]];
+    return IB.U.pick([one, two, three][flames - 1], R.rng);
   }
   Object.assign(IB.Route.FX, {
     bigpick: { when: 'after', text: (R, e) => `Next upgrade pick: +${e.n} rank${e.n > 1 ? 's' : ''}`, sub: () => 'Every card you are offered gives that many extra ranks', apply: (R, e) => { R.rankBonus = (R.rankBonus || 0) + e.n; } },
     extrapick: { when: 'after', text: (R, e) => `+${e.n} upgrade pick`, sub: () => 'One more set of cards after this level', apply: (R, e) => { R.prizePicks = (R.prizePicks || 0) + e.n; } },
   });
-  /** Turn the map's plain levels into dares: at least two different ones to choose from. */
+  /** Add at most one dare to the map (every EVERY levels) and a shortcut when one was earned. A normal level is always there too. */
   function deal(R) {
     if (!on() || R.challenge) return; const next = R.level + 1; if (next % C.scale.bossEvery === 0) return;
-    const O = R.routes, isD = o => o.kind === 'battle' || o.kind === 'elite', max = next < 4 ? 1 : next < 8 ? 2 : 3;
-    for (let i = O.length - 1; i >= 0 && O.filter(isD).length < 2; i--) if (!isD(O[i])) O[i] = { kind: 'battle' };
-    O.sort((a, b) => isD(b) - isD(a));
-    const seen = R.stats.daresSeen ||= [], pool = IB.U.shuffle(L.filter(d => d.flames <= max), R.rng).sort((a, b) => seen.lastIndexOf(a.id) - seen.lastIndexOf(b.id)); let last = 0;
-    for (const o of O.filter(isD)) { let k = pool.findIndex(d => d.flames !== last); if (k < 0) k = 0; const d = pool.splice(k, 1)[0]; last = d.flames; o.kind = 'battle'; o.dare = d.id; o.prize = prize(R, d.flames); seen.push(d.id); }
-    if (seen.length > 24) seen.splice(0, seen.length - 24);
+    const O = R.routes, greedy = R.curses.includes('greed'); if (!greedy) for (const o of O) if (o.kind === 'elite') o.kind = 'battle';
+    const stops = O.filter(o => o.kind !== 'battle'); O.length = 0; O.push({ kind: 'battle' });
+    if (next >= 4 && next - (R.lastDare || 0) >= EVERY) { R.lastDare = next; const max = next < 8 ? 1 : next < 13 ? 2 : 3, seen = R.stats.daresSeen ||= [], d = IB.U.shuffle(L.filter(d => d.flames <= max), R.rng).sort((a, b) => seen.lastIndexOf(a.id) - seen.lastIndexOf(b.id))[0]; seen.push(d.id); if (seen.length > 24) seen.shift(); O.push({ kind: 'battle', dare: d.id, prize: prize(R, d.flames) }); }
+    const n = shortcut(R); if (n) O.push({ kind: 'battle', skip: n });
+    for (const o of stops) if (O.length < 3 + (R.M.routeExtra || 0)) O.push(o);
+    if (O.length < 2) O.push({ kind: 'event' });   // the map is always a real choice
   }
+  /** How many levels a shortcut may skip: only after a fast clean clear, only levels you have beaten before, never a boss. */
+  function shortcut(R) { const h = FAST.find(([t]) => R.playT <= t), B = C.scale.bossEvery; if (!h || R.playT < .5 || R.lifeLostThisLevel || !R.levelInfo || R.levelInfo.kind === 'boss' || (R.dare && R.dare.timeout)) return 0;
+    return Math.max(0, Math.min(h[1], (Math.floor(R.level / B) + 1) * B - 1 - R.level, Math.max(0, ((R.save && R.save.stats.bestLevel) || 0) - 1 - R.level))); }
   function choose(R, o) { R.dare = on() && o && o.dare ? { id: o.dare, prize: o.prize } : null; }
   /** Called by startLevel once the bricks exist. */
   function build(R, info) { R.dareRng = IB.U.mulberry32((R.seed ^ (R.level * 7919)) >>> 0); wire(R); if (R.dare) { const d = byId[R.dare.id]; if (info.kind === 'boss' || info.treasure) R.dare = null, wire(R); else { soft(R, d.hp); if (d.build) d.build(R); info.dare = d.id; info.archName = d.name; } } R.gust = 0; S.rebuildHooks(R); }
-  /** Fast clear = smash through the next levels as well. Returns how many. */
-  function breakthrough(R) {
-    if (!on() || R.challenge || R.lifeLostThisLevel || R.levelInfo.kind === 'boss' || (R.dare && R.dare.timeout)) return 0;
-    if (R.playT < .5) return 0; const hit = BREAK.find(([t]) => R.playT <= t); if (!hit) return 0;
-    const B = C.scale.bossEvery, room = (Math.floor(R.level / B) + 1) * B - 1 - R.level, n = Math.min(hit[1], room); if (n <= 0) return 0;
-    let pts = 0; const from = R.level + 1; for (let i = 1; i <= n; i++) pts += IB.Levels.brickCount(R.level + i) * IB.Levels.reward(R.level + i) * R.M.points * R.mod.points;
-    R.points += pts; R.level += n; R.scrap += 3 * n; R.rankBonus = (R.rankBonus || 0) + n; R.stats.skipped = (R.stats.skipped || 0) + n;
-    S.mark(R, 'skip', String(n)); R.broke = { from, n, pts, t: R.playT }; IB.Bus.emit('breakthrough', R.broke); return n;
-  }
-  return { list: L, byId, on, deal, choose, build, wire, breakthrough, prize, RUSH, BREAK, NERVE, PAY };
+  /** Take the shortcut: the skipped levels pay their points; their upgrade picks follow (flow.js chooseRoute). */
+  function skip(R, n) { let pts = 0; const from = R.level + 1; for (let i = 1; i <= n; i++) pts += IB.Levels.brickCount(R.level + i) * IB.Levels.reward(R.level + i) * R.M.points * R.mod.points;
+    R.points += pts; R.level += n; R.scrap += 3 * n; R.stats.skipped = (R.stats.skipped || 0) + n; S.mark(R, 'skip', String(n)); IB.Bus.emit('shortcut', { from, n, pts }); }
+  return { list: L, byId, on, deal, choose, build, wire, shortcut, skip, prize, RUSH, FAST, EVERY, PAY };
 })();

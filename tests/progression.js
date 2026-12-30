@@ -1,6 +1,8 @@
-/* FORGE=1 also reforges (random molds) whenever the goal is reached. */
+/* PRESTIGE=1 also prestiges (random perks) whenever the goal is reached. */
 /* Career simulation: play runs, spend points between runs, track progress. */
 const H = require('./harness'); const IB = H.load();
+if (process.env.RB) IB.CFG.scale.rewardBase = +process.env.RB; if (process.env.RG) IB.CFG.scale.rewardGrowth = +process.env.RG;   // try other point rates
+const SEED = +process.env.SEED || 1000;
 const runs = +process.argv[2] || 20, skill = +process.argv[3] || .75, maxReal = +process.argv[4] || 1800, stopLevel = +process.argv[5] || 1e9;
 const save = IB.Save.fresh();
 function spend(save) {
@@ -21,8 +23,8 @@ function spend(save) {
 let tot = 0;
 for (let i = 0; i < runs; i++) {
   const t0 = Date.now();
-  const r = H.playRun(IB, save, { seed: 1000 + i, skill, maxReal, maxLevel: stopLevel });
-  if (process.env.FORGE && IB.Forge.ready(save)) { const F = IB.Forge, melted = F.meltable(save).slice(-2), can = F.list.filter(m => !m.needs || m.needs()).sort(() => Math.random() - .5), molds = []; let left = F.budget(save, melted); for (const m of can) if (m.cost <= left) { molds.push(m.id); left -= m.cost; } const r = F.reforge(save, { molds, melted }); if (r) console.log('   reforged #' + r.times, molds.join(','), '| melted', melted.join(',')); }
+  const r = H.playRun(IB, save, { seed: SEED + i, skill, maxReal, maxLevel: stopLevel });
+  if (process.env.PRESTIGE && IB.Prestige.ready(save)) { const F = IB.Prestige, locked = F.lockable(save).slice(-2), can = F.list.filter(m => !m.needs || m.needs()).sort(() => Math.random() - .5), perks = []; let left = F.budget(save, locked); for (const m of can) if (m.cost <= left) { perks.push(m.id); left -= m.cost; } const r = F.prestige(save, { perks, locked }); if (r) console.log('   reforged #' + r.times, perks.join(','), '| locked', locked.join(',')); }
   const b = spend(save);
   const M = IB.Meta.compute(save.ranks); tot += r.realT;
   process.stdout.write(`run ${String(i + 1).padStart(2)} lvl ${String(r.level).padStart(3)} pts ${IB.U.fmt(r.points).padStart(7)} min ${(r.realT / 60).toFixed(1).padStart(5)} bought ${String(b).padStart(3)} dmg×${IB.U.fmt(M.dmg, 2)} ranks ${Object.values(save.ranks).reduce((a, b) => a + b, 0)} cpu ${Date.now() - t0}ms\n`);

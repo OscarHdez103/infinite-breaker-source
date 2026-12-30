@@ -128,18 +128,31 @@ async def full_flow(b):
     if await ev('IBGame.paused'): await pg.click('button[data-act=resume]'); await pg.wait_for_timeout(100)
     await pg.click('#pauseBtn'); await pg.wait_for_timeout(100); check(ctx, 'on-screen pause button', await ev('IBGame.paused'))
     await pg.click('button[data-act=resume]'); await pg.wait_for_timeout(100)
-    # the forge: plan, confirm twice, watch, and come back to an empty Workshop with every point back
-    await ev("window.__R=IBGame.R; window.__save=IBGame.save; window.__paused=IBGame.paused; (()=>{const s=IB.Save.fresh(); s.ranks={imp_dmg:5,ec_points:4,pk_luck:2}; s.settings.tips=false; IB.Forge.bind(s); s.forge.since=16; IBGame.save=s; IBGame.R=null; IBGame.mode='menu'; IB.UI.showOverlay('menu');})()")
-    await ev("document.querySelector('#ovPanel [data-act=forge]').click()"); await pg.wait_for_timeout(100)
-    check(ctx, 'the forge opens from the menu with Molds and a goal bar', await ev("document.querySelectorAll('#full .mold').length >= 20 && !!document.querySelector('#full .fgoal')"))
-    await ev("document.querySelector('#full [data-act=mold][data-id=arcade]').click()"); await ev("document.querySelector('#full [data-act=melt]').click()"); await ev("document.querySelector('#full [data-act=mold][data-id=library]').click()")
-    check(ctx, 'melting a branch pays for a second Mold', await ev("document.querySelectorAll('#full .mold.on').length === 2"))
-    await ev("document.querySelector('#full [data-act=reforge]').click()"); check(ctx, 'reforging asks first', await ev("IBGame.save.forge.times === 0")); await ev("document.querySelector('#full [data-act=reforge]').click()")
-    check(ctx, 'reforged: ranks reset, points back, Molds active', await ev("(()=>{const s=IBGame.save; return s.forge.times===1 && !Object.keys(s.ranks).length && s.points>100 && s.forge.molds.length===2 && IB.Meta.compute({}).bumpers===3})()"))
+    check(ctx, 'every perk, active and dare has a working moving picture', await ev("(()=>{const X=IB.UI.UX, c=document.createElement('canvas'), bad=[]; c.width=480; c.height=216; for(const [k,L] of [['perk',IB.Prestige.list],['active',IB.Abilities.list],['dare',IB.Dares.list]]) for(const o of L){ if(!X.scenes[k][o.id]){bad.push(o.id);continue;} c.dataset.pv=k+':'+o.id; for(let t=0;t<6;t+=.13) try{X.drawPreview(c,t)}catch(e){bad.push(o.id+' '+e.message);break;} } return bad.length===0||bad.join()})()") is True)
+    # scrolling: clicking something never throws you back to the top (tabs, upgrades, buttons), in the Workshop and elsewhere
+    scr = await ev("""(async()=>{ const out=[], wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))), box=q=>{const el=document.querySelector(q); return el}, deep=root=>[root,...root.querySelectorAll('*')].filter(e=>e.scrollHeight>e.clientHeight+30 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+      const s=IBGame.save, pts=s.points; s.points=1e6; const F=document.getElementById('full'); IB.UI.showFull('shop'); await wait();
+      const pos=()=>deep(F).map(e=>[e.classList[0]||e.id,Math.round(e.scrollTop)]);
+      const probe=async(name,root,sel,pick)=>{ for(const e of deep(root)) e.scrollTop=1e5; await wait(); const L=[...root.querySelectorAll(sel)].filter(e=>!e.disabled && e.offsetParent); const el=L[pick<0?L.length+pick:pick]; if(!el){out.push(name+': no element'); return;} const id=el.dataset.id, y0=el.getBoundingClientRect().top; el.click(); await wait(); const n=[...root.querySelectorAll(sel)].find(e=>e.dataset.id===id && e.offsetParent); if(!n) { out.push(name+': gone'); return; } const y1=n.getBoundingClientRect().top; if(Math.abs(y1-y0)>4) out.push(name+' moved '+Math.round(y0)+' -> '+Math.round(y1)); };
+      if(innerWidth>900){ await probe('last branch',F,'.tabs [data-act=branch]',-1); await probe('second last branch',F,'.tabs [data-act=branch]',-2); }
+      document.querySelector('#full .tabs [data-act=branch]').click(); await wait();
+      await probe('upgrade tile',F,'.board [data-act=sel]',-1); if(innerWidth<900) document.querySelector('#full [data-act=closeSheet]')?.click(); await wait();
+      IB.UI.showFull('settings'); await wait(); await probe('palette',F,'[data-act=palette]',-1);
+      IB.UI.showFull('codex'); await wait(); if(innerWidth>900) await probe('guide tab',F,'.tabs [data-act=ctab]',-1);
+      s.points=pts; IB.UI.closeFull(); return out; })()""")
+    check(ctx, 'clicking tabs, upgrades and options keeps your scroll position', not scr) ; print('      ', scr) if scr else None
+    # prestige: pick perks, confirm twice, watch, and come back to an empty Workshop with every point back
+    await ev("window.__R=IBGame.R; window.__save=IBGame.save; window.__paused=IBGame.paused; (()=>{const s=IB.Save.fresh(); s.ranks={imp_dmg:5,ec_points:4,pk_luck:2}; s.settings.tips=false; IB.Prestige.bind(s); s.prestige.since=16; IBGame.save=s; IBGame.R=null; IBGame.mode='menu'; IB.UI.showOverlay('menu');})()")
+    await ev("document.querySelector('#ovPanel [data-act=prestige]').click()"); await pg.wait_for_timeout(300)
+    check(ctx, 'prestige opens from the menu: picture strip, goal bar, a preview on every perk', await ev("document.querySelectorAll('#full .perk canvas.pv').length === IB.Prestige.list.length && document.querySelectorAll('#full .pflow div').length === 4 && !!document.querySelector('#full .pgoal')"))
+    await ev("document.querySelector('#full [data-act=perk][data-id=arcade]').click()"); await ev("document.querySelector('#full [data-act=lock]').click()"); await ev("document.querySelector('#full [data-act=perk][data-id=library]').click()")
+    check(ctx, 'locking a branch pays for a second perk', await ev("document.querySelectorAll('#full .perk.on').length === 2"))
+    await ev("document.querySelector('#full [data-act=doPrestige]').click()"); check(ctx, 'prestige asks first', await ev("IBGame.save.prestige.times === 0")); await ev("document.querySelector('#full [data-act=doPrestige]').click()")
+    check(ctx, 'prestige done: ranks reset, points back, perks active', await ev("(()=>{const s=IBGame.save; return s.prestige.times===1 && !Object.keys(s.ranks).length && s.points>100 && s.prestige.perks.length===2 && IB.Meta.compute({}).bumpers===3})()"))
     await pg.wait_for_timeout(300); await ev("document.querySelector('.melt .meltskip').click()"); await pg.wait_for_timeout(900)
     check(ctx, 'the melting can be skipped and leads to the Workshop', await ev("document.querySelector('.melt').classList.contains('done')")); await ev("document.querySelector('.melt [data-go=shop]').click()"); await pg.wait_for_timeout(100)
-    check(ctx, 'melted branch is marked closed', await ev("!!document.querySelector('#full .tabs .shut') && !document.querySelector('.melt')"))
-    await ev("(()=>{IB.UI.closeFull(); IBGame.save=window.__save; IB.Forge.bind(IBGame.save); IBGame.R=window.__R; IBGame.mode='play'; IBGame.paused=window.__paused; IB.UI.showOverlay(null); IBGame.persist();})()"); await pg.wait_for_timeout(100)
+    check(ctx, 'locked branch is marked closed', await ev("!!document.querySelector('#full .tabs .shut') && !document.querySelector('.melt')"))
+    await ev("(()=>{IB.UI.closeFull(); IBGame.save=window.__save; IB.Prestige.bind(IBGame.save); IBGame.R=window.__R; IBGame.mode='play'; IBGame.paused=window.__paused; IB.UI.showOverlay(null); IBGame.persist();})()"); await pg.wait_for_timeout(100)
     # ability via the ability bar
     await ev("IBGame.R.state === 'serve' && IB.Sim.launch(IBGame.R); IBGame.R.energy = 200; IBGame.R.abilities[0].cd = 0")
     await pg.keyboard.press('KeyQ'); await pg.wait_for_timeout(120)
@@ -179,14 +192,14 @@ async def full_flow(b):
     await pg.click('button[data-act=back]'); await pg.wait_for_timeout(80); check(ctx, 'back returns to the route', await ev("IB.UI.curOv() === 'route'"))
     await ev("IB.UI.hud(IBGame.R)"); check(ctx, 'build rail shows owned upgrades', await ev("document.querySelectorAll('#strip .ic').length >= 2"))
     # dares on the map: preview, flames, prize, and the button starts that dare
-    await ev("(()=>{const R=IBGame.R; window.__lv=R.level; R.level=12; R.nerve=3; IB.Flow.toRoute(R); IB.UI.showOverlay('route'); })()"); await pg.wait_for_timeout(200)
-    check(ctx, 'the map offers two dares with a rule, flames, a prize and a live preview', await ev("document.querySelectorAll('#ovPanel .opt.dare').length >= 2 && [...document.querySelectorAll('#ovPanel .opt.dare')].every(d => d.querySelector('canvas.dprev') && d.querySelector('.flames') && d.querySelector('.eff') && d.querySelector('.darerule').textContent.length > 20)"))
-    check(ctx, 'Nerve is shown on the map', await ev("document.querySelector('#ovPanel .nerve').textContent.includes('Nerve 3')"))
+    await ev("(()=>{const R=IBGame.R; window.__lv=R.level; R.level=12; R.lastDare=0; R.playT=8; const b=IBGame.save.stats.bestLevel; IBGame.save.stats.bestLevel=60; R.lifeLostThisLevel=false; IB.Flow.toRoute(R); IBGame.save.stats.bestLevel=b; IB.UI.showOverlay('route'); })()"); await pg.wait_for_timeout(200)
+    check(ctx, 'the map offers one optional dare (rule, flames, prize, live preview), a normal level and a shortcut', await ev("document.querySelectorAll('#ovPanel .opt.dare').length === 1 && !!document.querySelector('#ovPanel .opt.skip .hop') && document.querySelectorAll('#ovPanel .opt').length >= 3 && [...document.querySelectorAll('#ovPanel .opt.dare')].every(d => d.querySelector('canvas.dprev') && d.querySelector('.flames') && d.querySelector('.eff') && d.querySelector('.darerule').textContent.length > 20)"))
     await pg.screenshot(path=os.path.join(SHOTS, f'{ctx}-dares.png'))
-    await ev("(()=>{const R=IBGame.R; R.nerve=0; R.level=window.__lv; })()")
-    # active and gear cards
-    await ev("(()=>{const R=IBGame.R; R.phase='draft'; R.cards=[{kind:'active',id:'wrecker'},{kind:'gear',id:'echo'}]; R.draftsLeft=1; IB.UI.showOverlay('draft'); })()"); await pg.wait_for_timeout(100)
-    check(ctx, 'active card shows strength, partners and its twist; gear card explains stacking', await ev("(()=>{const t=document.querySelector('#ovPanel').textContent; return t.includes('Strength') && t.includes('Partners') && t.includes('Ball Tether') && t.includes('More copies') || t.includes('Stacks')})()"))
+    await ev("(()=>{const R=IBGame.R; R.level=window.__lv; })()")
+    # active card
+    await ev("(()=>{const R=IBGame.R; R.phase='draft'; R.cards=[{kind:'active',id:'wrecker'},{kind:'active',id:'fusionproto'},{kind:'new',id:'echocast'}]; R.draftsLeft=1; IB.UI.showOverlay('draft'); })()"); await pg.wait_for_timeout(100)
+    check(ctx, 'active cards show a moving picture, strength, partners and their twist', await ev("(()=>{const t=document.querySelector('#ovPanel').textContent; return document.querySelectorAll('#ovPanel canvas.pv').length === 2 && t.includes('Strength') && t.includes('Stronger with') && t.includes('Ball Tether') && t.includes('Echo Cast')})()"))
+    await pg.wait_for_timeout(120); await pg.screenshot(path=os.path.join(SHOTS, f'{ctx}-actives.png'))
     # evolution card: both parents are listed and explained on hover
     await ev("(()=>{const R=IBGame.R, S=IB.Sim; window.__keep=JSON.stringify([R.upg,R.evo]); S.addUpgrade(R,'chain',3,true); S.addUpgrade(R,'tether',3,true); R.phase='draft'; R.cards=IB.Upgrades.draft(R,3); R.draftsLeft=1; IB.UI.showOverlay('draft'); })()"); await pg.wait_for_timeout(120)
     check(ctx, 'a ready evolution is offered with both parents shown', await ev("document.querySelectorAll('#ovPanel .parents .par').length >= 2"))

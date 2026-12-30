@@ -84,14 +84,14 @@ IB.CFG = {
     { name: 'Dangerous', at: 1.6, col: '#e07b3c' }, { name: 'Overdrive', at: 2.2, col: '#d8492f' },
     { name: 'Critical', at: 3.2, col: '#b32626' }] },
   // Endless scaling (tuned by tests/balance.js)
-  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0017, evoHp: .8, rewardBase: 1.3, rewardGrowth: 1.045, rewardQuad: .00003, bossEvery: 10 },
+  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0017, evoHp: .8, rewardBase: 1.3, rewardGrowth: 1.04, rewardQuad: .00003, bossEvery: 10 },
 };
 
 /* OPTIONAL SYSTEMS ── one switch each, so they can be judged, turned off or removed without touching anything else.
      dares   — js/dares.js + js/dares_ui.js   (off: the old Pressure tiers come back in the menu)
-     reforge — js/forge.js + js/forge_ui.js   (off: the Workshop works as it did before reforging)
+     prestige — js/prestige.js + js/prestige_ui.js   (off: the Workshop works as it did before prestige)
    Settings → Developer → Cheats can flip them on a save (save.settings.features). See docs/ARCHITECTURE.md, "Optional systems". */
-IB.Features = { dares: true, reforge: true };
+IB.Features = { dares: true, prestige: true };
 
 /* ARENA SHAPES ─────────────────────────────────────────────────────────────────────────────
    A run is played in ONE shape from start to finish; the shape is saved with the run and

@@ -14,7 +14,7 @@ These come before balance, code style or speed of delivery. Check every new idea
 ## 2. What this game must always be
 1. **Fast and exciting progress.** New tactics, combos, evolutions and a much stronger player, soon. Runs are long, so few runs
    must be enough to feel a jump. Never make a run longer without making it more interesting.
-2. **Interconnected.** New content must touch existing systems (partners, synergies, elements, Gears, Molds, dares), not stand alone.
+2. **Interconnected.** New content must touch existing systems (partners, synergies, elements, perks, dares), not stand alone.
 3. **Incremental and roguelite.** Numbers explode over time, and every run is still different.
 4. **Variety.**
 5. **Risk and reward.** The player chooses the risk, sees the reward first, and picks a playstyle by doing so.
@@ -26,7 +26,7 @@ Inspiration: The Binding of Isaac (stacking items, actives, endless combinations
 
 **Actives** are the centre of a build: visible, aimed or timed by the player, with 4 partner upgrades and one twist each.
 **Dares** always lower brick health and show the prize first (`node tests/dare_balance.js`: a dare should be quicker than a calm level).
-**Molds** must be noticeable within the first level of a run. Risky ones say so.
+**Perks** must be noticeable within the first level of a run. Risky ones say so.
 
 ## 3. Evolutions (js/evolutions.js)
 1. A new mechanic: something neither parent does. Never "2 becomes 3", never a plain multiplier.
@@ -50,3 +50,10 @@ Inspiration: The Binding of Isaac (stacking items, actives, endless combinations
 * Risk is always shown before the choice. "This level" really means this level.
 * The desktop layout is settled: improve it, do not rearrange it. Phones get their own layout.
 * No release without `node tests/suite.js`, `python3 build.py` and `python3 tests/browser.py` all passing.
+
+## Clarity rules (from player feedback, 30 Dec)
+* **Few systems, few words.** Before adding a currency, a meter or a new card type, try to make it a normal upgrade. (Gears, Nerve, Ingots and Hallmarks were all cut or folded away for this reason.)
+* **Show, then tell.** Perks, actives and dares have a looping picture (js/previews.js) plus one short line. Perk text: 62 characters at most (tested).
+* **Never force a special thing.** A normal level is always on the map. Dares come about every third level; shortcuts are a card you can ignore.
+* **Never take a reward away silently.** A shortcut keeps the skipped levels' points and upgrade picks.
+* **Nothing jumps.** A click never moves the player's scroll position (`keepPlace` in ui.js, tested in the browser suite).

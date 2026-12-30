@@ -659,17 +659,22 @@ t('research: consecutive vaults offer different projects', () => {
   ok(rep / tot < .08, `repeat share ${rep / tot}`); return `${(100 * rep / tot).toFixed(1)}% repeats between visits`;
 });
 
-/* ---------------- actives & gears ---------------- */
+/* ---------------- actives ---------------- */
 t('actives: partners make them stronger, elements ride along, twists work', () => {
   const A = IB.Abilities; for (const a of A.list) { ok(a.partners.length === 4 && a.partners.concat(a.twist[0]).every(k => IB.Upgrades.byId[k]), a.id + ' partners'); ok(a.stat(A.ctxOf(run(freshSave(), 3), a.id)).length > 1, a.id + ' stat'); }
   const R = run(freshSave({ ab_rail: 1 }), 5, 'battle', { loadout: ['rail'] }); const k0 = A.ctxOf(R, 'rail').m; S.addUpgrade(R, 'charge', 5, true); ok(Math.abs(A.ctxOf(R, 'rail').m / k0 - 1.3) < .01, 'partner power');
   S.addUpgrade(R, 'frost', 3, true); S.launch(R); let ch = 0; for (let i = 0; i < 8; i++) { R.energy = 100; R.abilities[0].cd = 0; A.use(R, 0); play(R, 1.5, .95); ch += R.bricks.filter(b => b.st && (b.st.chill > 0 || b.st.frozen > 0)).length; } ok(ch > 0, 'no element on active hits');
   for (const a of A.list) { const Q = run(freshSave({ ['ab_' + a.id]: 1 }), 12, 'battle', { loadout: [a.id], shape: 'tall' }); for (const f of a.partners.concat(a.twist[0])) S.addUpgrade(Q, f, 3, true); S.launch(Q); for (let i = 0; i < 4 && !Q.runOver && Q.state !== 'clear'; i++) { if (Q.state === 'serve') S.launch(Q); Q.energy = 200; Q.abilities[0].cd = 0; A.use(Q, 0); play(Q, 5, .95); } finiteRun(Q); } IB.World.set('wide');
 });
-t('gears: every one plays, stacks and is saved', () => {
-  for (const g of IB.Gears.list) { const R = run(freshSave({ ab_rail: 1, ab_recall: 1, en_gain: 2, en_slots: 1 }), 8, 'battle', { loadout: ['rail', 'recall'] }); IB.Gears.add(R, g.id); const one = [R.gears[g.id], IB.Abilities.costOf(R, 'rail')]; IB.Gears.add(R, g.id); S.launch(R); R.energy = 90; ok(IB.Abilities.use(R, 0), g.id + ' cast'); play(R, 8, .95); R.energy = 90; R.abilities[1].cd = 0; if (R.state === 'play') IB.Abilities.use(R, 1); play(R, 4, .95); finiteRun(R);
-    ok(R.gears[g.id] === 2 && one[0] === 1, 'stack'); const Q = IB.Save.restore(R.save, JSON.parse(JSON.stringify(IB.Save.snapshot(R)))); ok(Q.gears[g.id] === 2, 'saved'); }
-  return IB.Gears.list.length + ' gears';
+t('active upgrades: offered only with an active, each one changes your actives, old Gears convert', () => {
+  const A = IB.Abilities, U = IB.Upgrades, ids = U.list.filter(u => u.cat === 'active').map(u => u.id); ok(ids.length === 5, 'count ' + ids.length); const none = run(freshSave(), 8); ok(ids.every(id => !U.byId[id].needs(none)), 'offered without an active');
+  const mk = up => { const R = run(freshSave({ ab_rail: 1 }), 8, 'battle', { loadout: ['rail'] }); if (up) S.addUpgrade(R, up, 5, true); S.launch(R); R.energy = 90; return R; }, casts = R => { let n = 0; const f = () => n++; IB.Bus.on('ability', f); ok(A.use(R, 0), 'cast'); play(R, 25, 1); return n; };
+  const b = mk(); ok(casts(mk('echocast')) >= casts(b) + 2, 'echo'); ok(casts(mk('autocast')) >= 2, 'autocast'); ok(A.ctxOf(mk('amplifier'), 'rail').dur > 1.7, 'amplifier'); ok(A.costOf(mk('quickcharge'), 'rail') < 30, 'quickcharge'); const q = mk('allin'); A.use(q, 0); ok(q.energy < 1, 'all in');
+  const s = IB.Save.normalize({ ranks: { ab_wrecker: 1 }, stats: {}, run: { upg: {}, gears: { echo: 2, relay: 1 }, routes: [], cards: null } }); ok(s.run.upg.echocast === 2 && !s.run.gears && s.ranks.ab_fusionproto === 1, 'conversion');
+});
+t('Fusion: splits a lone ball, then merges every ball and adds their power', () => {
+  const R = run(freshSave({ ab_fusionproto: 1 }), 5, 'battle', { loadout: ['fusionproto'] }); for (const b of R.bricks) b.hp = b.maxHp = 1e12; S.launch(R); play(R, 1, 1); const go = () => { R.energy = 90; R.abilities[0].cd = 0; return IB.Abilities.use(R, 0); };
+  ok(go(), 'split'); ok(R.balls.filter(b => b.alive).length === 4, 'balls ' + R.balls.length); const m = R.balls.find(b => b.main), p0 = m.power, r0 = m.r, sum = R.balls.filter(b => b !== m).reduce((a, b) => a + b.power, 0); play(R, .5, 1); ok(go(), 'fuse'); ok(R.balls.filter(b => b.alive).length === 1, 'not merged'); ok(Math.abs(m.power - p0 - sum * .8) < .01, `power ${m.power}`); ok(m.r > r0, 'not bigger');
 });
 t('your first draft lets you choose an active, and found actives survive a save', () => {
   const s = freshSave(), R = IB.Flow.start(s, { seed: 4 }); ok(!R.abilities.length, 'already has one'); R.state = 'clear'; IB.Flow.onClear(R); ok(R.cards.length === 3 && R.cards.every(c => c.kind === 'active'), 'no choice'); const id = R.cards[1].id; IB.Flow.pickCard(R, 1);
@@ -687,39 +692,41 @@ t('every dare plays in both arenas, never adds health, and resumes from a save',
     const Q = IB.Save.restore(s, JSON.parse(JSON.stringify(IB.Save.snapshot(R)))); ok(Q.dare && Q.dare.id === d.id && Q.bricks.length === R.bricks.length && Q.bricks.every((b, i) => b.type === R.bricks[i].type), d.id + ' resume'); IB.World.set(shape); play(R, 26, .95); finiteRun(R); }
   IB.World.set('wide'); return D.list.length + ' dares';
 });
-t('dares: prize and Nerve only for a clean clear; losing a life halves Nerve; a failed Heist gives no pick', () => {
-  const mk = () => { const R = run(freshSave(), 5); R.dare = { id: 'needle', prize: [{ t: 'scrap', n: 50 }] }; S.startLevel(R, 5, 'battle'); R.scrap = 0; R.nerve = 4; S.launch(R); return R; }, clear = R => { for (const b of R.bricks) b.alive = false; R.playT = 90; S.clearLevel(R); IB.Flow.onClear(R); };
-  let R = mk(); clear(R); ok(R.scrap === 50 && R.nerve === 6, `won: ${R.scrap} ${R.nerve}`); ok(R.dare.won, 'won flag');
-  R = mk(); S.loseLife(R); ok(R.nerve === 2, 'halved'); clear(R); ok(R.scrap === 0 && R.nerve === 2, 'paid after a lost life');
+t('dares: prize only for a clean clear; a failed Heist gives no pick', () => {
+  const mk = () => { const R = run(freshSave(), 5); R.dare = { id: 'needle', prize: [{ t: 'scrap', n: 50 }] }; S.startLevel(R, 5, 'battle'); R.scrap = 0; S.launch(R); return R; }, clear = R => { for (const b of R.bricks) b.alive = false; R.playT = 90; S.clearLevel(R); IB.Flow.onClear(R); };
+  let R = mk(); clear(R); ok(R.scrap === 50, `won: ${R.scrap}`); ok(R.dare.won, 'won flag');
+  R = mk(); S.loseLife(R); clear(R); ok(R.scrap === 0, 'paid after a lost life');
   R = run(freshSave(), 5); R.dare = { id: 'rush', prize: [{ t: 'scrap', n: 50 }] }; S.startLevel(R, 5, 'battle'); R.scrap = 0; for (const b of R.bricks) b.hp = b.maxHp = 1e9; R.lives = 9; S.launch(R); const p = H.makePilot(IB, 1, IB.U.mulberry32(3)), inp = inp0(); for (let i = 0; i < 120 * 90 && R.state !== 'clear'; i++) { p(R, inp); S.step(R, C.step, inp); } ok(R.state === 'clear' && R.dare.timeout, 'heist did not end'); IB.Flow.onClear(R); ok(R.phase === 'route', 'got a pick anyway');
 });
-t('the map offers at least two different dares, bosses none', () => {
-  for (let s = 1; s <= 80; s++) { const R = run(freshSave({ ex_merchant: 1, ex_vault: 1, ex_treasure: 1, ex_recovery: 1, ks_carto: s % 2 }), 1 + (s % 25), 'battle', { seed: s }); S.addUpgrade(R, 'chain', 2, true); R.phase = 'draft'; IB.Flow.toRoute(R); const D = R.routes.filter(o => o.dare); if ((R.level + 1) % 10 === 0) { ok(!D.length, 'dare on a boss'); continue; }
-    ok(D.length >= 2 && new Set(D.map(o => o.dare)).size === D.length, `seed ${s}: ${JSON.stringify(R.routes)}`); for (const o of D) for (const e of o.prize) ok(IB.Route.describe(R, e).text.length > 3, 'prize text'); }
+t('the map: always a normal level, at most one dare, and only about every third level', () => {
+  let dares = 0, maps = 0; for (let s = 1; s <= 12; s++) { const R = run(freshSave({ ex_merchant: 1, ex_vault: 1, ex_treasure: 1, ks_carto: s % 2 }), 1, 'battle', { seed: s }); S.addUpgrade(R, 'chain', 2, true);
+    for (let lv = 1; lv < 30; lv++) { R.level = lv; R.playT = 60; IB.Flow.toRoute(R); const D = R.routes.filter(o => o.dare); maps++; dares += D.length; if ((lv + 1) % 10 === 0) { ok(!D.length, 'dare on a boss'); continue; } ok(D.length <= 1, 'too many dares'); ok(R.routes.some(o => o.kind === 'battle' && !o.dare && !o.skip), 'no normal level'); for (const e of D.flatMap(o => o.prize)) ok(IB.Route.describe(R, e).text.length > 3, 'prize text'); } }
+  ok(dares / maps > .2 && dares / maps < .36, 'share ' + dares / maps); return `${(dares / maps * 100).toFixed(0)}% of maps`;
 });
-t('breakthrough: fast clears skip levels, never a boss, and pay their points and ranks', () => {
-  const go = (lv, time, lost) => { const R = run(freshSave(), lv); S.addUpgrade(R, 'chain', 1, true); R.activeOffered = true; S.launch(R); for (const b of R.bricks) b.alive = false; R.playT = time; if (lost) R.lifeLostThisLevel = true; const p0 = R.points; S.clearLevel(R); IB.Flow.onClear(R); return [R, R.points - p0]; };
-  let [R, p] = go(12, 11); ok(R.level === 15 && p > 0, 'level ' + R.level); ok(R.cards.filter(c => c.kind === 'new' || c.kind === 'rank').every(c => c.ranks >= 4), 'ranks'); [R] = go(18, 3); ok(R.level === 19, 'skipped a boss: ' + R.level); [R] = go(12, 40); ok(R.level === 12, 'slow'); [R] = go(12, 5, true); ok(R.level === 12, 'after a lost life');
+t('shortcut: optional, only for levels you have beaten, never a boss, and no upgrade is lost', () => {
+  const go = (lv, time, best, lost) => { const s = freshSave(); s.stats.bestLevel = best; const R = run(s, lv); R.activeOffered = true; S.launch(R); for (const b of R.bricks) b.alive = false; R.playT = time; if (lost) R.lifeLostThisLevel = true; S.clearLevel(R); IB.Flow.onClear(R); ok(R.level === lv, 'forced to skip'); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); return R; }, sc = R => R.routes.findIndex(o => o.skip);
+  const R = go(12, 8, 40), i = sc(R); ok(i >= 0 && R.routes[i].skip === 2, 'not offered'); const p = R.points, k = R.stats.picks || 0; IB.Flow.chooseRoute(R, i); ok(R.level === 14 && R.points > p, 'points'); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); ok(R.stats.picks === k + 2, 'picks lost'); ok(R.phase === 'level' && R.level === 15, 'level ' + R.level);
+  ok(sc(go(12, 40, 40)) < 0, 'slow'); ok(sc(go(12, 8, 12)) < 0, 'new level skipped'); ok(sc(go(12, 8, 40, true)) < 0, 'after a lost life'); ok(sc(go(18, 5, 40)) < 0 || go(18, 5, 40).routes.find(o => o.skip).skip === 1, 'skips a boss');
 });
-/* ---------------- reforging ---------------- */
-t('reforging: full refund, ingots, melted branches, hallmarks, and nothing else is lost', () => {
-  const F = IB.Forge, s = freshSave({ imp_dmg: 10, tm_damp: 5, ec_points: 6, rs_reroll: 2, pk_luck: 3, man_secondary: 1 }); s.stats.bestLevel = 14; delete s.forge; F.bind(s); ok(!F.ready(s), 'too early'); s.forge.since = 15; ok(F.ready(s) && F.gain(s.forge) === 1, 'ready');
-  const paid = F.spentBy(s).all, mb = F.meltable(s); ok(mb.length === 5 && !mb.includes('manufacturing'), 'meltable ' + mb); ok(!F.valid(s, { molds: ['powderhouse'], melted: [] }), 'overspent'); ok(!F.valid(s, { molds: [], melted: ['manufacturing'] }), 'melted a branch it should not');
-  s.points = 100; s.mastery = { chain: 9 }; const r = F.reforge(s, { molds: ['clockwork', 'glass'], melted: [mb[0], mb[1]] }); ok(r && Math.abs(s.points - 100 - Math.floor(paid)) < 1, 'refund'); ok(!Object.keys(s.ranks).length && s.mastery.chain === 9 && s.stats.bestLevel === 14, 'lost something'); ok(s.forge.ingots === 1 && s.forge.times === 1 && F.goal(s.forge) === 20, 'ingots');
-  const M = IB.Meta, n = M.nodes.find(n => n.branch === mb[0] && !n.req); s.points = 1e9; ok(M.buy(s, n.id, 1) === 0, 'melted branch still sells'); const R = S.newRun(s, { seed: 2 }); F.start(R); ok(R.lives === 1 && R.mod.dmg > 2, 'Glass Heart');
-  s.forge.since = 30; ok(F.gain(s.forge) === 2, 'bonus ingot'); const r2 = F.reforge(s, { molds: ['arcade'], melted: [] }); ok(r2.newMarks.length === 2 && s.forge.ingots === 3, 'hallmarks'); ok(Math.abs(M.compute({}).points - 1.2) < 1e-9, 'hallmark bonus');
-  const back = IB.Save.importStr(IB.Save.exportStr(s)); ok(back.forge.ingots === 3 && back.forge.molds[0] === 'arcade', 'lost in save'); F.bind(freshSave());
+/* ---------------- prestige ---------------- */
+t('prestige: full refund, stars, locked branches, perk bonuses, and nothing else is lost', () => {
+  const F = IB.Prestige, s = freshSave({ imp_dmg: 10, tm_damp: 5, ec_points: 6, rs_reroll: 2, pk_luck: 3, man_secondary: 1 }); s.stats.bestLevel = 14; delete s.prestige; F.bind(s); ok(!F.ready(s), 'too early'); s.prestige.since = 15; ok(F.ready(s) && F.gain(s.prestige) === 1, 'ready');
+  const paid = F.spentBy(s).all, mb = F.lockable(s); ok(mb.length === 5 && !mb.includes('manufacturing'), 'lockable ' + mb); ok(!F.valid(s, { perks: ['powderhouse'], locked: [] }), 'overspent'); ok(!F.valid(s, { perks: [], locked: ['manufacturing'] }), 'locked a branch it should not');
+  s.points = 100; s.mastery = { chain: 9 }; const r = F.prestige(s, { perks: ['clockwork', 'glass'], locked: [mb[0], mb[1]] }); ok(r && Math.abs(s.points - 100 - Math.floor(paid)) < 1, 'refund'); ok(!Object.keys(s.ranks).length && s.mastery.chain === 9 && s.stats.bestLevel === 14, 'lost something'); ok(s.prestige.stars === 1 && s.prestige.times === 1 && F.goal(s.prestige) === 20, 'stars');
+  const M = IB.Meta, n = M.nodes.find(n => n.branch === mb[0] && !n.req); s.points = 1e9; ok(M.buy(s, n.id, 1) === 0, 'locked branch still sells'); const R = S.newRun(s, { seed: 2 }); F.start(R); ok(R.lives === 1 && R.mod.dmg > 2, 'Glass Heart');
+  s.prestige.since = 30; ok(F.gain(s.prestige) === 2, 'bonus ingot'); const r2 = F.prestige(s, { perks: ['arcade'], locked: [] }); ok(r2.newUsed.length === 2 && s.prestige.stars === 3, 'perk bonuses'); ok(Math.abs(M.compute({}).points - 1.2) < 1e-9, 'hallmark bonus');
+  const back = IB.Save.importStr(IB.Save.exportStr(s)); ok(back.prestige.stars === 3 && back.prestige.perks[0] === 'arcade', 'lost in save'); F.bind(freshSave());
 });
-t('every mold plays a run and shows it is there', () => {
-  const F = IB.Forge; for (const m of F.list) { const s = freshSave({ imp_dmg: 4 }); s.stats.bestLevel = 30; F.bind(s); s.forge.molds = [m.id]; s.forge.last = ['chain', 'frost', 'net']; F.bind(s); const R = IB.Flow.start(s, { seed: 6 }); while (R.phase === 'starter' || R.phase === 'draft') R.phase === 'draft' ? IB.Flow.pickCard(R, 0) : IB.Flow.pickStarter(R, 0);
-    S.launch(R); play(R, 25, .95); if (R.state === 'clear') IB.Flow.onClear(R); finiteRun(R); ok(m.text.length < 170, m.id + ' text too long'); ok(m.cost >= 1 && m.cost <= 5, 'cost'); if (m.price) ok(IB.Meta.nodes.some(n => m.price(n) < 1), 'discount'); }
-  const all = freshSave(); F.bind(all); all.forge.molds = F.list.map(m => m.id); F.bind(all); const R = IB.Flow.start(all, { seed: 6 }); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); S.launch(R); play(R, 20, .95); finiteRun(R); F.bind(freshSave());
-  return F.list.length + ' molds';
+t('every perk plays a run and shows it is there', () => {
+  const F = IB.Prestige; for (const m of F.list) { const s = freshSave({ imp_dmg: 4 }); s.stats.bestLevel = 30; F.bind(s); s.prestige.perks = [m.id]; s.prestige.last = ['chain', 'frost', 'net']; F.bind(s); const R = IB.Flow.start(s, { seed: 6 }); while (R.phase === 'starter' || R.phase === 'draft') R.phase === 'draft' ? IB.Flow.pickCard(R, 0) : IB.Flow.pickStarter(R, 0);
+    S.launch(R); play(R, 25, .95); if (R.state === 'clear') IB.Flow.onClear(R); finiteRun(R); ok(m.text.length <= 62, m.id + ' text too long'); ok(m.cost >= 1 && m.cost <= 5, 'cost'); if (m.sale) ok(IB.Meta.nodes.some(n => n.branch === m.sale[0]), 'sale branch'); }
+  const all = freshSave(); F.bind(all); all.prestige.perks = F.list.map(m => m.id); F.bind(all); const R = IB.Flow.start(all, { seed: 6 }); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); S.launch(R); play(R, 20, .95); finiteRun(R); F.bind(freshSave());
+  return F.list.length + ' perks';
 });
 t('switches: with both systems off, runs and prices are exactly as before', () => {
-  const s = freshSave(); IB.Forge.bind(s); s.forge.molds = ['steelworks', 'glass']; s.forge.marks = { arcade: 1 }; IB.Features.dares = IB.Features.reforge = false;
-  try { const n = IB.Meta.byId.imp_dmg; ok(IB.Meta.cost(n, 0) === Math.ceil(n.base * .6), 'price'); ok(IB.Meta.compute({}).points === 1, 'hallmark'); const R = IB.Flow.start(s, { seed: 5 }); ok(R.lives === 3, 'mold active'); R.playT = 3; for (const b of R.bricks) b.alive = false; S.clearLevel(R); IB.Flow.onClear(R); ok(R.level === 1, 'breakthrough'); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); ok(R.routes.every(o => !o.dare), 'dare'); }
-  finally { IB.Features.dares = IB.Features.reforge = true; IB.Forge.bind(freshSave()); }
+  const s = freshSave(); IB.Prestige.bind(s); s.prestige.perks = ['steelworks', 'glass']; s.prestige.used = { arcade: 1 }; IB.Features.dares = IB.Features.prestige = false;
+  try { const n = IB.Meta.byId.imp_dmg; ok(IB.Meta.cost(n, 0) === Math.ceil(n.base * .6), 'price'); ok(IB.Meta.compute({}).points === 1, 'hallmark'); const R = IB.Flow.start(s, { seed: 5 }); ok(R.lives === 3, 'perk active'); R.playT = 3; for (const b of R.bricks) b.alive = false; S.clearLevel(R); IB.Flow.onClear(R); ok(R.level === 1, 'breakthrough'); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); ok(R.routes.every(o => !o.dare), 'dare'); }
+  finally { IB.Features.dares = IB.Features.prestige = true; IB.Prestige.bind(freshSave()); }
 });
 
 /* ---------------- report ---------------- */

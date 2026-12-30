@@ -1,9 +1,9 @@
-/* ACTIVES (Q / E / R) and GEARS.
+/* ACTIVES (Q / E / R).
    An active is a big, visible move you aim or time yourself. It is meant to be the centre of a build:
      · power scales with your main ball's power, Ability Power, mastery and every rank of its PARTNER upgrades (+6% each)
      · every hit carries the elements you own (fire, frost, poison, shock, corrosion)
      · owning one named upgrade adds a twist (`twist: [upgrade id, text]`)
-     · Gears found in runs change HOW it works, and stack without limit
+     · the "Actives" upgrade family (upgrades.js: Echo Cast, Autocaster, Amplifier, Quick Charge, All In) changes how all of them work
    Definition: { id, name, energy, cd, cost, text, partners, twist, use(R, c), again?(R) }
      c = { k: raw damage unit, K: the same with Ability Power already in (for non-"ability" damage), m: strength without ball power, dur, size }
    Ongoing effects live in IB.Ents (cleared each level) or R.act (also cleared each level); RULES below are the shared hooks. */
@@ -68,6 +68,14 @@ IB.Abilities = (() => {
           move(R, e, dt) { const p = R.paddle; e.vx += ((p.x - e.x) * 16 - e.vx * 1.1) * dt; e.x += e.vx * dt; if (e.x < e.r) { e.x = e.r; e.vx = Math.abs(e.vx); } if (e.x > C.W - e.r) { e.x = C.W - e.r; e.vx = -Math.abs(e.vx); } e.y += (y0 + Math.sin(e.age * 1.7) * 90 - e.y) * Math.min(1, dt * 3); },
           pulse(R, e) { const v = .5 + Math.min(1.6, Math.abs(e.vx) / 700); for (const t of S.near(R, e.x, e.y, e.r + 46).slice(0, 9)) hit(R, 'wrecker', t, .5 * c.k * v, { proc: .25 });
             if (chain) for (const t of live(R)) if (segRect(R.paddle.x, R.paddle.y, e.x, e.y, t)) hit(R, 'wrecker', t, .25 * c.k, { proc: .1 }); } }); } },
+    { id: 'fusionproto', name: 'Fusion', energy: 35, cd: 8, cost: 600, partners: ['fusion', 'replication', 'mass', 'gravity'],
+      text: 'Fuses all your balls into one big ball that keeps their power this level and bursts through the wall. With one ball, it splits into 4 first.', stat: () => 'keeps 80% of each ball',
+      twist: ['fusion', 'the fused ball gets its power twice'],
+      use(R, c) { const m = R.balls.find(b => b.main && b.alive) || R.balls[0]; if (!m || m.stuck) return false; const L = R.balls.filter(b => b !== m && b.alive && !b.stuck);
+        if (!L.length) { const sp = S.ballSpeed(R); for (const a of [-.7, .35, .7]) { const g = S.spawnBall(R, m.x, m.y, { power: R.M.secondaryDmg }); if (g) { g.vx = Math.sin(a) * sp; g.vy = -Math.cos(a) * sp; } } IB.Bus.emit('volley', { x: m.x, y: m.y }); return true; }
+        const k = .8 * c.m ** .5 * (has(R, 'fusion') ? 2 : 1); for (const b of L) { add(R, 'fuseline', { src: 'fusionproto', x: b.x, y: b.y, r: b.r, life: .35, cap: 20, m }); m.power += b.power * k; b.alive = false; b.fusedAway = true; }
+        m.r = Math.min(44, m.r + 2 + L.length); { const t = R.bricks.filter(b => b.alive).sort((a, b) => Math.hypot(cx(a) - m.x, cy(a) - m.y) - Math.hypot(cx(b) - m.x, cy(b) - m.y))[0], sp = S.ballSpeed(R) * 1.2, an = t ? Math.atan2(cy(t) - m.y, cx(t) - m.x) : -Math.PI / 2; m.vx = Math.cos(an) * sp; m.vy = Math.sin(an) * sp; if (m.wreck) m.wreck0 = m.wreck; m.wreck = new Set(); m.volley = 1.4; m.volleyM = c.m; }
+        area(R, 'fusionproto', m.x, m.y, 150 * c.size, (1 + L.length * .4) * c.k, 24); IB.Bus.emit('fuse', { x: m.x, y: m.y }); IB.Bus.emit('blast', { x: m.x, y: m.y, rad: 150, type: 'shock' }); } },
     { id: 'detonator', name: 'Sticky Bombs', energy: 40, cd: 10, cost: 300, partners: ['charges', 'delayed', 'mines', 'chain'],
       text: 'For 5 seconds every ball hit leaves a bomb. Press again to blow them all up at once: the more bombs, the bigger each blast.', stat: () => '+5% blast per bomb',
       twist: ['charges', 'sets off all your planted charges too'],
@@ -105,7 +113,7 @@ IB.Abilities = (() => {
   ];
   const byId = {}; for (const a of A) byId[a.id] = a;
   /* Actives that were replaced on 2026-12-29: old saves keep what they paid for as the new one in the same spot. */
-  const MIGRATE = { release: 'strings', counter: 'quarry', overclock: 'redline', bountymark: 'hijack', timefield: 'replay', storm: 'pact', overstrike: 'juggernaut', fusionproto: 'wrecker' };
+  const MIGRATE = { release: 'strings', counter: 'quarry', overclock: 'redline', bountymark: 'hijack', timefield: 'replay', storm: 'pact', overstrike: 'juggernaut' };
 
   const ELEMS = [
     { fam: 'combustion', el: 'fire', col: '#d9622a', pool: 'fire', on: (R, t) => St.apply(R, t, 'heat', 30), full: (R, t) => St.apply(R, t, 'heat', 150) },
@@ -132,16 +140,14 @@ IB.Abilities = (() => {
     preHit(R, r, ev) { const a = R.act; if (!a) return; const b = ev.ball; if (a.jug && b === a.jug.b) ev.raw *= .8 * a.jug.m; else if (b.volley > 0) ev.raw *= 2 * b.volleyM; else if (a.strings && b.strung) ev.raw *= 1.3 * a.strings.m; },
     hit(R, r, ev) { const a = R.act; if (!a || !a.sticky || !ev.ball) return; if (R.ents.filter(e => e.look === 'sticky').length < 28) { const t = ev.t, dx = ev.x - t.x, dy = ev.y - t.y; add(R, 'sticky', { src: 'detonator', x: ev.x, y: ev.y, r: 9, life: 1e9, cap: 28, move(R, e) { if (t.alive) { e.x = t.x + dx; e.y = t.y + dy; } } }); } },
     damage(R, r, ev) { const a = R.act; if (!a) return;
-      if (byId[ev.src]) {   // a hit made by an active: carries your elements, feeds Harvest Gear
+      if (byId[ev.src]) {   // a hit made by an active: carries your elements
         if (R.rng() < .3 * Math.min(1, ev.proc * 2 + .3)) for (const e of ELEMS) if (R.upg[e.fam]) e.on(R, ev.t, R.upg[e.fam]);
-        if (ev.t.hp <= 0 && R.gears && R.gears.harvest && (R.harvest = (R.harvest || 0) + 1) <= 12) S.gainEnergy(R, 1.5 * R.gears.harvest);
       }
       const rec = a.rec; if (rec && ev.src !== 'replay' && ev.dealt > 0) { if (rec.hits.length < 160) rec.hits.push([ev.x, ev.y, ev.dealt]); else rec.hits[rec.n++ % 160][2] += ev.dealt; } },
     kill(R, r, ev) { const a = R.act; if (!a) return; if (a.red && has(R, 'overdrive') && a.red.ext > 0) { a.red.t += .15; a.red.ext -= .15; }
       if (a.pact && has(R, 'reconstruct') && ++a.pact.kills === 30) { R.lives = Math.min(C.maxLives, R.lives + 1); IB.Bus.emit('lifeGained', {}); } },
     floor(R, r, ev) { const c = act(R).floor; if (!c) return; ev.ball.next *= 1.6; geyser(R, c, ev.ball.x); },
-    paddle(R, r, ev) { const a = R.act; if (!a) return; if (a.jug && a.jug.b === ev.ball && has(R, 'mass')) for (const t of S.near(R, ev.ball.x, ev.ball.y, 900).slice(0, 8)) hit(R, 'juggernaut', t, 1.2 * a.jug.k);
-      if (R.gears && R.gears.autoloader) { const need = Math.max(4, 16 - 3 * R.gears.autoloader); R.autoN = (R.autoN || 0) + 1; if (R.autoN >= need && R.abilities.length) { R.autoN = 0; const id = R.abilities[(R.autoI = (R.autoI || 0) + 1) % R.abilities.length].id; if (id !== 'pact') { byId[id].use(R, ctxOf(R, id, .6)); IB.Bus.emit('ability', { id, auto: true }); } } } },
+    paddle(R, r, ev) { const a = R.act; if (!a) return; if (a.jug && a.jug.b === ev.ball && has(R, 'mass')) for (const t of S.near(R, ev.ball.x, ev.ball.y, 900).slice(0, 8)) hit(R, 'juggernaut', t, 1.2 * a.jug.k); },
     tick(R, r, dt) { const a = R.act; if (!a) return; const rdt = R.rdt || dt;
       for (const b of R.balls) if (b.volley > 0) { b.volley -= dt; if (b.volley <= 0) { b.wreck = b.wreck0 || null; b.wreck0 = null; } }
       if (a.sling) { const s = a.sling, p = R.paddle, bs = s.bs.filter(b => b.alive); s.t -= rdt; const n = bs.length;
@@ -162,74 +168,47 @@ IB.Abilities = (() => {
   /* ── power, cost, casting ── */
   const partnerRanks = (R, id) => byId[id].partners.reduce((a, f) => a + (R.upg[f] || 0), 0);
   function ctxOf(R, id, k = 1) {
-    const g = R.gears || {}, ms = R.M.mastery[id] || 0, ball = R.balls.find(b => b.main && b.alive), pow = Math.max(1, ball ? ball.power : 1);
-    const m = k * 1.1 ** ms * (1 + Math.min(3, .06 * partnerRanks(R, id))) * (R.mod.ability || 1) * (g.cursed ? 1 + g.cursed : 1) * (g.combo ? 1 + Math.min(2, .01 * R.combo) * g.combo : 1);
-    return { k: m * pow, K: m * pow * R.M.abilityPower, m, dur: (1 + .4 * (g.fuse || 0)) * (ms >= 3 ? 1.25 : 1), size: (1 + .3 * (g.bore || 0)) * (ms >= 6 ? 1.25 : 1) };
+    const ms = R.M.mastery[id] || 0, amp = R.upg.amplifier || 0, ball = R.balls.find(b => b.main && b.alive), pow = Math.max(1, ball ? ball.power : 1);
+    const m = k * 1.1 ** ms * (1 + Math.min(3, .06 * partnerRanks(R, id))) * (R.mod.ability || 1);
+    return { k: m * pow, K: m * pow * R.M.abilityPower, m, dur: (1 + .15 * amp) * (ms >= 3 ? 1.25 : 1), size: Math.min(3, 1 + .1 * amp) * (ms >= 6 ? 1.25 : 1) };
   }
   const make = (R, id) => ({ id, cd: 0 });
-  const costOf = (R, id) => Math.round(byId[id].energy * (R.M.overload ? .75 : 1) * .8 ** ((R.gears || {}).trigger || 0) * (R.M.mastery[id] >= 10 ? .75 : 1) * (R.M.abilityCost || 1));
-  const cdOf = (R, id) => Math.max(1, byId[id].cd * (1 - Math.min(.4, R.M.cdr)) * .75 ** ((R.gears || {}).trigger || 0));
-  const usable = (R, a) => { const d = byId[a.id]; if (d.again && R.act && R.act.sticky) return true; return a.cd <= 0 && (R.energy >= costOf(R, a.id) || ((R.gears || {}).valve > 0 && R.state === 'play')) && !(a.id === 'pact' && (R.lives < 2 || (R.act && R.act.pact))); };
+  const quick = R => { const q = R.upg.quickcharge || 0; return { cost: Math.max(.35, .94 ** q), cd: Math.max(.3, .91 ** q) }; };
+  const costOf = (R, id) => Math.round(byId[id].energy * (R.M.overload ? .75 : 1) * quick(R).cost * (R.M.mastery[id] >= 10 ? .75 : 1) * (R.M.abilityCost || 1));
+  const cdOf = (R, id) => Math.max(1, byId[id].cd * (1 - Math.min(.4, R.M.cdr)) * quick(R).cd);
+  const usable = (R, a) => { const d = byId[a.id]; if (d.again && R.act && R.act.sticky) return true; return a.cd <= 0 && R.energy >= costOf(R, a.id) && !(a.id === 'pact' && (R.lives < 2 || (R.act && R.act.pact))); };
   function use(R, slot) {
     const a = R.abilities[slot]; if (!a || R.state !== 'play') return false;
-    const d = byId[a.id], g = R.gears || {}; if (!d) return false;
+    const d = byId[a.id]; if (!d) return false;
     if (d.again && d.again(R)) { IB.Bus.emit('ability', { id: a.id, slot }); return true; }
     const cost = costOf(R, a.id);
     if (!usable(R, a)) { IB.Bus.emit('abilityDenied', { slot }); return false; }
     const c = ctxOf(R, a.id); let spend = cost;
-    if (g.allin && R.energy > cost) { const x = 1 + .015 * g.allin * (R.energy - cost); c.k *= x; c.K *= x; c.m *= x; spend = R.energy; }
-    if (g.relay && R.lastCast && R.lastCast.id !== a.id && R.realT - R.lastCast.t < 5) { const x = 1 + g.relay; c.k *= x; c.K *= x; c.m *= x; }
+    if (R.upg.allin && R.energy > cost) { const x = 1 + allIn(R.upg.allin) * (R.energy - cost); c.k *= x; c.K *= x; c.m *= x; spend = R.energy; }
     if (d.use(R, c) === false) { IB.Bus.emit('abilityDenied', { slot }); return false; }
-    if (R.energy < spend) R.time.t += (spend - R.energy) * .3;   // Blood Valve: missing energy speeds the level up
-    R.energy = Math.max(0, R.energy - spend); a.cd = cdOf(R, a.id); R.harvest = 0; R.lastCast = { id: a.id, t: R.realT };
+    R.energy = Math.max(0, R.energy - spend); a.cd = cdOf(R, a.id); R.lastCast = { id: a.id, t: R.realT };
     R.stats.abilities = (R.stats.abilities || 0) + 1;
-    const reps = (g.echo || 0) + (R.M.cross.echoAbil ? 1 : 0);
-    if (a.id !== 'pact') for (let i = 1; i <= Math.min(6, reps); i++) S.later(R, 1.2 * i, () => { if (R.state === 'play') { const e = ctxOf(R, a.id, .5); d.use(R, e); IB.Bus.emit('ability', { id: a.id, auto: true }); } });
-    if (g.bearing) for (let i = 0; i < Math.min(6, 2 * g.bearing); i++) S.spawnBall(R, R.paddle.x + (i - 1) * 20, R.paddle.y - 30, { life: 10, src: 'secondary' });
-    if (g.plate) { R.hostile = []; IB.Bus.emit('blast', { x: R.paddle.x, y: R.paddle.y - 60, rad: 260, type: 'shock' }); S.areaDamage(R, R.paddle.x, R.paddle.y - 200, 420, .8 * g.plate * c.k, { type: 'shock', src: a.id, depth: 1, proc: .3, max: 14 }); }
-    if (g.cursed) S.dropPickup(R, 80 + R.rng() * (C.W - 160), 60, IB.Pickups.roll(R, false));
-    S.run(R, 'ability', { id: a.id });
+    const er = R.upg.echocast || 0, reps = (er ? er >= 5 ? 2 : 1 : 0) + (R.M.cross.echoAbil ? 1 : 0);
+    if (a.id !== 'pact') for (let i = 1; i <= reps; i++) S.later(R, 1.2 * i, () => free(R, a.id, er ? echoPow(er) : .5));
+    S.run(R, 'ability', { id: a.id, spend });
     IB.Bus.emit('ability', { id: a.id, slot });
     return true;
   }
+  /** Cast without paying: echoes, autocasts and evolutions. `id` null = a random one you own. */
+  function free(R, id, k) { if (R.state !== 'play') return false; if (!id) { const own = R.abilities.filter(a => a.id !== 'pact'); if (!own.length) return false; id = own[Math.floor(R.rng() * own.length)].id; } const c = ctxOf(R, id, k); if (byId[id].use(R, c) === false) return false; IB.Bus.emit('ability', { id, auto: true }); return true; }
+  const echoPow = r => Math.min(1.5, .25 + .08 * r), allIn = r => .006 + .006 * r;
   const masteryText = r => `Strength ×${fmt(1.1 ** r, 2)}. ${r >= 3 ? 'Lasts 25% longer.' : '(Rank 3: lasts 25% longer.)'} ${r >= 6 ? '25% bigger.' : '(Rank 6: 25% bigger.)'} ${r >= 10 ? 'Costs 25% less energy.' : '(Rank 10: costs 25% less energy.)'}`;
   for (const a of A) a.masteryText = masteryText;
   IB.Meta.addAbilityNodes(A); IB.Meta.index();
   /** Give an active: into a free slot, or in place of the last one. It joins this run's collection, so it can be swapped in the Build screen. */
   function give(R, id) { if (!R.M.abilities.includes(id)) R.M.abilities.push(id); if (R.abilities.some(a => a.id === id)) return; if (R.abilities.length < R.M.slots) R.abilities.push(make(R, id)); else R.abilities[R.abilities.length - 1] = make(R, id); IB.Bus.emit('newActive', { id }); }
-  const pool = R => A.map(a => a.id).filter(id => !R.abilities.some(a => a.id === id));
-  return { list: A, byId, make, use, usable, costOf, cdOf, ctxOf, partnerRanks, RULES, MIGRATE, ELEMS, give, pool, masteryText };
-})();
-
-/* GEARS: found in runs (an extra card every 3rd draft, merchants). They change how EVERY active you own works and stack without limit. */
-IB.Gears = (() => {
-  const S = IB.Sim;
-  const L = [
-    { id: 'echo', name: 'Echo Gear', icon: 'echo', text: 'Actives cast themselves again 1.2s later at half strength.', more: 'One more repeat per copy (max 6).' },
-    { id: 'autoloader', name: 'Autoloader', icon: 'cdr', text: 'Every 13 paddle rebounds, one of your actives fires by itself for free at 60% strength.', more: '3 fewer rebounds per copy (min 4).' },
-    { id: 'valve', name: 'Blood Valve', icon: 'a_pact', risk: true, text: 'You can cast without enough energy. Every missing point pushes game speed up a little.', more: 'One is enough.' },
-    { id: 'harvest', name: 'Harvest Gear', icon: 'engine', text: 'Bricks destroyed by your actives give energy back (first 12 per cast).', more: '+1.5 energy per brick per copy.' },
-    { id: 'fuse', name: 'Long Fuse', icon: 'delayed', text: 'Actives last 40% longer.', more: '+40% per copy.' },
-    { id: 'bore', name: 'Big Bore', icon: 'mass', text: 'Everything your actives make is 30% bigger.', more: '+30% per copy.' },
-    { id: 'trigger', name: 'Hair Trigger', icon: 'overdrive', text: 'Actives cost 20% less energy and recharge 25% faster.', more: 'Multiplies per copy.' },
-    { id: 'allin', name: 'All-In Gear', icon: 'power', risk: true, text: 'Casting spends ALL your energy. Each point above the cost adds +1.5% strength.', more: '+1.5% per point per copy.' },
-    { id: 'plate', name: 'Shock Plate', icon: 'shockwave', text: 'Casting destroys every enemy shot and hits the bricks nearest your paddle.', more: 'Stronger blast per copy.' },
-    { id: 'combo', name: 'Combo Cam', icon: 'combo', text: 'Actives gain +1% strength per combo (up to +200%).', more: 'Doubles per copy.' },
-    { id: 'bearing', name: 'Ball Bearing', icon: 'replication', text: 'Each cast also launches 2 extra balls that last 10 seconds.', more: '+2 balls per copy (max 6).' },
-    { id: 'relay', name: 'Relay Gear', icon: 'chainb', text: 'Casting a different active within 5 seconds of the last one doubles its strength.', more: '+100% per copy.', needs: R => R.abilities.length > 1 },
-    { id: 'cursed', name: 'Cursed Core', icon: 'skull', risk: true, text: 'Actives are twice as strong, but each cast drops a hazard you must dodge.', more: '+100% per copy.' },
-  ];
-  const byId = {}; for (const g of L) byId[g.id] = g;
-  const offer = (R, n) => IB.U.shuffle(L.filter(g => (!g.needs || g.needs(R)) && !(g.id === 'valve' && R.gears && R.gears.valve)), R.rng).slice(0, n).map(g => g.id);
-  function add(R, id, n = 1) { (R.gears ||= {})[id] = (R.gears[id] || 0) + n; S.mark(R, 'gear', id); IB.Bus.emit('gear', { id }); }
-  /** Adds the special cards to a normal draft. First draft with an empty slot = choose your active. */
+  /** Special cards added to a normal draft: choose your active after the first level, and one more offer after each boss. */
   function extend(R, o = {}) {
     if (!R.cards) return;
-    if (R.abilities.length < R.M.slots && !R.activeOffered && !R.noActives) { R.activeOffered = true; R.normalCards = R.cards; const own = R.M.abilities.filter(id => !R.abilities.some(a => a.id === id)), p = IB.U.shuffle(IB.Abilities.pool(R), R.rng); const ids = [...new Set([...IB.U.shuffle(own.slice(), R.rng).slice(0, 1), ...p])].slice(0, 3); R.cards = ids.map(id => ({ kind: 'active', id })); R.draftsLeft++; return; }
-    if (!R.abilities.length) return;
-    R.gearN = (R.gearN || 0) + 1;
-    if (o.boss) { const id = IB.U.pick(IB.Abilities.pool(R), R.rng); if (id) R.cards.push({ kind: 'active', id }); }
-    else if (R.gearN % 3 === 2) { const id = offer(R, 1)[0]; if (id) R.cards.push({ kind: 'gear', id }); }
+    if (R.abilities.length < R.M.slots && !R.activeOffered) { R.activeOffered = true; R.normalCards = R.cards; const own = R.M.abilities.filter(id => !R.abilities.some(a => a.id === id)), p = IB.U.shuffle(pool(R), R.rng); const ids = [...new Set([...IB.U.shuffle(own.slice(), R.rng).slice(0, 1), ...p])].slice(0, 3); R.cards = ids.map(id => ({ kind: 'active', id })); R.draftsLeft++; return; }
+    if (o.boss && R.abilities.length) { const id = IB.U.pick(pool(R), R.rng); if (id) R.cards.push({ kind: 'active', id }); }
   }
-  return { list: L, byId, add, offer, extend };
+  const pool = R => A.map(a => a.id).filter(id => !R.abilities.some(a => a.id === id));
+  return { list: A, byId, make, use, usable, costOf, cdOf, ctxOf, partnerRanks, free, echoPow, allIn, extend, RULES, MIGRATE, ELEMS, give, pool, masteryText };
 })();
+

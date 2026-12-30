@@ -12,7 +12,7 @@ IB.Sim = (() => {
   /* ---------------- run creation ---------------- */
   function newRun(save, opts = {}) {
     const shape = IB.World.set(opts.shape || 'wide');   // fixed for the whole run (saved in snapshots)
-    IB.Forge.bind(save);
+    IB.Prestige.bind(save);
     const M = IB.Meta.compute(save.ranks); if (IB.Challenges) IB.Challenges.applyRewards(M, save);
     if (opts.metaOverride) { Object.assign(M, opts.metaOverride); if (opts.metaOverride.dmg) M.dmgLog = Math.log(opts.metaOverride.dmg); }
     const seed = opts.seed ?? (Date.now() & 0xffffffff);
@@ -41,13 +41,13 @@ IB.Sim = (() => {
     R.pressure = IB.Features.dares ? 0 : Math.max(0, Math.min(10, opts.pressure || 0)); if (R.pressure >= 8) R.lives = Math.max(1, R.lives - 1);
     R.mastery = {}; for (const id in (save.mastery || {})) { const lv = masteryLevel(save.mastery[id]); if (lv) R.mastery[id] = lv; }
     if (opts.challenge && IB.Challenges.byId[opts.challenge]) { R.challenge = opts.challenge; const ch = IB.Challenges.byId[R.challenge]; if (ch.start) ch.start(R); }
-    IB.Forge.wire(R); IB.Dares.wire(R);
+    IB.Prestige.wire(R); IB.Dares.wire(R);
     rebuildHooks(R);
     return R;
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['floor', 'rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['autocast', 'floor', 'rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
@@ -64,7 +64,7 @@ IB.Sim = (() => {
     if (R.challenge) { const d = IB.Challenges.byId[R.challenge]; if (d) add(d, () => 1); }
     for (const t of R.temp) { const d = IB.Pickups.byId[t.id]; if (d && d.hooks) add(d, () => 1); }
     add(IB.Abilities.RULES, () => 1);
-    for (const k in R.rules) for (const x of R.rules[k]) add(x, () => 1);   // rules added by optional modules (dares.js, forge.js)
+    for (const k in R.rules) for (const x of R.rules[k]) add(x, () => 1);   // rules added by optional modules (dares.js, prestige.js)
     // synergy: each owned partner adds +10% to that upgrade's own damage (max +50%)
     const sc = {}; for (const id in R.upg) { const u = IB.Upgrades.byId[id]; if (!u) continue; let k = 0; for (const p of u.syn) if (R.upg[p]) k++; if (k) sc[id] = Math.min(5, k); }
     R.synCount = sc;

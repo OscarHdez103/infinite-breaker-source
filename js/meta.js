@@ -274,7 +274,7 @@ IB.Meta = (() => {
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
       cross: {}, abilities: [], mastery: {}, resonance: 0, catchTwice: false, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
-  /* Extension points for optional modules (forge.js). The defaults do nothing. */
+  /* Extension points for optional modules (prestige.js). The defaults do nothing. */
   const ext = { cost: () => 1, closed: () => false, rank: (n, r) => r, post() {} };
   /** Aggregate owned ranks into the stats a run uses. */
   function compute(ranks) {

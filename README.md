@@ -19,9 +19,10 @@ evolution, relic, pickup, ability, curse, Workshop node and event (regenerate it
 | `levels.js` | Brick types, enemies, procedural level archetypes (with compatibility rules) |
 | `bosses.js` | Boss machines, mutations |
 | `abilities.js` | Active abilities (+ mastery), curses, temporary pickups |
-| `actives.js` | The 16 actives (Q/E/R) and Gears |
-| `dares.js`, `dares_ui.js` | Dares, Nerve, Breakthrough (optional system) |
-| `forge.js`, `forge_ui.js` | Reforging, Molds, Ingots (optional system) |
+| `actives.js` | The 17 actives (Q/E/R) |
+| `dares.js`, `dares_ui.js` | Dares and shortcuts (optional system) |
+| `prestige.js`, `prestige_ui.js` | Prestige: stars and perks (optional system) |
+| `previews.js` | The looping pictures on perks, actives and dares |
 | `relics.js` | Relics: rare whole-run pickups that stack (with caps); registered as `r_<id>` pickups |
 | `cheats.js` | Passphrase-locked developer menu (only a SHA-256 hash is stored; change it with `tools/set_cheat_pass.py`) |
 | `challenges.js` | Challenge runs: rule sets with the same hooks as upgrades, goal tiers (levels 8/16/28) and permanent rewards |

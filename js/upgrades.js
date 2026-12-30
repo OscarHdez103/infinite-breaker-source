@@ -347,6 +347,27 @@ IB.Upgrades = (() => {
     desc: r => `Every 8 overflowing energy fires a homing bolt of ${(1 + r * .4).toFixed(1)}× ball damage.`,
     hooks: { tick(R, r) { while ((R.energyOver || 0) >= 8) { R.energyOver -= 8; const p = R.paddle;
       S.shoot(R, { x: p.x, y: p.y - 12, vx: (R.rng() - .5) * 300, vy: -650, raw: 1 + r * .4, type: 'impact', src: 'excess', r: 5, life: 2.5, home: 7, depth: 1, proc: .4, kind: 'bolt' }); } } } });
+  /* ── Actives: change how every active you own works. Offered only once you have one. ── */
+  const hasAct = R => R.abilities && R.abilities.length > 0;
+  fam({ id: 'echocast', name: 'Echo Cast', cat: 'active', tags: ['energy'], syn: ['echo', 'recursion'], needs: hasAct,
+    text: 'Each active fires a second time by itself, a moment later.',
+    desc: r => `1.2s after you use an active it fires again for free at ${pct(IB.Abilities.echoPow(r))} strength${r >= 5 ? ', then once more' : ''}.`,
+    milestones: { 5: 'It fires a third time.' }, hooks: {} });
+  fam({ id: 'autocast', name: 'Autocaster', cat: 'active', tags: ['energy'], syn: ['turret', 'engine'], needs: hasAct,
+    text: 'Your actives also fire by themselves while you keep the ball in play.',
+    desc: r => `Every ${Math.max(5, 15 - r)} paddle rebounds, one of your actives fires for free at ${pct(Math.min(1.5, .5 + r * .06))} strength.`,
+    milestones: { 5: 'Perfect rebounds count double.' },
+    hooks: { paddle(R, r, ev) { R.autoN = (R.autoN || 0) + (r >= 5 && ev.perfect ? 2 : 1); if (R.autoN >= Math.max(5, 15 - r) && IB.Abilities.free(R, null, Math.min(1.5, .5 + r * .06))) { R.autoN = 0; S.run(R, 'autocast', {}); } } } });
+  fam({ id: 'amplifier', name: 'Amplifier', cat: 'active', tags: ['energy'], syn: ['mass', 'shockwave'], needs: hasAct,
+    text: 'Your actives are bigger and last longer.',
+    desc: r => `Actives last ${pct(r * .15)} longer and are ${pct(Math.min(2, r * .1))} bigger.`, hooks: {} });
+  fam({ id: 'quickcharge', name: 'Quick Charge', cat: 'active', tags: ['energy', 'time'], syn: ['battery', 'engine'], needs: hasAct,
+    text: 'Your actives cost less energy and are ready sooner.',
+    desc: r => `Actives cost ${pct(1 - Math.max(.35, .94 ** r))} less energy and recharge ${pct(1 - Math.max(.3, .91 ** r))} faster.`, hooks: {} });
+  fam({ id: 'allin', name: 'All In', cat: 'active', tags: ['energy'], syn: ['excess', 'overkill'], needs: hasAct,
+    text: 'An active spends ALL your energy. The more you had, the harder it hits.',
+    desc: r => `Actives spend your whole energy bar. Every point above the cost adds +${(IB.Abilities.allIn(r) * 100).toFixed(1)}% strength.`, hooks: {} });
+
   fam({ id: 'combo', name: 'Combo Investment', cat: 'resource', tags: ['blast', 'economy'], syn: ['replication', 'chain'],
     text: 'Combo streaks pay out in bursts of force and scrap.',
     desc: r => `Every ${Math.max(4, 12 - r)} combo releases a burst (${(.5 + r * .15).toFixed(2)}× × √combo, radius 1 brick width) and +0.5 scrap. Combo's point bonus doubles (to +2% per step, up to +100%).`,
@@ -868,7 +889,7 @@ IB.Upgrades = (() => {
     return out;
   }
   function cardInfo(R, c) {
-    _R = R; if (c.kind === 'gear' || c.kind === 'active') { const d = (c.kind === 'gear' ? IB.Gears : IB.Abilities).byId[c.id]; return { name: d.name, cat: c.kind, text: d.text, now: '', next: d.text, inter: [], evoPaths: [], rank: 0, to: 1 }; }
+    _R = R; if (c.kind === 'active') { const d = IB.Abilities.byId[c.id]; return { name: d.name, cat: c.kind, text: d.text, now: '', next: d.text, inter: [], evoPaths: [], rank: 0, to: 1 }; }
     if (c.kind === 'evo') { const e = evoById[c.id]; return { name: e.name, cat: 'evolution', now: 'Evolution of ' + e.needs.map(k => byId[k].name).join(' + '), next: e.text, inter: e.needs.map(k => byId[k].name), evoPaths: [], rank: 0 }; }
     const u = byId[c.id], r = R.upg[u.id] || 0, to = r + (c.ranks || 1);
     const ms = Object.entries(u.milestones).filter(([k]) => +k > r).map(([k, v]) => `Rank ${k}: ${v}`);
@@ -876,14 +897,13 @@ IB.Upgrades = (() => {
       inter: interacts(R, u).map(id => byId[id].name), evoPaths: EVO.filter(e => e.needs.includes(u.id)).map(e => `${e.name} (with ${byId[e.needs.find(k => k !== u.id)].name})`), milestones: ms };
   }
   function take(R, c) {
-    if (c.kind === 'gear') return IB.Gears.add(R, c.id);
     if (c.kind === 'active') { S.mark(R, 'active', c.id); return IB.Abilities.give(R, c.id); }
     S.mark(R, c.kind === 'evo' ? 'evo' : 'upg', c.id);
     if (c.kind === 'evo') { R.evo[c.id] = true; if (R.M.evoBonus) for (const k of evoById[c.id].needs) S.addUpgrade(R, k, R.M.evoBonus, true); S.rebuildHooks(R); IB.Bus.emit('evolve', { id: c.id }); if (R.save) (R.save.discovered ||= {})['evo:' + c.id] = true; return; }
     S.addUpgrade(R, c.id, c.ranks || 1);
   }
   return { list: L, byId, evos: EVO, evoById, draft, cardInfo, take, release, useBank, detonate, debris, arc, eligibleEvos, pickEvos, evoPower, defineEvos, interacts,
-    CAT_NAMES: { ball: 'Ball physics', destruction: 'Destruction', status: 'Status', paddle: 'Paddle', resource: 'Resource', automation: 'Automation', time: 'Time', defense: 'Defense', economy: 'Economy', build: 'Build-defining', evolution: 'Evolution' } };
+    CAT_NAMES: { ball: 'Ball physics', destruction: 'Destruction', status: 'Status', paddle: 'Paddle', resource: 'Resource', active: 'Actives', automation: 'Automation', time: 'Time', defense: 'Defense', economy: 'Economy', build: 'Build-defining', evolution: 'Evolution' } };
 })();
 
 /* segment–rectangle intersection used by tethers and beams */

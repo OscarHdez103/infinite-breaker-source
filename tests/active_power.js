@@ -1,10 +1,10 @@
 /* How strong is each active? Plays a fixed level with normal energy, with and without partner upgrades.
    Usage: node tests/active_power.js   Prints: casts, damage compared with the ball's own damage. */
 const H = require('./harness'), IB = H.load(), S = IB.Sim, C = IB.CFG;
-function trial(id, partners, gears, seed, T = 50) {
+function trial(id, partners, ups, seed, T = 50) {
   const save = IB.Save.fresh(); const R = S.newRun(save, { seed }); R.phase = 'level'; R.lives = 60; R.god = true;
   for (const f of ['pierce', 'keen']) S.addUpgrade(R, f, 2, true); if (partners) for (const f of IB.Abilities.byId[id].partners) S.addUpgrade(R, f, 2, true);
-  R.abilities = [{ id, cd: 0 }]; R.gears = gears || {}; S.startLevel(R, 9, 'battle'); for (const b of R.bricks) { b.hp *= 30; b.maxHp *= 30; }
+  R.abilities = [{ id, cd: 0 }]; for (const k in ups || {}) S.addUpgrade(R, k, ups[k], true); S.startLevel(R, 9, 'battle'); for (const b of R.bricks) { b.hp *= 30; b.maxHp *= 30; }
   const pilot = H.makePilot(IB, .85, IB.U.mulberry32(seed)), inp = { ability: [false, false, false] };
   for (let i = 0; i < T * 120 && R.state !== 'clear'; i++) { pilot(R, inp); inp.ability[0] = i % 60 === 0 && !(id === 'detonator' && R.act.sticky); S.step(R, C.step, inp); }
   const L = R.stats.dmgL, sum = k => Object.entries(L).filter(([x]) => k(x)).reduce((a, [, v]) => a + Math.exp(v - R.scaleLog), 0);

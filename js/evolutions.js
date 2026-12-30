@@ -442,6 +442,37 @@ IB.Evolutions = (() => {
   ev('judgement', 'Judgement', 'ascension', 'conductor', 'Each Perfect rebound calls a pillar of light onto the toughest brick. The more Ascension stacks, the harder it falls.',
     { paddle(R, r, e) { if (!e.perfect) return; const t = tough(R, 1)[0], k = 2 + .12 * (R.asc || 0) + .25 * (R.counters.jdg = (R.counters.jdg || 0) + 1); if (t) { beam(R, cx(t), 0, cx(t), t.y + t.h, 50, .6 * r * e.ball.power, 'judgement', { col: '#f4ead0', life: .5 }); dmg(R, t, Math.min(12, k) * r * e.ball.power, 'judgement', { ignoreArmor: true }); } } });
 
+  /* ================= ACTIVES ================= */
+  const lateFree = (R, k) => IB.Abilities.free(R, null, k);
+  ev('encore', 'Encore Performance', 'echocast', 'recursion', 'Every 3rd active you use brings the whole show back: all your actives fire at once, for free.',
+    { ability(R, r) { if (!cnt(R, 'encore', 3)) return; R.abilities.filter(a => a.id !== 'pact').forEach((a, i) => S.later(R, .5 + i * .4, () => IB.Abilities.free(R, a.id, r))); emit('wave', {}); } });
+  ev('chorus', 'Chorus', 'echocast', 'echo', 'Using an active calls a chorus: 5 ghost balls rise from the paddle and sing through the wall for 6 seconds.',
+    { ability(R, r) { for (let i = 0; i < 5; i++) ghost(R, R.paddle.x + (i - 2) * 24, R.paddle.y - 30, 6, .8 * r * pow(R), 'chorus', -Math.PI / 2 + (i - 2) * .22); } });
+  ev('firecontrol', 'Fire Control', 'autocast', 'turret', 'Whenever an active fires by itself, the paddle also launches a salvo of 8 homing rockets.',
+    { autocast(R, r) { for (let i = 0; i < 8; i++) S.later(R, i * .06, () => bolt(R, R.paddle.x + (i - 3.5) * 14, R.paddle.y - 14, 1.1 * r * pow(R), 'firecontrol')); } });
+  ev('wildmagic', 'Wild Magic', 'autocast', 'engine', 'Every 25 kills, a random active fires for free. Any active in the game, not only yours.',
+    { kill(R, r) { if (!cnt(R, 'wild', 25)) return; const L = IB.Abilities.list.filter(a => !['pact', 'redline', 'detonator', 'replay'].includes(a.id)); IB.Abilities.free(R, pick(L, R.rng).id, 1.1 * r); } });
+  ev('grandfinale', 'Grand Finale', 'autocast', 'combo', 'At every 40 combo your actives fire for free, stronger the higher the combo is.',
+    { hit(R, r) { const n = Math.floor(R.combo / 40), c = R.counters; if (R.combo < 40) { c.gf = 0; return; } if (n > (c.gf || 0)) { c.gf = n; lateFree(R, (.8 + .2 * Math.min(8, n)) * r); } } });
+  ev('colossusform', 'Colossus Form', 'amplifier', 'mass', 'Using an active turns your main ball into a colossus for 5 seconds: twice as big, and every hit shakes the bricks around it.',
+    { ability(R, r) { const b = mainBall(R), c = R.counters; if (!b) return; c.colo = R.realT + 5; if (!b.colo) { b.colo = b.r; b.r = Math.min(44, b.r * 2); } }, tick(R) { if ((R.counters.colo || 0) < R.realT) for (const b of R.balls) if (b.colo) { b.r = b.colo; b.colo = 0; } }, hit(R, r, e) { if (e.ball && e.ball.colo) blast(R, e.x, e.y, 110, 1.4 * r * e.ball.power, 'colossusform', { exclude: e.t, max: 7 }); } });
+  ev('accretion', 'Accretion', 'amplifier', 'gravity', 'Every active leaves a black hole in the thickest part of the wall that feeds for 4 seconds.',
+    { ability(R, r) { const t = dense(R); if (t) hole(R, 'accretion', cx(t), cy(t), 4, 150, .9 * r * pow(R)); } });
+  ev('soundwall', 'Sound Barrier', 'amplifier', 'shockwave', 'Using an active makes every ball let out a boom that rolls through the wall.',
+    { ability(R, r) { for (const b of R.balls.slice(0, 8)) if (!b.stuck) nova(R, 'soundwall', b.x, b.y, BR * 2.6, 1.3 * r * b.power, { col: '#cfd8e0' }); } });
+  ev('stormcaller', 'Restless Storm', 'quickcharge', 'chain', 'While an active recharges, lightning from your paddle strikes a random brick every 0.35 seconds.',
+    { tick(R, r, dt) { if (R.state !== 'play' || !R.abilities.some(a => a.cd > 0) || !every(R, 'stc', dt, .35)) return; const t = some(R, 1)[0]; if (t) zap(R, R.paddle.x, R.paddle.y - 10, t, .7 * r * pow(R), 'stormcaller'); } });
+  ev('ventheat', 'Vent Heat', 'quickcharge', 'overdrive', 'Every active turns game speed back by 12 seconds and vents it as a wall of fire that sweeps upward.',
+    { ability(R, r) { S.relieve(R, 12); nova(R, 'ventheat', R.paddle.x, R.paddle.y, 760, 1.3 * r * pow(R), { col: '#e0783a', onHit: t => ignite(R, t) }); } });
+  ev('slowmotion', 'Slow Motion', 'quickcharge', 'timebank', 'Using an active slows the world to half speed for 2.5 seconds. Your hits land at double damage meanwhile.',
+    { ability(R) { R.time.slow = .5; R.time.slowT = 2.5; R.counters.slomo = R.realT + 2.5; }, preHit(R, r, e) { if ((R.counters.slomo || 0) > R.realT) e.raw *= 2 * r; } });
+  ev('lastword', 'Last Word', 'allin', 'overkill', 'A cast calls down one meteor for every 12 energy it spent.',
+    { ability(R, r, e) { const n = Math.min(12, Math.floor((e.spend || 0) / 12)); some(R, n).forEach((t, i) => S.later(R, .1 * i, () => meteor(R, 'lastword', t, 1.8 * r * pow(R), 110))); } });
+  ev('thunderbank', 'Thunder Bank', 'allin', 'battery', 'The energy a cast spends returns as lightning: one bolt for every 6 energy, on the toughest bricks.',
+    { ability(R, r, e) { const T = tough(R, 8); if (T.length) for (let i = 0; i < Math.min(24, Math.floor((e.spend || 0) / 6)); i++) S.later(R, .05 * i, () => { const t = T[i % T.length]; if (t.alive) zap(R, cx(t) + (R.rng() - .5) * 60, 0, t, 1.2 * r * pow(R), 'thunderbank'); }); } });
+  ev('doubleornothing', 'Double or Nothing', 'allin', 'streak', 'If 8 bricks fall within 3 seconds of a cast, you get all its energy back and the active is ready again.',
+    { ability(R, r, e) { R.counters.don = { t: R.realT + 3, n: 0, e: e.spend || 0, id: e.id }; }, kill(R) { const d = R.counters.don; if (!d || !d.t || d.t < R.realT || ++d.n < 8) return; R.counters.don = 0; S.gainEnergy(R, d.e); for (const a of R.abilities) if (a.id === d.id) a.cd = 0; emit('wave', {}); } });
+
   /* ── helpers that need the toolbox but serve single evolutions ── */
   const ECHO_SKIP = new Set(['echochamber', 'polarity', 'kinetic', 'magnet', 'mass', 'steering', 'wreckingball', 'calligraphy', 'metronome', 'pierce', 'drawbridge']);
   function fan(R, r) { const p = R.paddle; for (let i = 0; i < 14; i++) { const a = -Math.PI / 2 + (i - 6.5) * .17; S.shoot(R, { x: p.x, y: p.y - 12, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, raw: .9 * r * pow(R), type: 'impact', src: 'bullethell', r: 7, life: 2.6, pierce: 2, depth: 2, proc: .2, kind: 'bolt' }); } }
