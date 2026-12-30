@@ -129,6 +129,13 @@ async def full_flow(b):
     await pg.click('#pauseBtn'); await pg.wait_for_timeout(100); check(ctx, 'on-screen pause button', await ev('IBGame.paused'))
     await pg.click('button[data-act=resume]'); await pg.wait_for_timeout(100)
     check(ctx, 'every perk, active and dare has a working moving picture', await ev("(()=>{const X=IB.UI.UX, c=document.createElement('canvas'), bad=[]; c.width=480; c.height=216; for(const [k,L] of [['perk',IB.Prestige.list],['active',IB.Abilities.list],['dare',IB.Dares.list]]) for(const o of L){ if(!X.scenes[k][o.id]){bad.push(o.id);continue;} c.dataset.pv=k+':'+o.id; for(let t=0;t<6;t+=.13) try{X.drawPreview(c,t)}catch(e){bad.push(o.id+' '+e.message);break;} } return bad.length===0||bad.join()})()") is True)
+    # upgrade cards: every evolution and partner, most owned first, and "ready" is visible at a glance
+    r = await ev("""(()=>{ const s=IB.Save.fresh(); s.settings.tips=false; const keep=[IBGame.R,IBGame.save]; const R=IB.Flow.start(s,{seed:3}); R.phase='draft'; R.upg={}; for(const [k,n] of [['chain',2],['keen',3],['tether',1],['frost',2],['mass',1]]) IB.Sim.addUpgrade(R,k,n,true); IBGame.R=R; IBGame.save=s; const bad=[];
+      for(const id of ['chain','combustion','pierce','echocast']){ R.cards=[{kind:R.upg[id]?'rank':'new',id}]; IB.UI.showOverlay('draft'); const u=IB.Upgrades.byId[id], ev=IB.Upgrades.evos.filter(e=>e.needs.includes(id)); const ic=[...document.querySelectorAll('#ovPanel .card .ew[data-tt^="e:"]')].map(e=>e.dataset.tt.slice(2)); if(ic.length!==ev.length) bad.push(id+' shows '+ic.length+'/'+ev.length);
+        const own=ic.map(x=>{const e=IB.Upgrades.evoById[x]; return R.upg[e.needs.find(k=>k!==id)]||0}); if(own.some((v,i)=>i&&v>own[i-1])) bad.push(id+' order '+own); const sy=document.querySelectorAll('#ovPanel .card .ew:not([data-tt^="e:"])').length; if(sy!==u.syn.length) bad.push(id+' partners '+sy+'/'+u.syn.length);
+        document.querySelector('#ovPanel [data-act=cardInfo]').click(); if(document.querySelectorAll('#ovPanel .evr').length!==ev.length) bad.push(id+' list'); if(id==='chain' && !document.querySelector('#ovPanel .evr.rdy')) bad.push('no ready mark'); if ([...document.querySelectorAll('#ovPanel .pips')].some(e=>getComputedStyle(e).position==='fixed'||e.offsetHeight>40)) bad.push('pips layout'); if(id!=='combustion') document.querySelector('#ovPanel [data-act=cardInfo]').click(); }
+      IB.UI.showOverlay(null); [IBGame.R,IBGame.save]=keep; return bad.join('; '); })()""")
+    check(ctx, 'upgrade cards list every evolution and partner, most owned first', r == '', r)
     # scrolling: clicking something never throws you back to the top (tabs, upgrades, buttons), in the Workshop and elsewhere
     scr = await ev("""(async()=>{ const out=[], wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))), box=q=>{const el=document.querySelector(q); return el}, deep=root=>[root,...root.querySelectorAll('*')].filter(e=>e.scrollHeight>e.clientHeight+30 && /auto|scroll/.test(getComputedStyle(e).overflowY));
       const s=IBGame.save, pts=s.points; s.points=1e6; const F=document.getElementById('full'); IB.UI.showFull('shop'); await wait();
@@ -445,11 +452,28 @@ async def lag_guard(b):
     await pg.click('#popup button[data-act=popOk]'); await pg.wait_for_timeout(100); check(ctx, 'the pop-up closes', await ev("document.getElementById('popup').hidden"))
     check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await pg.close()
 
+async def phone_bar(b):
+    """The paddle bar must be fully on screen in every phone situation, also when the page is taller than what the host app shows."""
+    ctx = 'phone paddle bar'; START = "()=>{IBGame.save.settings.tips=false;IBGame.newRun(1);if(IBGame.R.phase==='starter')IBGame.pickStarter(0);IB.UI.showOverlay(null)}"
+    BAR = "()=>{const b=document.querySelector('#tpad').getBoundingClientRect(),h=document.querySelector('.hud').getBoundingClientRect(),l=document.querySelector('.lower').getBoundingClientRect(),s=document.querySelector('#stage').getBoundingClientRect();return {top:b.top,bottom:b.bottom,h:b.height,hud:h.top,over:Math.max(l.bottom-b.top,s.bottom-l.top)}}"
+    for w, h in [(390, 844), (390, 664), (360, 560), (320, 500), (430, 932)]:
+        c = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); pg = await c.new_page(); await pg.goto(GAME); await pg.wait_for_timeout(300); await pg.evaluate(START); await pg.wait_for_timeout(300)
+        r = await pg.evaluate(BAR); check(ctx, f'{w}x{h}: whole bar visible', r['bottom'] <= h and r['h'] >= 90 and r['hud'] >= 0 and r['over'] <= 1, r)
+        await pg.set_viewport_size({'width': w, 'height': h - 90}); await pg.wait_for_timeout(500); r = await pg.evaluate(BAR); check(ctx, f'{w}x{h}: still visible when the browser bar appears', r['bottom'] <= h - 90 and r['h'] >= 90, r); await c.close()
+    # a wide-arena run opened on an upright phone
+    c = await b.new_context(viewport={'width': 740, 'height': 380}, has_touch=True, is_mobile=True); pg = await c.new_page(); await pg.goto(GAME); await pg.wait_for_timeout(300); await pg.evaluate(START); await pg.wait_for_timeout(200)
+    r = await pg.evaluate(BAR); check(ctx, 'sideways: whole bar visible', r['bottom'] <= 380, r)
+    await pg.set_viewport_size({'width': 380, 'height': 640}); await pg.wait_for_timeout(500); r = await pg.evaluate(BAR); check(ctx, 'wide run turned upright: whole bar visible', r['bottom'] <= 640 and r['h'] >= 90 and r['over'] <= 1, r); await pg.screenshot(path=os.path.join(SHOTS, 'wide-upright.png')); await c.close()
+    # the host shows only part of the page
+    host = os.path.join(SHOTS, 'host.html'); open(host, 'w').write(f'<meta name=viewport content="width=device-width"><body style="margin:0;overflow:hidden;position:fixed;width:100%;height:640px"><iframe src="{GAME}" style="border:0;width:100%;height:730px"></iframe>')
+    c = await b.new_context(viewport={'width': 390, 'height': 640}, has_touch=True, is_mobile=True); pg = await c.new_page(); await pg.goto('file://' + host); await pg.wait_for_timeout(600); f = pg.frames[1]; await f.evaluate(START); await pg.wait_for_timeout(600)
+    r = await f.evaluate(BAR); check(ctx, 'host app covers the bottom 90 pixels: the bar moves up and stays whole', r['bottom'] <= 640 and r['h'] >= 90, r); await c.close(); os.remove(host)
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         for fn in [full_flow(b), frame_ctx(b, 'sandbox-strict', 'allow-scripts', False), frame_ctx(b, 'sandbox-lock', 'allow-scripts allow-same-origin allow-pointer-lock', False),
-                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b), lag_guard(b)]:
+                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b), phone_bar(b), lag_guard(b)]:
             try: await fn
             except Exception as e: check('crash', 'context crashed', False, ' '.join(str(e).splitlines()[:6]))
         await b.close()

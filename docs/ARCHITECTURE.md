@@ -172,3 +172,11 @@ node tests/shape_balance.js         # wide vs tall difficulty
 
 ## Keeping scroll
 `showFull(kind, fresh)` and `showOverlay(kind, data, same)` re-draw in place through `keepPlace`, which restores every scroll position and the focused button. `fresh` lists containers that show new content and start at the top.
+
+## Actives: mastery and balance
+Each active has `mastery: [rank 3, rank 6, rank 10]` texts; the code asks `ma(R, id, n)`. Strength is `1.15 ** rank` (`masteryPow`). Compare them with `node tests/active_power.js [mastery rank] [ids]`:
+it prints how much faster a tough wall falls than without an active. Trade-off actives (Blood Price, Redline) should stay among the strongest.
+
+## Screen height on phones
+All layouts use `var(--vh, 100dvh)`. `fitScreen` in main.js sets `--vh` to what can really be seen: the browser's smallest reported height minus the part an IntersectionObserver says a host app covers.
+Never write `100dvh` directly. The `phone paddle bar` browser tests cover it.

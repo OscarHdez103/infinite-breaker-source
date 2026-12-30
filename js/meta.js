@@ -248,15 +248,15 @@ IB.Meta = (() => {
   cross('x_bountyblast', 'Explosive Bounties', 1500, { ec_bounty: 1, dem_charges: 1 }, 'Bounty bricks detonate when destroyed.', 'bountyBlast');
   cross('x_pickupblast', 'Pickup Detonators', 900, { pk_luck: 3, dem_blast: 3 }, 'Catching a good pickup releases a shockwave into the wall.', 'pickupBlast');
   cross('x_anchortime', 'Anchored Time', 1400, { tm_anchor: 1, tm_damp: 4 }, 'Temporal Anchor rewinds also wind the level timer back 5 seconds.', 'anchorTime');
-  cross('x_echoabil', 'Echoing Abilities', 2500, { en_power: 6, tm_bank: 1 }, 'Every active ability repeats at 35% strength 1 second later.', 'echoAbil');
+  cross('x_echoabil', 'Echoing Abilities', 2500, { en_power: 6, tm_bank: 1 }, 'Every active ability repeats at 50% strength 1.2 seconds later.', 'echoAbil');
 
   // ---------- Abilities (unlock + mastery generated from IB.Abilities list, see abilities.js) ----------
   function addAbilityNodes(list) {
     for (const a of list) {
       node({ id: 'ab_' + a.id, branch: 'abilities', kind: 'unlock', name: a.name, max: 1, base: a.cost, growth: 2, req: a.metaReq || null,
         desc: () => `${a.text} Unlocking it lets you start every run with it. Partners (+6% strength per rank): ${a.partners.map(k => IB.Upgrades.byId[k].name).join(', ')}. With ${IB.Upgrades.byId[a.twist[0]].name}: ${a.twist[1]}.`, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
-      node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.25, req: { ['ab_' + a.id]: 1 },
-        desc: r => `Trains your ${a.name} ability (energy cost and cooldown stay the same). ${a.name}: ${a.text} With mastery rank ${r || 1}: ${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
+      node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.3, req: { ['ab_' + a.id]: 1 },
+        desc: r => `${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
     }
   }
 

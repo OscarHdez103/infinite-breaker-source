@@ -569,7 +569,7 @@ IB.Cards = (() => {
     if (n.minBest && n.kind === 'unlock') return `Keystone: needs a best run of level ${n.minBest}+. ` + (n.max === 1 ? 'One purchase.' : `Up to ${n.max} ranks; each rank strengthens it.`);
     if (n.minBest) return `Keystone: needs a best run of level ${n.minBest}+. Infinite: no rank limit. Price ×${n.growth.toFixed(2)} per rank.`;
     if (n.ability && n.kind === 'unlock') return 'Buy once to start any run with this active. Equip it in a slot.';
-    if (n.ability) return 'Scales forever: each rank multiplies the ability’s power by ×1.10 and unlocks bonuses at ranks 3, 6 and 10.';
+    if (n.ability) return 'Scales forever: each rank multiplies the ability’s power by ×1.15 and unlocks bonuses at ranks 3, 6 and 10.';
     if (starterFam(n)) return `Each rank adds one starting rank of ${IB.Upgrades.byId[starterFam(n)].name} to every run (max ${n.max}).`;
     if (n.kind === 'cross') return 'One-time unlock that links two branches.';
     if (n.kind === 'unlock') return n.max === 1 ? 'One-time unlock.' : `Unlock with ${n.max} ranks; each rank strengthens it.`;
@@ -619,7 +619,7 @@ IB.Cards = (() => {
   }
   function nodeValue(n, r) {
     if (NODE[n.id]) return NODE[n.id][1](r);
-    if (n.ability && n.kind !== 'unlock') return r ? IB.Abilities.byId[n.ability].masteryText(r).replace(/\s*\(Rank \d+:[^)]*\)/g, '').replace(/\.$/, '') : 'not trained';
+    if (n.ability && n.kind !== 'unlock') { const A = IB.Abilities, got = A.STEPS.filter(x => r >= x).length; return r ? `Strength ×${IB.U.fmt(A.masteryPow(r), 2)}${got ? ` · ${got} of 3 bonuses` : ''}` : 'not trained'; }
     if (starterFam(n)) return `rank ${r || 1} at start`;
     if (n.kind === 'cross' || n.branch === 'cross') return r ? 'Active' : 'Inactive';
     return r ? 'Owned' : '—';

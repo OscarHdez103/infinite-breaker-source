@@ -206,7 +206,24 @@
   G.orientHint = () => { const el = document.querySelector('.rot'); if (!el) return; const tall = IB.World.tall, up = uprightPhone(), coarse = matchMedia('(pointer: coarse)').matches;
     el.textContent = !coarse ? '' : tall && !up ? 'This run uses the tall arena: hold your phone upright.' : !tall && up ? 'This run uses the wide arena: turn your phone sideways (new runs started upright use the tall arena).' : '';
     el.hidden = !el.textContent; };
-  addEventListener('resize', () => { rsW = 0; resize(); G.orientHint(); });
+  /* Phones: 100dvh is not always what you can really see (an app's own bar, or a page inside another page, can cover the bottom).
+     So the layout uses --vh: the smallest height the browser reports, minus whatever an IntersectionObserver says is hidden below. */
+  const app = document.querySelector('.app'), coarse = matchMedia('(pointer: coarse)'); let hiddenBelow = 0, vhNow = 0, seenW = 0, seenH = 0;
+  function fitScreen() {
+    if (!coarse.matches) { document.documentElement.style.removeProperty('--vh'); return; }
+    const ae = document.activeElement; if (ae && /INPUT|TEXTAREA/.test(ae.tagName)) return;   // the keyboard is open
+    const vv = window.visualViewport; if (vv && vv.scale > 1.01) return;                         // zoomed in
+    const H = Math.floor(Math.min(innerHeight, document.documentElement.clientHeight || 1e9, vv ? vv.height + .5 : 1e9));
+    if (Math.abs(innerWidth - seenW) > 2 || Math.abs(H - seenH) > 2) { seenW = innerWidth; seenH = H; hiddenBelow = 0; }
+    const v = Math.round(Math.max(H * .6, H - hiddenBelow)); if (v !== vhNow) { vhNow = v; document.documentElement.style.setProperty('--vh', v + 'px'); if (scrollY && html0.classList.contains('shape-tall')) scrollTo(0, 0); }
+  }
+  const html0 = document.documentElement;
+  new IntersectionObserver(es => { const e = es[es.length - 1], b = e.boundingClientRect, r = e.intersectionRect; if (!coarse.matches || !r.height || document.hidden || r.top > b.top + 2) return;
+    const cut = b.bottom - r.bottom; if (cut > 1.5) { fitScreen(); hiddenBelow += Math.max(0, app.getBoundingClientRect().height - r.height); fitScreen(); } }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) }).observe(app);
+  const refit = () => { fitScreen(); rsW = 0; resize(); };
+  fitScreen(); if (window.visualViewport) visualViewport.addEventListener('resize', refit);
+  for (const ev of ['orientationchange', 'pageshow', 'fullscreenchange', 'visibilitychange', 'focusout']) addEventListener(ev, () => { refit(); setTimeout(refit, 350); }, true);
+  addEventListener('resize', () => { fitScreen(); rsW = 0; resize(); G.orientHint(); });
   function frame(now) {
     requestAnimationFrame(frame);
     let dt = Math.max(0, (now - last) / 1000); last = now;

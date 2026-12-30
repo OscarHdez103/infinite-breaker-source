@@ -569,8 +569,7 @@ IB.UI = (() => {
     if (c.kind === 'active') { const d = IB.Abilities.byId[c.id], full = R.abilities.length >= R.M.slots, out = full ? IB.Abilities.byId[R.abilities[R.abilities.length - 1].id] : null;
       return `<div class="card act" role="button" tabindex="0" data-act="pick" data-i="${i}" style="--c:var(--acc)"><div class="top">${abIc(c.id, 48)}<div><span class="cat">Active</span><h3>${esc(d.name)}</h3></div><span class="badge evo">${full ? 'Swap' : 'Active'}</span></div>
         ${UX.preview ? UX.preview('active', c.id) : ''}<span class="sh">${gl(d.text)}</span>${activeStats(R, c.id)}${out ? `<span class="ms">Replaces ${esc(out.name)} (you can swap back in the Build screen)</span>` : ''}${partnersHTML(R, d)}</div>`; }
-    const u = U.byId[c.id], col = TH.CAT[u.cat], works = U.interacts(R, u), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
-    const evo = U.evos.filter(e => e.needs.includes(u.id) && !R.evo[e.id]);
+    const u = U.byId[c.id], col = TH.CAT[u.cat], syn = synList(u.id, R), evo = evoList(u.id, R, info.to), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
       <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
@@ -579,23 +578,23 @@ IB.UI = (() => {
       ${u.catchText ? `<span class="ms catch">✋ ${gl(u.catchText.replace('Catching a good pickup ', 'Catch bonus: '))}</span>` : ''}
       ${stats(u.id, info.rank, info.to)}
       ${next ? `<span class="ms">☆ Rank ${next[0]}: ${gl(next[1])}</span>` : ''}
-      ${works.length ? `<div class="works">Synergy with your ${works.slice(0, 6).map(k => `<span data-tt="syn:${[u.id, k].join('+')}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
-        : u.syn.length ? `<div class="works" style="opacity:.7">Pairs with ${u.syn.slice(0, 5).map(k => `<span data-tt="u:${k}">${famIc(k, 22)}</span>`).join('')}</div>` : ''}
-      ${evo.length ? `<div class="works">Evolves with ${evo.slice(0, 3).map(e => { const o = e.needs.find(k => k !== u.id); return `<span data-tt="e:${e.id}">${famIc(o, 24, R.upg[o] || 0)}</span>`; }).join('')}</div>` : ''}
+      ${evo.length ? `<div class="works"><b class="wl">Evolves with</b>${evo.map(x => `<span class="ew${x.owned ? ' own' : x.ready ? ' rdy' : x.n ? ' some' : ''}" data-tt="e:${x.e.id}">${famIc(x.o, 24)}${x.owned ? '★' : x.ready ? '✓' : x.n ? `${x.n}/${x.need}` : ''}</span>`).join('')}</div>` : ''}
+      ${syn.length ? `<div class="works"><b class="wl">Synergy</b>${syn.map(k => `<span class="ew${R.upg[k] ? ' some' : ''}" data-tt="${R.upg[k] ? `syn:${u.id}+${k}` : `u:${k}`}">${famIc(k, 22)}${R.upg[k] || ''}</span>`).join('')}</div>` : ''}
     </div>`;
   }
   /* ---------- actives ---------- */
   function activeStats(R, id) { const A = IB.Abilities, d = A.byId[id], c = A.ctxOf(R, id); const st = (k, v) => `<div class="st"><span>${k}</span><b>${v}</b></div>`;
-    return `<div class="sts">${st('Strength', '×' + c.m.toFixed(2))}${st('Effect', esc(d.stat(c)))}${st('Cost', id === 'pact' ? '1 life' : A.costOf(R, id) + ' energy')}${st('Recharge', A.cdOf(R, id).toFixed(1) + 's')}</div>`; }
+    return `<div class="sts">${st('Strength', '×' + c.m.toFixed(2))}${st('Effect', esc(d.stat(c, R.M.mastery[id] || 0)))}${st('Cost', id === 'pact' ? '1 life' : A.costOf(R, id) + ' energy')}${st('Recharge', A.cdOf(R, id).toFixed(1) + 's')}</div>`; }
   function partnersHTML(R, d) {
+    const mr = R ? R.M.mastery[d.id] || 0 : 0, got = d.mastery.filter((_, i) => mr >= IB.Abilities.STEPS[i]);
     const on = R && R.upg[d.twist[0]];
-    return `<div class="abp"><div class="works">Stronger with ${d.partners.map(k => `<span data-tt="u:${k}">${famIc(k, 24, (R && R.upg[k]) || undefined)}</span>`).join('')}</div><small class="${on ? 'twist on' : 'twist'}">${on ? '★' : '☆'} With <b data-tt="u:${d.twist[0]}">${esc(U.byId[d.twist[0]].name)}</b>: ${esc(d.twist[1])}</small></div>`; }
+    return `<div class="abp"><div class="works">Stronger with ${d.partners.map(k => `<span data-tt="u:${k}">${famIc(k, 24, (R && R.upg[k]) || undefined)}</span>`).join('')}</div><small class="${on ? 'twist on' : 'twist'}">${on ? '★' : '☆'} With <b data-tt="u:${d.twist[0]}">${esc(U.byId[d.twist[0]].name)}</b>: ${esc(d.twist[1])}</small>${mr ? `<small class="twist on">Mastery ${mr}${got.length ? ': ' + esc(got.join(', ')) : ''}</small>` : ''}</div>`; }
   /** A card plus its info bar. "Exact effect" and "Reserve" sit outside the clickable card so they can never pick it by accident. */
   const cardOpen = new Set();
   function cardWrap(R, c, i, starter) {
     const open = cardOpen.has(c.kind + ':' + c.id), info = U.cardInfo(R, c);
     const exact = c.kind === 'active' ? gl(IB.Abilities.byId[c.id].text + ' Hits carry the elements you own. Strength grows with your main ball, Ability Power, mastery, and +6% per rank of each partner upgrade.') : c.kind === 'evo' ? gl(U.evoById[c.id].text) + U.evoById[c.id].needs.map(k => `<div class="xr">${famIc(k, 26, R.upg[k])}<div><b>${esc(U.byId[k].name)}</b> · rank ${R.upg[k] || 0}${stats(k, R.upg[k] || 1, R.upg[k] || 1)}${gl(U.byId[k].desc(R.upg[k] || 1))}</div></div>`).join('')
-      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R);
+      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R, Math.max(1, info.to));
     return `<div class="cardw">${card(R, c, i, starter)}
       <div class="cardbar"><button class="small" data-act="cardInfo" data-id="${c.kind}:${c.id}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ Exact effect'}</button>
         ${!starter && R.M.reserve && !R.reserved && !c.reserved && (c.kind === 'new' || c.kind === 'rank') ? `<button class="small" data-act="reserve" data-i="${i}">Reserve for later</button>` : ''}</div>
@@ -639,28 +638,38 @@ IB.UI = (() => {
       ${buy}${mx ? eq : ''}
       <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
       ${sf ? '' : `<div class="sts">${r ? `<div class="st"><span>Now (rank ${r})</span><b>${esc(CD.nodeValue(n, r))}</b></div>` : ''}${mx ? '' : `<div class="st"><span>Next (rank ${r + 1})</span><b class="up">${esc(CD.nodeValue(n, r + 1))}</b></div>`}</div>`}
-      ${sf ? starterBox(n, Math.max(1, r), mx ? r : r + 1) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
+      ${sf ? starterBox(n, Math.max(1, r), mx ? r : r + 1) : n.ability && n.kind !== 'unlock' ? masterySteps(n.ability, r) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
       ${n.minBest ? `<span class="${(s.stats.bestLevel || 0) >= n.minBest ? 'gain' : 'cost'}">Needs a best run of level ${n.minBest} (yours: ${s.stats.bestLevel || 0})</span>` : ''}
       ${rows.length > 1 ? `<table><tr><th>Rank</th><th>${sf ? `${esc(U.byId[sf].name)} at the start of each run` : 'Effect'}</th><th>Cost from now</th></tr>${rows.map(k => `<tr class="${k === r ? 'cur' : ''}"><td>${k}</td><td>${esc(eff(k))}</td><td>${k <= r ? '✓' : fmt(sumCost(k))}</td></tr>`).join('')}</table>` : ''}
       ${reqs.length ? `<div class="req"><b style="font-size:14px">Requires</b>${reqs.map(([k, v]) => { const ok = (s.ranks[k] || 0) >= v; return `<button data-act="sel" data-id="${k}">${nodeIc(M.byId[k], 24)} ${esc(M.byId[k].name)} rank ${v} <span class="${ok ? 'ok' : 'no'}" style="margin-left:auto">${ok ? '✓' : `${s.ranks[k] || 0}/${v}`}</span></button>`; }).join('')}</div>` : ''}
       ${unl.length ? `<div class="req"><b style="font-size:14px">Unlocks</b>${unl.map(x => `<button data-act="sel" data-id="${x.id}">${nodeIc(x, 24)} ${esc(x.name.replace('Starter: ', ''))} <span style="margin-left:auto;color:var(--mute)">at rank ${x.req[n.id]}</span></button>`).join('')}</div>` : ''}`;
   }
+  /** The three bonuses an active gets from mastery: reached, next, later. */
+  function masterySteps(id, r) { const A = IB.Abilities, nx = A.STEPS.find(x => r < x); return `<div class="mst">${A.byId[id].mastery.map((t, i) => `<div class="${r >= A.STEPS[i] ? 'on' : A.STEPS[i] === nx ? 'nx' : ''}"><b>${r >= A.STEPS[i] ? '★' : '☆'} Rank ${A.STEPS[i]}</b><span>${esc(t[0].toUpperCase() + t.slice(1))}</span></div>`).join('')}</div>`; }
   /** One compact line of what a run upgrade does at rank k, e.g. "Extra ball: every 7 kills · Max balls: 3". */
   function starterEff(id, k) { const st = CD.famStats(id, k); return st.length ? st.slice(0, 2).map(([a, v]) => `${a}: ${v}`).join(' · ') : 'rank ' + k; }
   /** Relic resonance line: which upgrades this relic boosts (owned ones ticked). */
   function resoLine(id, R) { const d = IB.Relics.byId[id]; if (!d || !d.pairs || !d.pairs.length) return ''; const rb = IB.Relics.resoBonus(R ? R.M : IB.Meta.compute(G.save.ranks));
     return `<span class="reso">◈ Resonance: +${rb} rank${rb > 1 ? 's' : ''} to ${d.pairs.map(f => `<span data-tt="u:${f}">${esc(U.byId[f].name)}${R && R.upg[f] ? ' ✓' : ''}</span>`).join(' and ')} while you own them</span>`; }
+  /** Every evolution of an upgrade, the closest to ready first. `rank` = this upgrade's rank after taking the card. */
+  function evoList(id, R, rank) { const need = R ? R.M.evoRank || 3 : 3, up = R ? R.upg : {}, me = rank != null ? rank : up[id] || 0;
+    return U.evos.filter(e => e.needs.includes(id)).map(e => { const o = e.needs.find(k => k !== id), n = up[o] || 0, owned = !!(R && R.evo[e.id]); return { e, o, n, me, need, owned, ok: n >= need, ready: !owned && n >= need && me >= need }; })
+      .sort((a, b) => a.owned - b.owned || b.n - a.n || U.byId[a.o].name.localeCompare(U.byId[b.o].name)); }
+  /** All synergy partners, the ones you have most ranks of first. */
+  const synList = (id, R) => U.byId[id].syn.filter(k => U.byId[k]).sort((a, b) => ((R && R.upg[b]) || 0) - ((R && R.upg[a]) || 0));
+  const pips = (n, need) => `<span class="pips${n >= need ? ' pdone' : ''}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>${n}/${need}</b></span>`;
   /** How an upgrade fits a build: synergy partners and the evolutions it belongs to (owned pieces are marked in a run). */
-  function fitHTML(id, R) {
+  function fitHTML(id, R, rank) {
     const u = U.byId[id]; if (!u) return ''; const own = R ? R.upg : {}, need = R ? R.M.evoRank || 3 : 3;
-    const partners = u.syn.filter(k => U.byId[k]), evos = U.evos.filter(e => e.needs.includes(id));
+    const partners = synList(id, R), evos = evoList(id, R, rank);
     const p = partners.map(k => `<span class="fitp${own[k] ? ' have' : ''}" data-tt="u:${k}">${famIc(k, 20)}${esc(U.byId[k].name)}${own[k] ? ' ✓' : ''}</span>`).join('');
-    const ev = evos.map(e => { const other = e.needs.find(k => k !== id), o = own[other] || 0, done = R && R.evo[e.id];
-      return `<div class="fite" data-tt="e:${e.id}">${evoIc(e.id, 22)}<div><b>${esc(e.name)}</b>${done ? ' <span class="gain">owned</span>' : ''} <span class="lead" style="margin:0">needs this + ${esc(U.byId[other].name)}${R ? ` (yours: ${o}/${need})` : ''}, both rank ${need}</span><br><span>${gl(e.text)}</span></div></div>`; }).join('');
+    const ev = evos.map(({ e, o, n, me, owned, ok, ready }) => { const st = !R ? '' : owned ? '<em class="own">★ You have it</em>' : ready ? '<em class="rdy">✓ Ready</em>' : ok ? `<em class="near">${esc(u.name)} +${need - me}</em>` : n ? `<em class="near">${esc(U.byId[o].name)} +${need - n}</em>` : '';
+      return `<div class="evr${owned ? ' own' : ready ? ' rdy' : R && !n ? ' none' : ''}" data-tt="e:${e.id}">${evoIc(e.id, 30)}<div><div class="evh"><b>${esc(e.name)}</b>${st}</div>
+        <div class="evn"><span>${famIc(id, 20)}${R ? pips(me, need) : esc(u.name)}</span><i>+</i><span>${famIc(o, 20)}${esc(U.byId[o].name)}${R ? pips(n, need) : ''}</span></div><small>${gl(e.text)}</small></div></div>`; }).join('');
     const active = partners.filter(k => own[k]).length;
     return `<div class="fit"><b>How it fits${R ? ' your build' : ' a build'}</b>
       ${partners.length ? `<div class="lead" style="margin:2px 0">Synergy partners: owning both gives +10% damage each (up to 5 partners)${R ? ` · you own ${active}` : ''}.</div><div class="fitps">${p}</div>` : '<div class="lead" style="margin:0">No synergy partners.</div>'}
-      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}
+      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div><div class="evs">${ev}</div>` : ''}
       ${u.catchText ? `<div class="lead" style="margin:6px 0 0"><b>✋ Catch bonus:</b> ${gl(u.catchText)}</div>` : ''}
       ${(() => { const rs = IB.Relics.list.filter(x => (x.pairs || []).includes(id)); return rs.length ? `<div class="lead" style="margin:6px 0 0"><b>◈ Resonating relics:</b> ${rs.map(x => `<span data-tt="r:${x.id}">${esc(x.name)}${R && R.relics[x.id] ? ' ✓' : ''}</span>`).join(', ')} give it +${IB.Relics.resoBonus(R ? R.M : null)} rank each.</div>` : ''; })()}</div>`;
   }

@@ -31,8 +31,8 @@ h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:700;margin:0;letter-sp
 kbd{font:600 13px "Barlow Semi Condensed",sans-serif;color:var(--ink);border:1px solid var(--edge2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--panel)}
 .svg{flex:none;vertical-align:middle;display:inline-block}
 /* ---------- cabinet layout ---------- */
-.app{height:100dvh;display:flex;align-items:center;justify-content:center;padding:6px}
-.cab{--w:min(calc(100vw - 12px),calc((100dvh - 118px) * var(--ar,1.6)));width:var(--w);display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.app{height:var(--vh,100dvh);display:flex;align-items:center;justify-content:center;padding:6px}
+.cab{--w:min(calc(100vw - 12px),calc((var(--vh,100dvh) - 118px) * var(--ar,1.6)));width:var(--w);display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .hud{display:flex;gap:6px;align-items:stretch;height:44px}
 .hg{background:var(--panel);border:1px solid var(--edge);border-radius:var(--r);padding:0 12px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .hg span{font-size:13px;color:var(--mute);font-weight:600}.hg b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}.hg small{font-size:13px;color:var(--dim)}
@@ -95,6 +95,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .st b.up{color:var(--good)}.st s{color:var(--dim);text-decoration:none;font-weight:500}
 .ms{font-size:13px;color:var(--warn)}
 .works{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.wl{font-weight:700;color:var(--ink);margin-right:2px}.ew{display:inline-flex;align-items:center;gap:3px;border-radius:8px;padding:1px;border:1.500px solid transparent;font-weight:700;color:var(--ink)}.ew:not(.some):not(.rdy):not(.own) .ic{opacity:.42}.ew.some{border-color:var(--edge2);padding-right:6px;background:var(--panel)}.ew.rdy{border-color:var(--good);background:color-mix(in srgb,var(--good) 20%,var(--panel));color:var(--good);padding-right:6px}.ew.own{border-color:var(--warn);color:var(--warn);padding-right:6px}
+.mst{display:grid;gap:5px}.mst div{display:grid;grid-template-columns:84px 1fr;gap:8px;padding:6px 9px;border-radius:9px;border:1px solid var(--edge);color:var(--mute);line-height:1.3}.mst b{color:inherit}.mst .on{border-color:var(--warn);color:var(--ink);background:color-mix(in srgb,var(--warn) 12%,var(--panel))}.mst .on b{color:var(--warn)}.mst .nx{border-style:dashed;border-color:var(--good);color:var(--ink)}
+.evs{display:grid;gap:5px}.evr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:6px 8px;border-radius:10px;border:1px solid var(--edge);border-left:4px solid var(--edge2);background:var(--panel);font-size:13px;line-height:1.35}.evr.rdy{border-color:var(--good);background:color-mix(in srgb,var(--good) 13%,var(--panel))}.evr.own{border-left-color:var(--warn)}.evr.none{opacity:.68}.evr small{font-size:13px;color:var(--mute)}
+.evh{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:14px}.evh em{font-style:normal;font-weight:700;font-size:12px;border-radius:7px;padding:1px 7px;background:var(--panel2);color:var(--ink)}.evh em.rdy{background:var(--good);color:#10240e}.evh em.own{color:var(--warn)}
+.evn{display:flex;flex-wrap:wrap;gap:3px 7px;align-items:center;margin:3px 0}.evn>span{display:inline-flex;gap:5px;align-items:center}.evn>i{font-style:normal;color:var(--mute)}
+.pips{display:inline-flex;gap:2px;align-items:center;color:var(--mute)}.pips i{width:9px;height:9px;border-radius:3px;background:var(--edge2)}.pips i.on{background:var(--warn)}.pips.pdone i.on{background:var(--good)}.pips b{font-size:12px;margin-left:2px}.pips.pdone b{color:var(--good)}
 .works .ic{--s:24px}
 .mini{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--panel2);border-radius:10px;border:1px solid var(--edge)}
 .mini .ic{--s:30px}
@@ -262,7 +268,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 .grp{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:15px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.grp i{flex:1;height:1px;background:var(--edge)}
 /* short screens: rail moves to the side */
 @media (max-height:620px) and (min-width:700px){
-  .cab{--w:min(calc(100vw - 226px),calc((100dvh - 62px) * var(--ar,1.6)));width:calc(var(--w) + 206px);grid-template-columns:var(--w) 200px;grid-template-rows:auto auto}
+  .cab{--w:min(calc(100vw - 226px),calc((var(--vh,100dvh) - 62px) * var(--ar,1.6)));width:calc(var(--w) + 206px);grid-template-columns:var(--w) 200px;grid-template-rows:auto auto}
   .hud{grid-column:1/-1;height:38px}.hg b{font-size:17px}.hb{height:38px}.hg span{font-size:12px}
   .lower{grid-column:2;grid-row:2;height:auto;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;align-content:start}
   .abil{flex-direction:column}.ab{height:46px}.strip{flex-wrap:wrap;align-content:flex-start;padding:6px;min-height:60px}.res{flex-wrap:wrap}.rs{flex:1}
@@ -290,7 +296,7 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
   .card{padding:10px 12px}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
   .tt{max-width:min(320px,92vw)}
   .tip{position:fixed;z-index:45;overflow:auto;padding:10px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
-  .tipc{max-height:calc(100dvh - 20px);overflow:auto;padding:14px 14px 12px}
+  .tipc{max-height:calc(var(--vh,100dvh) - 20px);overflow:auto;padding:14px 14px 12px}
   .tipc .row button{min-height:44px}
 }
 @media (pointer:coarse) and (max-height:620px){ .tipc{grid-template-columns:110px 1fr;max-width:640px}.tipc h3{font-size:18px;padding-right:36px}.tipc li{font-size:14px} }
@@ -315,14 +321,14 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
 @media (pointer:coarse) and (max-width:620px){ .ws{grid-template-columns:1fr} }
 @media (pointer:coarse) and (max-height:620px) and (min-width:560px){ .det{left:auto;top:0;width:min(400px,56vw);max-height:none;border-radius:16px 0 0 16px;transform:translateX(105%)} .det.sheet-open{transform:none} }
 @media (pointer:coarse) and (max-width:760px){
-  .app{height:auto;min-height:100dvh;align-items:stretch}.cab{min-height:calc(100dvh - 8px);grid-template-rows:auto auto auto 1fr auto}
-  .tpad{min-height:140px}
+  .app{height:var(--vh,100dvh);align-items:stretch;overflow:hidden}.cab{height:calc(var(--vh,100dvh) - 8px);grid-template-rows:auto auto minmax(0,auto) minmax(96px,1fr)}.lower{overflow:hidden}
+  .tpad{min-height:0;height:100%}
   .hud .hg:nth-child(5),.hud .speed{display:none}.hg.lvl small{display:none}.hud{flex-wrap:nowrap;gap:4px}.hud .hb{min-width:38px;padding:0 6px;flex:none}.hud .hg{padding:0 7px;gap:5px}.hud .hg span{font-size:11px}.hud .hg:nth-child(4){flex:1;min-width:0}
 }
 /* phone held sideways: the arena takes the full height; everything else lives in one narrow column on the right */
 @media (pointer:coarse) and (max-height:620px) and (min-width:560px){
   .app{padding:4px}
-  .cab{--side:172px;--w:min(calc(100vw - var(--side) - 16px),calc((100dvh - 8px) * var(--ar,1.6)));width:calc(var(--w) + var(--side) + 6px);grid-template-columns:var(--w) var(--side);grid-template-rows:auto auto 1fr;gap:5px}
+  .cab{--side:172px;--w:min(calc(100vw - var(--side) - 16px),calc((var(--vh,100dvh) - 8px) * var(--ar,1.6)));width:calc(var(--w) + var(--side) + 6px);grid-template-columns:var(--w) var(--side);grid-template-rows:auto auto 1fr;gap:5px}
   .stage{grid-column:1;grid-row:1/span 3}
   .hud{grid-column:2;grid-row:1;height:auto;flex-wrap:wrap;gap:4px}
   .hg{height:32px;padding:0 7px;gap:5px;flex:1 1 auto}.hud .hg:nth-child(4){flex-basis:100%}.hg b{font-size:15px}.hg span{font-size:11px}.hb{height:34px;min-width:0;flex:1 1 30px;padding:0 4px;justify-content:center}.hb .lab{display:none}
@@ -338,18 +344,18 @@ details.tile summary .more{margin-left:auto;color:var(--dim);font-size:13px}deta
    One screen, nothing scrolls: HUD · arena · one slim row (abilities, energy, scrap) · touch pad.
    The arena is as wide as the phone; the touch pad takes whatever height is left. */
 html.shape-tall .stage{width:var(--w);justify-self:center}
-@media (pointer:fine){html.shape-tall .cab{--w:min(calc(100vw - 12px),calc((100dvh - 150px) * var(--ar)))}}
+@media (pointer:fine){html.shape-tall .cab{--w:min(calc(100vw - 12px),calc((var(--vh,100dvh) - 150px) * var(--ar)))}}
 @media (pointer:coarse) and (orientation:portrait){
   html.shape-tall,html.shape-tall body{overflow:hidden;height:100%}
-  html.shape-tall .app{height:100dvh;min-height:0;padding:4px;align-items:stretch;overflow:hidden}
-  html.shape-tall .cab{--w:min(calc(100vw - 8px),calc((100dvh - 214px) * var(--ar)));width:100%;height:calc(100dvh - 8px);min-height:0;grid-template-rows:auto auto auto minmax(70px,1fr);gap:4px}
+  html.shape-tall .app{height:var(--vh,100dvh);min-height:0;padding:4px;align-items:stretch;overflow:hidden}
+  html.shape-tall .cab{--w:min(calc(100vw - 8px),calc((var(--vh,100dvh) - 236px) * var(--ar)));width:100%;height:calc(var(--vh,100dvh) - 8px);min-height:0;grid-template-rows:auto auto auto minmax(92px,1fr);gap:4px}
   html.shape-tall .lower{display:flex;gap:4px;height:48px;width:100%}
   html.shape-tall .strip{display:none}
   html.shape-tall .abil{flex:1;min-width:0;gap:4px}
   html.shape-tall .ab{flex:1;height:48px;min-width:0;padding:0 6px;gap:6px}.ab .ki kbd{display:none}
   html.shape-tall .ab .c{font-size:11px}
   html.shape-tall .res{flex:none;gap:4px}.rs{min-width:0;padding:2px 8px}
-  html.shape-tall .tpad{min-height:70px;height:100%}
+  html.shape-tall .tpad{min-height:0;height:100%}
 }
 @media(prefers-reduced-motion:reduce){.speed.pulse b{animation:none}.card:hover{transform:none}}
 /* ---------- actives, previews ---------- */
@@ -381,7 +387,7 @@ html.shape-tall .stage{width:var(--w);justify-self:center}
 .big{min-height:52px;font-size:18px}.big.hot{background:#c9522a;color:#fff;border-color:#fbe6b0}
 .melt{position:fixed;inset:0;z-index:80;background:#0c0b0c;display:grid;place-items:center}.melt canvas{position:absolute;inset:0;width:100%;height:100%;cursor:default}.meltend{position:relative;align-self:start;margin-top:7vh;text-align:center;opacity:0;transform:translateY(12px);transition:.35s;pointer-events:none;color:#f3e9d2;padding:0 14px}.melt.done .meltend{opacity:1;transform:none;pointer-events:auto}.meltend h2{font-size:clamp(34px,6vw,60px);color:#f4c98a}.meltskip{position:absolute;right:16px;bottom:16px}
 @media (max-width:900px){.body.prest{grid-template-columns:1fr}.fside{position:static}.pflow div{font-size:12.500px;padding:8px 2px}.pflow b{font-size:13px}.perks{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}}
-@media (min-width:901px) and (pointer:fine){.body>.tabs{max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+@media (min-width:901px) and (pointer:fine){.body>.tabs{max-height:calc(var(--vh,100dvh) - 96px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
 @media (prefers-reduced-motion:reduce){.flames span,.pready{animation:none}}
 </style>
 </head>
@@ -507,7 +513,7 @@ IB.CFG = {
     { name: 'Dangerous', at: 1.6, col: '#e07b3c' }, { name: 'Overdrive', at: 2.2, col: '#d8492f' },
     { name: 'Critical', at: 3.2, col: '#b32626' }] },
   // Endless scaling (tuned by tests/balance.js)
-  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0017, evoHp: .8, rewardBase: 1.3, rewardGrowth: 1.04, rewardQuad: .00003, bossEvery: 10 },
+  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0017, evoHp: .8, rewardBase: 1.2, rewardGrowth: 1.038, rewardQuad: .00003, bossEvery: 10 },
 };
 
 /* OPTIONAL SYSTEMS ── one switch each, so they can be judged, turned off or removed without touching anything else.
@@ -853,15 +859,15 @@ IB.Meta = (() => {
   cross('x_bountyblast', 'Explosive Bounties', 1500, { ec_bounty: 1, dem_charges: 1 }, 'Bounty bricks detonate when destroyed.', 'bountyBlast');
   cross('x_pickupblast', 'Pickup Detonators', 900, { pk_luck: 3, dem_blast: 3 }, 'Catching a good pickup releases a shockwave into the wall.', 'pickupBlast');
   cross('x_anchortime', 'Anchored Time', 1400, { tm_anchor: 1, tm_damp: 4 }, 'Temporal Anchor rewinds also wind the level timer back 5 seconds.', 'anchorTime');
-  cross('x_echoabil', 'Echoing Abilities', 2500, { en_power: 6, tm_bank: 1 }, 'Every active ability repeats at 35% strength 1 second later.', 'echoAbil');
+  cross('x_echoabil', 'Echoing Abilities', 2500, { en_power: 6, tm_bank: 1 }, 'Every active ability repeats at 50% strength 1.2 seconds later.', 'echoAbil');
 
   // ---------- Abilities (unlock + mastery generated from IB.Abilities list, see abilities.js) ----------
   function addAbilityNodes(list) {
     for (const a of list) {
       node({ id: 'ab_' + a.id, branch: 'abilities', kind: 'unlock', name: a.name, max: 1, base: a.cost, growth: 2, req: a.metaReq || null,
         desc: () => `${a.text} Unlocking it lets you start every run with it. Partners (+6% strength per rank): ${a.partners.map(k => IB.Upgrades.byId[k].name).join(', ')}. With ${IB.Upgrades.byId[a.twist[0]].name}: ${a.twist[1]}.`, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
-      node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.25, req: { ['ab_' + a.id]: 1 },
-        desc: r => `Trains your ${a.name} ability (energy cost and cooldown stay the same). ${a.name}: ${a.text} With mastery rank ${r || 1}: ${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
+      node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.3, req: { ['ab_' + a.id]: 1 },
+        desc: r => `${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
     }
   }
 
@@ -3627,6 +3633,7 @@ IB.Pickups = (() => {
      · power scales with your main ball's power, Ability Power, mastery and every rank of its PARTNER upgrades (+6% each)
      · every hit carries the elements you own (fire, frost, poison, shock, corrosion)
      · owning one named upgrade adds a twist (`twist: [upgrade id, text]`)
+     · each Mastery rank is +15% strength; ranks 3, 6 and 10 change what the active does (`mastery: [3, 6, 10]`)
      · the "Actives" upgrade family (upgrades.js: Echo Cast, Autocaster, Amplifier, Quick Charge, All In) changes how all of them work
    Definition: { id, name, energy, cd, cost, text, partners, twist, use(R, c), again?(R) }
      c = { k: raw damage unit, K: the same with Ability Power already in (for non-"ability" damage), m: strength without ball power, dur, size }
@@ -3639,101 +3646,122 @@ IB.Abilities = (() => {
   const area = (R, id, x, y, rad, raw, max = 24) => S.areaDamage(R, x, y, rad, raw, { type: 'ability', src: id, depth: 1, proc: .4, max });
   const fly = R => R.balls.filter(b => b.alive && !b.stuck && !b.held && !b.grabbed);
   const act = R => R.act ||= {};
+  /** Mastery milestone reached? Each active has its own at ranks 3, 6 and 10 (the `mastery` texts). */
+  const ma = (R, id, n) => (R.M.mastery[id] || 0) >= n;
 
   const A = [
-    { id: 'rail', name: 'Sun Lance', energy: 35, cd: 8, cost: 400, partners: ['lance', 'charge', 'combustion', 'prism'],
+    { id: 'rail', name: 'Sun Lance', energy: 35, cd: 8, cost: 1800, partners: ['lance', 'charge', 'combustion', 'prism'],
       text: 'A beam of light burns upward from your paddle. Move to sweep it across the wall.', stat: c => `${(2.6 * c.dur).toFixed(1)}s beam`,
       twist: ['prism', 'splits into three beams'],
-      use(R, c) { const w = 46 * c.size; add(R, 'lance', { src: 'rail', x: R.paddle.x, y: C.paddle.y, r: w, n: has(R, 'prism') ? 3 : 1, life: 2.6 * c.dur, every: .1, cap: 3,
-        move(R, e) { e.x = R.paddle.x; }, pulse(R, e) { for (let i = 0; i < e.n; i++) { const x = e.x + (i === 0 ? 0 : i === 1 ? -150 : 150), ww = (i ? .6 : 1) * e.r; for (const t of S.query(R, x - ww / 2, 0, x + ww / 2, e.y, [])) hit(R, 'rail', t, .24 * c.k * (i ? .6 : 1), { proc: .15 }); } } }); } },
-    { id: 'singularity', name: 'Black Hole', energy: 60, cd: 11, cost: 900, partners: ['gravity', 'resonance', 'collapse', 'infection'],
+      mastery: ['the beam is 60% wider', 'the beam sets bricks on fire', 'a second beam mirrors the first'],
+      use(R, c) { const w = 46 * c.size * (ma(R, 'rail', 3) ? 1.6 : 1), hot = ma(R, 'rail', 6), two = ma(R, 'rail', 10); add(R, 'lance', { src: 'rail', x: R.paddle.x, y: C.paddle.y, r: w, two, n: has(R, 'prism') ? 3 : 1, life: 2.6 * c.dur, every: .1, cap: 3,
+        move(R, e) { e.x = R.paddle.x; }, pulse(R, e) { for (let m = 0; m < (two ? 2 : 1); m++) for (let i = 0; i < e.n; i++) { const x = (m ? C.W - e.x : e.x) + (i === 0 ? 0 : i === 1 ? -150 : 150), ww = (i ? .6 : 1) * e.r; for (const t of S.query(R, x - ww / 2, 0, x + ww / 2, e.y, [])) { hit(R, 'rail', t, .24 * c.k * (i ? .6 : 1), { proc: .15 }); if (hot && t.alive) St.apply(R, t, 'heat', 12); } } } }); } },
+    { id: 'singularity', name: 'Black Hole', energy: 60, cd: 11, cost: 4500, partners: ['gravity', 'resonance', 'collapse', 'infection'],
       text: 'Opens in the thickest part of the wall and pulls your balls in. Every brick it eats makes it bigger, then it collapses in a blast.', stat: c => `${(3.5 * c.dur).toFixed(1)}s`,
       twist: ['gravity', 'opens two holes'],
+      mastery: ['pulls from 40% further', 'the final blast is twice as strong', 'opens one more hole'],
       use(R, c) { const L = live(R); if (!L.length) return false; const spots = [];
-        for (let h = 0; h < (has(R, 'gravity') ? 2 : 1); h++) { let best = null, bn = -1; for (let i = 0; i < 18; i++) { const t = IB.U.pick(L, R.rng), n = S.near(R, cx(t), cy(t), 130).length - (spots.some(s => Math.hypot(s.x - cx(t), s.y - cy(t)) < 260) ? 99 : 0); if (n > bn || !best) { bn = n; best = t; } } spots.push({ x: cx(best), y: cy(best) }); }
-        for (const s of spots) add(R, 'hole', { src: 'singularity', x: s.x, y: s.y, r: 50 * c.size, rad: 135 * c.size, eaten: 0, life: 3.5 * c.dur, every: .25, cap: 4,
+        for (let h = 0; h < (has(R, 'gravity') ? 2 : 1) + (ma(R, 'singularity', 10) ? 1 : 0); h++) { let best = null, bn = -1; for (let i = 0; i < 18; i++) { const t = IB.U.pick(L, R.rng), n = S.near(R, cx(t), cy(t), 130).length - (spots.some(s => Math.hypot(s.x - cx(t), s.y - cy(t)) < 260) ? 99 : 0); if (n > bn || !best) { bn = n; best = t; } } spots.push({ x: cx(best), y: cy(best) }); }
+        const far = ma(R, 'singularity', 3) ? 1.4 : 1, end = ma(R, 'singularity', 6) ? 2 : 1;
+        for (const s of spots) add(R, 'hole', { src: 'singularity', x: s.x, y: s.y, r: 50 * c.size * far, rad: 135 * c.size * far, eaten: 0, life: 3.5 * c.dur, every: .25, cap: 4,
           move(R, e, dt) { for (const b of fly(R)) if (b.vy < 0 && IB.U.dist2(b.x, b.y, e.x, e.y) < (e.rad + 90) ** 2) S.steerBall(b, e.x, e.y, 3 * dt); },
           pulse(R, e) { for (const t of S.near(R, e.x, e.y, e.rad).slice(0, 26)) { hit(R, 'singularity', t, .3 * c.k, { proc: .15 }); if (!t.alive) { e.eaten++; e.rad = Math.min(300, e.rad + 7); e.r = e.rad * .36; } } },
-          end(R, e) { area(R, 'singularity', e.x, e.y, e.rad + 40, (2 + .3 * Math.min(20, e.eaten)) * c.k, 40); } }); } },
-    { id: 'recall', name: 'Slingshot', energy: 25, cd: 8, cost: 250, partners: ['magnet', 'charge', 'swarm', 'echo'],
-      text: 'Time slows and every ball flies to your paddle. A second later they fire in a fan, straight through bricks.', stat: () => 'pierces for 1.2s',
+          end(R, e) { area(R, 'singularity', e.x, e.y, e.rad + 40, (2 + .3 * Math.min(20, e.eaten)) * c.k * end, 40); } }); } },
+    { id: 'recall', name: 'Slingshot', energy: 25, cd: 8, cost: 1200, partners: ['magnet', 'charge', 'swarm', 'echo'],
+      text: 'Time slows and every ball flies to your paddle. A second later they fire in a fan, straight through bricks.', stat: (c, r = 0) => `pierces ${((r >= 3 ? 2.4 : 1.2) * c.dur).toFixed(1)}s, ×3.6 damage`,
       twist: ['magnet', 'also grabs all falling good pickups'],
-      use(R, c) { const bs = fly(R); if (!bs.length) return false; act(R).sling = { t: .9, m: c.m, dur: c.dur, bs }; for (const b of bs) { b.slung = true; b.serve = false; } R.time.slow = .3; R.time.slowT = .9;
+      mastery: ['balls pierce for twice as long', 'fires 3 extra ghost balls', 'fires a second volley'],
+      use(R, c) { const bs = fly(R); if (!bs.length) return false; act(R).sling = { t: .9, m: c.m, dur: c.dur * (ma(R, 'recall', 3) ? 2 : 1), bs, again: ma(R, 'recall', 10) }; for (const b of bs) { b.slung = true; b.serve = false; } R.time.slow = .3; R.time.slowT = .9;
         if (has(R, 'magnet')) for (const p of R.pickups) if (IB.Pickups.byId[p.id].good) { p.x = R.paddle.x; p.y = Math.max(p.y, R.paddle.y - 40); } } },
-    { id: 'floor', name: 'Trampoline', energy: 45, cd: 16, cost: 350, partners: ['net', 'emergency', 'kinetic', 'bumpers'],
-      text: 'The floor becomes a trampoline: no ball can fall, and geysers shoot up into the wall. Every bounce fires another.', stat: c => `${(5 * c.dur).toFixed(1)}s`,
+    { id: 'floor', name: 'Trampoline', energy: 45, cd: 16, cost: 1600, partners: ['net', 'emergency', 'kinetic', 'bumpers'],
+      text: 'The floor becomes a trampoline: no ball can fall, and geysers shoot up into the wall. Every bounce fires another.', stat: (c, r = 0) => `${(5 * c.dur * (r >= 10 ? 2 : 1)).toFixed(1)}s`,
       twist: ['net', 'geysers are three times as wide'],
-      use(R, c) { R.floorT = 5 * c.dur; act(R).floor = c; add(R, 'tramp', { src: 'floor', x: C.W / 2, y: C.H - 8, life: 5 * c.dur, every: .55, cap: 1, pulse(R) { const L = live(R); if (L.length) geyser(R, c, cx(IB.U.pick(L, R.rng))); } }); } },
-    { id: 'fragstorm', name: 'Mirror Shards', energy: 40, cd: 10, cost: 450, partners: ['replication', 'splitter', 'fragmentation', 'swarm'],
-      text: 'Every ball shatters into five mirror balls that carry all your ball effects.', stat: c => `${(5 * c.dur).toFixed(1)}s, ${Math.round(80 * c.m)}% power each`,
+      mastery: ['two geysers at a time', 'balls hit three times as hard after a bounce', 'lasts twice as long'],
+      use(R, c) { if (ma(R, 'floor', 10)) c.dur *= 2; R.floorT = 5 * c.dur; act(R).floor = c; add(R, 'tramp', { src: 'floor', x: C.W / 2, y: C.H - 8, life: 5 * c.dur, every: .55, cap: 1, pulse(R) { const L = live(R); if (L.length) for (let i = 0; i < (ma(R, 'floor', 3) ? 2 : 1); i++) geyser(R, c, cx(IB.U.pick(L, R.rng))); } }); } },
+    { id: 'fragstorm', name: 'Mirror Shards', energy: 40, cd: 10, cost: 2200, partners: ['replication', 'splitter', 'fragmentation', 'swarm'],
+      text: 'Every ball shatters into five mirror balls that carry all your ball effects.', stat: (c, r = 0) => `${(5 * c.dur * (r >= 10 ? 2 : 1)).toFixed(1)}s, ${Math.round(140 * c.m)}% power each`,
       twist: ['swarm', 'mirror balls last twice as long'],
-      use(R, c) { const bs = fly(R).filter(b => !b.ghost).slice(0, 4); if (!bs.length) return false; const life = 5 * c.dur * (has(R, 'swarm') ? 2 : 1), sp = S.ballSpeed(R);
-        for (const b of bs) for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * .38; const g = S.spawnBall(R, b.x, b.y, { power: b.power * .8 * c.m, ghost: true, life, src: 'fragstorm' }); if (g) { g.r *= Math.min(1.8, c.size); g.vx = Math.cos(a) * sp; g.vy = Math.sin(a) * sp; } } } },
-    { id: 'shockfront', name: 'Riptide', energy: 50, cd: 9, cost: 700, partners: ['tidal', 'shockwave', 'frost', 'fracture'],
+      mastery: ['7 mirror balls each instead of 5', 'mirror balls fly straight through bricks', 'mirror balls last twice as long'],
+      use(R, c) { const bs = fly(R).filter(b => !b.ghost).slice(0, 4); if (!bs.length) return false; const life = 5 * c.dur * (has(R, 'swarm') ? 2 : 1) * (ma(R, 'fragstorm', 10) ? 2 : 1), sp = S.ballSpeed(R), n = ma(R, 'fragstorm', 3) ? 7 : 5, thru = ma(R, 'fragstorm', 6);
+        for (const b of bs) for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * (1.6 / (n - 1)); const g = S.spawnBall(R, b.x, b.y, { power: b.power * 1.4 * c.m, ghost: true, life, src: 'fragstorm' }); if (g) { g.r *= Math.min(1.8, c.size); if (thru) { g.wreck = new Set(); g.thru = true; } g.vx = Math.cos(a) * sp; g.vy = Math.sin(a) * sp; } } } },
+    { id: 'shockfront', name: 'Riptide', energy: 50, cd: 9, cost: 3500, partners: ['tidal', 'shockwave', 'frost', 'fracture'],
       text: 'A wave rolls up the arena. It tears off armor, hits every brick once, and carries falling balls back up with double damage.', stat: () => 'whole arena',
       twist: ['tidal', 'a second wave follows'],
-      use(R, c) { const n = has(R, 'tidal') ? 2 : 1; for (let i = 0; i < n; i++) add(R, 'tide', { src: 'shockfront', x: C.W / 2, y: C.paddle.y + i * 190, r: 30 * c.size, life: 4, cap: 4, hit: new Set(),
+      mastery: ['the wave freezes what it touches', 'one more wave follows', 'two more waves follow'],
+      use(R, c) { const n = (has(R, 'tidal') ? 2 : 1) + (ma(R, 'shockfront', 6) ? 1 : 0) + (ma(R, 'shockfront', 10) ? 2 : 0), ice = ma(R, 'shockfront', 3); for (let i = 0; i < n; i++) add(R, 'tide', { src: 'shockfront', x: C.W / 2, y: C.paddle.y + i * 190, r: 30 * c.size, life: 4 + i, cap: 6, hit: new Set(),
         move(R, e, dt) { e.y -= 330 * dt; if (e.y < -30) e.life = 0;
           for (const b of fly(R)) if (b.vy > 0 && Math.abs(b.y - e.y) < 26) { b.vy = -Math.abs(b.vy); b.next *= 2; }
-          for (const t of R.bricks.concat(R.enemies)) if (t.alive && !e.hit.has(t) && cy(t) > e.y) { e.hit.add(t); if (t.armor) t.armor = 0; hit(R, 'shockfront', t, 1.7 * c.k, { proc: .3 }); } } }); } },
-    { id: 'juggernaut', name: 'Juggernaut', energy: 40, cd: 13, cost: 500, partners: ['mass', 'pierce', 'monolith', 'comet'],
-      text: 'Your main ball triples in size and ploughs through everything, hitting each brick again and again.', stat: c => `${(5 * c.dur).toFixed(1)}s`,
+          for (const t of R.bricks.concat(R.enemies)) if (t.alive && !e.hit.has(t) && cy(t) > e.y) { e.hit.add(t); if (t.armor) t.armor = 0; hit(R, 'shockfront', t, 1.1 * c.k, { proc: .3 }); if (ice && t.alive) St.apply(R, t, 'chill', 150); } } }); } },
+    { id: 'juggernaut', name: 'Juggernaut', energy: 40, cd: 13, cost: 2500, partners: ['mass', 'pierce', 'monolith', 'comet'],
+      text: 'Your main ball triples in size and ploughs through everything, hitting each brick again and again.', stat: (c, r = 0) => `${((r >= 3 ? 8 : 5) * c.dur).toFixed(1)}s`,
       twist: ['mass', 'each paddle rebound shakes the 8 nearest bricks'],
-      use(R, c) { const b = R.balls.find(b => b.main && !b.stuck) || fly(R)[0]; if (!b) return false; const s = act(R).jug; if (s && s.b === b) s.t += 5 * c.dur; else { act(R).jug = { t: 5 * c.dur, b, m: c.m, k: c.k, r0: b.r, had: b.wreck, h: 0 }; b.r = Math.min(56, b.r * 3 * c.size); b.wreck = new Set(); } } },
-    { id: 'strings', name: 'Puppet Strings', energy: 40, cd: 12, cost: 600, partners: ['steering', 'homing', 'timing', 'memory'],
-      text: 'Your main ball follows your paddle left and right while it cuts through bricks. You steer it directly.', stat: c => `${(6 * c.dur).toFixed(1)}s`,
+      mastery: ['lasts 3 seconds longer', 'every brick it hits shakes the ones around it', 'ends in a huge blast'],
+      use(R, c) { const b = R.balls.find(b => b.main && !b.stuck) || fly(R)[0]; if (!b) return false; const s = act(R).jug, T = (ma(R, 'juggernaut', 3) ? 8 : 5) * c.dur; if (s && s.b === b) s.t += T; else { act(R).jug = { t: T, b, m: c.m, k: c.k, r0: b.r, had: b.wreck, h: 0 }; b.r = Math.min(56, b.r * 3 * c.size); b.wreck = new Set(); } } },
+    { id: 'strings', name: 'Puppet Strings', energy: 40, cd: 12, cost: 2600, partners: ['steering', 'homing', 'timing', 'memory'],
+      text: 'Your main ball follows your paddle left and right while it cuts through bricks. You steer it directly.', stat: (c, r = 0) => `${((r >= 3 ? 9 : 6) * c.dur).toFixed(1)}s`,
       twist: ['homing', 'all your balls are on strings'],
-      use(R, c) { act(R).strings = { t: 6 * c.dur, m: c.m }; add(R, 'strings', { src: 'strings', x: 0, y: 0, life: 1e9, cap: 1, move(R, e) { if (!act(R).strings) e.life = 0; } }); } },
-    { id: 'wrecker', name: 'Wrecking Ball', energy: 45, cd: 14, cost: 600, partners: ['fusion', 'tether', 'kinetic', 'orbitals'],
+      mastery: ['lasts 3 seconds longer', 'every paddle rebound fires 6 homing bolts', 'the ball hits twice as hard'],
+      use(R, c) { act(R).strings = { t: (ma(R, 'strings', 3) ? 9 : 6) * c.dur, m: c.m, k: c.K }; add(R, 'strings', { src: 'strings', x: 0, y: 0, life: 1e9, cap: 1, move(R, e) { if (!act(R).strings) e.life = 0; } }); } },
+    { id: 'wrecker', name: 'Wrecking Ball', energy: 45, cd: 14, cost: 3000, partners: ['fusion', 'tether', 'kinetic', 'orbitals'],
       text: 'A huge iron ball hangs in the wall on a chain from your paddle. Swing it: the faster it moves, the harder it hits.', stat: c => `${(7 * c.dur).toFixed(1)}s`,
       twist: ['tether', 'the chain cuts bricks too'],
-      use(R, c) { const L = live(R); const y0 = L.length ? L.reduce((a, t) => a + cy(t), 0) / L.length : 240; const chain = has(R, 'tether');
-        add(R, 'wrecker', { src: 'wrecker', x: R.paddle.x, y: C.paddle.y - 60, vx: 0, r: 40 * c.size, life: 7 * c.dur, every: .16, cap: 2,
-          move(R, e, dt) { const p = R.paddle; e.vx += ((p.x - e.x) * 16 - e.vx * 1.1) * dt; e.x += e.vx * dt; if (e.x < e.r) { e.x = e.r; e.vx = Math.abs(e.vx); } if (e.x > C.W - e.r) { e.x = C.W - e.r; e.vx = -Math.abs(e.vx); } e.y += (y0 + Math.sin(e.age * 1.7) * 90 - e.y) * Math.min(1, dt * 3); },
-          pulse(R, e) { const v = .5 + Math.min(1.6, Math.abs(e.vx) / 700); for (const t of S.near(R, e.x, e.y, e.r + 46).slice(0, 9)) hit(R, 'wrecker', t, .5 * c.k * v, { proc: .25 });
+      mastery: ['the iron ball is 40% bigger', 'fast swings shake the whole area', 'a second iron ball swings the other way'],
+      use(R, c) { const L = live(R); const y0 = L.length ? L.reduce((a, t) => a + cy(t), 0) / L.length : 240; const chain = has(R, 'tether'), big = ma(R, 'wrecker', 3) ? 1.4 : 1, quake = ma(R, 'wrecker', 6);
+        for (const side of ma(R, 'wrecker', 10) ? [1, -1] : [1]) add(R, 'wrecker', { src: 'wrecker', x: R.paddle.x, y: C.paddle.y - 60, vx: 0, r: 40 * c.size * big, life: 7 * c.dur, every: .16, cap: side < 0 ? 4 : 3,
+          move(R, e, dt) { const p = R.paddle; e.vx += (((side > 0 ? p.x : C.W - p.x) - e.x) * 16 - e.vx * 1.1) * dt; e.x += e.vx * dt; if (e.x < e.r) { e.x = e.r; e.vx = Math.abs(e.vx); } if (e.x > C.W - e.r) { e.x = C.W - e.r; e.vx = -Math.abs(e.vx); } e.y += (y0 + Math.sin(e.age * 1.7) * 90 - e.y) * Math.min(1, dt * 3); },
+          pulse(R, e) { const v = .5 + Math.min(1.6, Math.abs(e.vx) / 700); for (const t of S.near(R, e.x, e.y, e.r + 46).slice(0, 9)) hit(R, 'wrecker', t, .75 * c.k * v, { proc: .25 }); if (quake && Math.abs(e.vx) > 500) area(R, 'wrecker', e.x, e.y, 190 * c.size, .3 * c.k * v, 14);
             if (chain) for (const t of live(R)) if (segRect(R.paddle.x, R.paddle.y, e.x, e.y, t)) hit(R, 'wrecker', t, .25 * c.k, { proc: .1 }); } }); } },
-    { id: 'fusionproto', name: 'Fusion', energy: 35, cd: 8, cost: 600, partners: ['fusion', 'replication', 'mass', 'gravity'],
-      text: 'Fuses all your balls into one big ball that keeps their power this level and bursts through the wall. With one ball, it splits into 4 first.', stat: () => 'keeps 80% of each ball',
+    { id: 'fusionproto', name: 'Fusion', energy: 35, cd: 8, cost: 3000, partners: ['fusion', 'replication', 'mass', 'gravity'],
+      text: 'Fuses all your balls into one big ball that keeps their power this level. On its way up it bursts straight through bricks. With one ball, it splits into 4 first.', stat: (c, r = 0) => `keeps ${r >= 3 ? 100 : 80}% of each ball, ×3.6 burst`,
       twist: ['fusion', 'the fused ball gets its power twice'],
+      mastery: ['keeps all the power of every ball', 'splits into 7 balls instead of 4', 'the burst through the wall lasts three times as long'],
       use(R, c) { const m = R.balls.find(b => b.main && b.alive) || R.balls[0]; if (!m || m.stuck) return false; const L = R.balls.filter(b => b !== m && b.alive && !b.stuck);
-        if (!L.length) { const sp = S.ballSpeed(R); for (const a of [-.7, .35, .7]) { const g = S.spawnBall(R, m.x, m.y, { power: R.M.secondaryDmg }); if (g) { g.vx = Math.sin(a) * sp; g.vy = -Math.cos(a) * sp; } } IB.Bus.emit('volley', { x: m.x, y: m.y }); return true; }
-        const k = .8 * c.m ** .5 * (has(R, 'fusion') ? 2 : 1); for (const b of L) { add(R, 'fuseline', { src: 'fusionproto', x: b.x, y: b.y, r: b.r, life: .35, cap: 20, m }); m.power += b.power * k; b.alive = false; b.fusedAway = true; }
-        m.r = Math.min(44, m.r + 2 + L.length); { const t = R.bricks.filter(b => b.alive).sort((a, b) => Math.hypot(cx(a) - m.x, cy(a) - m.y) - Math.hypot(cx(b) - m.x, cy(b) - m.y))[0], sp = S.ballSpeed(R) * 1.2, an = t ? Math.atan2(cy(t) - m.y, cx(t) - m.x) : -Math.PI / 2; m.vx = Math.cos(an) * sp; m.vy = Math.sin(an) * sp; if (m.wreck) m.wreck0 = m.wreck; m.wreck = new Set(); m.volley = 1.4; m.volleyM = c.m; }
-        area(R, 'fusionproto', m.x, m.y, 150 * c.size, (1 + L.length * .4) * c.k, 24); IB.Bus.emit('fuse', { x: m.x, y: m.y }); IB.Bus.emit('blast', { x: m.x, y: m.y, rad: 150, type: 'shock' }); } },
-    { id: 'detonator', name: 'Sticky Bombs', energy: 40, cd: 10, cost: 300, partners: ['charges', 'delayed', 'mines', 'chain'],
-      text: 'For 5 seconds every ball hit leaves a bomb. Press again to blow them all up at once: the more bombs, the bigger each blast.', stat: () => '+5% blast per bomb',
+        if (!L.length) { const sp = S.ballSpeed(R); for (const a of ma(R, 'fusionproto', 6) ? [-.8, -.5, -.2, .2, .5, .8] : [-.7, .35, .7]) { const g = S.spawnBall(R, m.x, m.y, { power: R.M.secondaryDmg }); if (g) { g.vx = Math.sin(a) * sp; g.vy = -Math.cos(a) * sp; } } IB.Bus.emit('volley', { x: m.x, y: m.y }); return true; }
+        const k = (ma(R, 'fusionproto', 3) ? 1 : .8) * c.m ** .75 * (has(R, 'fusion') ? 2 : 1); for (const b of L) { add(R, 'fuseline', { src: 'fusionproto', x: b.x, y: b.y, r: b.r, life: .35, cap: 20, m }); m.power += b.power * k; b.alive = false; b.fusedAway = true; }
+        m.r = Math.min(44, m.r + 2 + L.length); { /* keeps flying exactly where it was going */ if (m.wreck) m.wreck0 = m.wreck; m.wreck = new Set(); m.volley = 1.4 * (ma(R, 'fusionproto', 10) ? 3 : 1); m.volleyM = c.m; m.volleyUp = true; }
+        area(R, 'fusionproto', m.x, m.y, 150 * c.size, (2 + L.length * .6) * c.k, 24); IB.Bus.emit('fuse', { x: m.x, y: m.y }); IB.Bus.emit('blast', { x: m.x, y: m.y, rad: 150, type: 'shock' }); } },
+    { id: 'detonator', name: 'Sticky Bombs', energy: 40, cd: 10, cost: 1500, partners: ['charges', 'delayed', 'mines', 'chain'],
+      text: 'For 5 seconds every ball hit leaves a bomb. Press again to blow them all up at once: the more bombs, the bigger each blast.', stat: (c, r = 0) => `blast ${Math.round(280 * c.m)}%, +${r >= 6 ? 10 : 5}% per bomb`,
       twist: ['charges', 'sets off all your planted charges too'],
+      mastery: ['blasts are 35% wider', '+10% blast per bomb instead of +5%', 'after the blast, bombs stick for 3 more seconds'],
       again(R) { const s = act(R).sticky; if (!s) return false; boom(R); return true; },
       use(R, c) { act(R).sticky = { t: 5 * c.dur, c }; } },
-    { id: 'hijack', name: 'Turncoats', energy: 45, cd: 13, cost: 550, partners: ['conversion', 'turret', 'artillery', 'infection'],
+    { id: 'hijack', name: 'Turncoats', energy: 45, cd: 13, cost: 2800, partners: ['conversion', 'turret', 'artillery', 'infection'],
       text: 'The 4 toughest bricks switch sides. They shoot their neighbours, then blow themselves up.', stat: c => `${(5 * c.dur).toFixed(1)}s of fire`,
       twist: ['infection', 'each explosion turns one more brick'],
-      use(R, c) { const ts = live(R).filter(t => !t.boss && !t.traitor).sort((a, b) => b.hp - a.hp).slice(0, Math.round(4 * c.size)); for (const t of ts) turn(R, c, t, 0); return ts.length > 0; } },
-    { id: 'quarry', name: 'Brickthrower', energy: 40, cd: 9, cost: 500, partners: ['debris', 'collapse', 'magma', 'overkill'],
-      text: 'Rips bricks out of the back row, where your ball rarely gets, and hurls them down through the wall.', stat: c => `${Math.round(5 * c.size)} boulders`,
+      mastery: ['turns 6 bricks instead of 4', 'they shoot twice as fast', 'their final explosions are three times as strong'],
+      use(R, c) { const ts = live(R).filter(t => !t.boss && !t.traitor).sort((a, b) => b.hp - a.hp).slice(0, Math.round((ma(R, 'hijack', 3) ? 6 : 4) * c.size)); for (const t of ts) turn(R, c, t, 0); return ts.length > 0; } },
+    { id: 'quarry', name: 'Brickthrower', energy: 40, cd: 9, cost: 2400, partners: ['debris', 'collapse', 'magma', 'overkill'],
+      text: 'Rips bricks out of the back row, where your ball rarely gets, and hurls them down through the wall.', stat: (c, r = 0) => `${Math.round((r >= 3 ? 8 : 5) * c.size)} boulders`,
       twist: ['magma', 'boulders leave burning pools'],
-      use(R, c) { const L = live(R).filter(t => !t.boss); if (!L.length) return kit.boulder(R, 'quarry', C.W / 2, 60, 2 * c.K), true; const ts = L.sort((a, b) => a.y - b.y || R.rng() - .5).slice(0, 10);
-        IB.U.shuffle(ts, R.rng).slice(0, Math.round(5 * c.size)).forEach((t, i) => S.later(R, i * .12, () => { if (t.alive) S.damage(R, t, t.hp * .5, { type: 'ability', src: 'quarry', final: true, depth: 2 }); kit.boulder(R, 'quarry', cx(t), cy(t), 1.5 * c.K, { cap: 14 }); if (has(R, 'magma')) kit.pool(R, 'quarry', cx(t), cy(t) + 60, 3, 70, .5 * c.K, 'fire'); })); } },
-    { id: 'transmute', name: 'Alchemy', energy: 55, cd: 11, cost: 900, partners: ['catalyst', 'chaos', 'poison', 'corrosion'],
-      text: 'Throws one flask for every element you own. Each one soaks a big area at full strength. With no elements, it throws a random one.', stat: c => `radius ${IB.U.bw(120 * c.size)}`,
+      mastery: ['throws 8 boulders instead of 5', 'torn-out bricks are destroyed', 'a second rain of boulders follows'],
+      use(R, c) { const L = live(R).filter(t => !t.boss); if (!L.length) return kit.boulder(R, 'quarry', C.W / 2, 60, 2 * c.K), true; const ts = L.sort((a, b) => a.y - b.y || R.rng() - .5).slice(0, 14);
+        const n = Math.round((ma(R, 'quarry', 3) ? 8 : 5) * c.size), rip = ma(R, 'quarry', 6) ? 1.01 : .5, throwAll = (list, d0) => list.forEach((t, i) => S.later(R, d0 + i * .12, () => { if (t.alive) S.damage(R, t, t.hp * rip, { type: 'ability', src: 'quarry', final: true, depth: 2 }); kit.boulder(R, 'quarry', cx(t), cy(t), 1.3 * c.K, { cap: 16 }); if (has(R, 'magma')) kit.pool(R, 'quarry', cx(t), cy(t) + 60, 3, 70, .5 * c.K, 'fire'); }));
+        IB.U.shuffle(ts, R.rng); throwAll(ts.slice(0, n), 0); if (ma(R, 'quarry', 10)) throwAll(ts.slice(0, n), 1.4); } },
+    { id: 'transmute', name: 'Alchemy', energy: 55, cd: 11, cost: 4500, partners: ['catalyst', 'chaos', 'poison', 'corrosion'],
+      text: 'Throws one flask for every element you own. Each one soaks a big area at full strength. With no elements, it throws a random one.', stat: (c, r = 0) => `radius ${IB.U.bw(120 * c.size * (r >= 3 ? 1.35 : 1))}`,
       twist: ['catalyst', 'throws two flasks per element'],
-      use(R, c) { const own = ELEMS.filter(e => has(R, e.fam)), list = own.length ? own : [IB.U.pick(ELEMS, R.rng)], L = live(R); if (!L.length) return false; let n = 0;
-        for (const el of list) for (let j = 0; j < (has(R, 'catalyst') ? 2 : 1); j++) { const t = IB.U.pick(L, R.rng); add(R, 'flask', { src: 'transmute', x: R.paddle.x, y: C.paddle.y - 20, x0: R.paddle.x, tx: cx(t), ty: cy(t), col: el.col, r: 12, life: .55 + n++ * .14, cap: 14,
+      mastery: ['flasks soak a 35% larger area', 'throws one extra random flask', 'throws everything twice'],
+      use(R, c) { const own = ELEMS.filter(e => has(R, e.fam)), list = own.length ? own.slice() : [IB.U.pick(ELEMS, R.rng)], L = live(R), rad = 120 * c.size * (ma(R, 'transmute', 3) ? 1.35 : 1); if (!L.length) return false; let n = 0; if (ma(R, 'transmute', 6)) list.push(IB.U.pick(ELEMS, R.rng));
+        for (const el of list) for (let j = 0; j < (has(R, 'catalyst') ? 2 : 1) * (ma(R, 'transmute', 10) ? 2 : 1); j++) { const t = IB.U.pick(L, R.rng); add(R, 'flask', { src: 'transmute', x: R.paddle.x, y: C.paddle.y - 20, x0: R.paddle.x, tx: cx(t), ty: cy(t), col: el.col, r: 12, life: .55 + n++ * .1, cap: 24,
           move(R, e) { const k = 1 - e.life / e.max; e.x = e.x0 + (e.tx - e.x0) * k; e.y = C.paddle.y - 20 + (e.ty - C.paddle.y + 20) * k - Math.sin(k * 3.14) * 90; },
-          end(R, e) { const rad = 120 * c.size; for (const b of S.near(R, e.tx, e.ty, rad)) { el.full(R, b); hit(R, 'transmute', b, 2.6 * c.k, { proc: .3, element: el.el }); } IB.Bus.emit('blast', { x: e.tx, y: e.ty, rad, type: 'explosion' }); if (el.pool) kit.pool(R, 'transmute', e.tx, e.ty, 3 * c.dur, rad * .7, .5 * c.K, el.pool); } }); } } },
-    { id: 'replay', name: 'Instant Replay', energy: 50, cd: 16, cost: 550, partners: ['recursion', 'delayed', 'echo', 'timebank'],
-      text: 'Records all your damage for 6 seconds, then plays it back all at once on whatever is still standing.', stat: c => `replays ${Math.round(150 * c.m)}%`,
+          end(R, e) { for (const b of S.near(R, e.tx, e.ty, rad)) { el.full(R, b); hit(R, 'transmute', b, 4 * c.k, { proc: .3, element: el.el }); } IB.Bus.emit('blast', { x: e.tx, y: e.ty, rad, type: 'explosion' }); if (el.pool) kit.pool(R, 'transmute', e.tx, e.ty, 3 * c.dur, rad * .7, .5 * c.K, el.pool); } }); } } },
+    { id: 'replay', name: 'Instant Replay', energy: 50, cd: 12, cost: 3000, partners: ['recursion', 'delayed', 'echo', 'timebank'],
+      text: 'Records all your damage for 6 seconds, then plays it back all at once on whatever is still standing.', stat: (c, r = 0) => `replays ${Math.round(900 * c.m * (r >= 6 ? 1.5 : 1))}%`,
       twist: ['recursion', 'plays back twice (second time at half strength)'],
-      use(R, c) { if (act(R).rec) return false; act(R).rec = { t: 6 * c.dur, max: 6 * c.dur, m: c.m, hits: [], n: 0 }; add(R, 'reel', { src: 'replay', x: C.W / 2, y: 60, life: 6 * c.dur, cap: 1 }); } },
-    { id: 'redline', name: 'Redline', energy: 35, cd: 15, cost: 650, partners: ['overdrive', 'overpressure', 'race', 'borrowed'],
-      text: 'Game speed jumps up and all your damage is ×2.2 until it ends. Can you keep up?', stat: c => `${(8 * c.dur).toFixed(1)}s`,
+      mastery: ['records for 3 seconds longer', 'replays half as much again', 'plays back one more time'],
+      use(R, c) { if (act(R).rec) return false; const T = (ma(R, 'replay', 3) ? 9 : 6) * c.dur; act(R).rec = { t: T, max: T, m: c.m * (ma(R, 'replay', 6) ? 1.5 : 1), hits: [], n: 0 }; add(R, 'reel', { src: 'replay', x: C.W / 2, y: 60, life: T, cap: 1 }); } },
+    { id: 'redline', name: 'Redline', energy: 35, cd: 14, cost: 3500, partners: ['overdrive', 'overpressure', 'race', 'borrowed'],
+      text: 'Game speed jumps up and all your damage is ×5 until it ends. Can you keep up?', stat: (c, r = 0) => `${((r >= 3 ? 12 : 8) * c.dur).toFixed(1)}s`,
       twist: ['overdrive', 'every kill adds 0.15s'],
-      use(R, c) { const s = act(R).red; if (s) s.t += 8 * c.dur; else { act(R).red = { t: 8 * c.dur, back: 38, m: c.m, ext: 6 }; R.time.t += 38; } } },
-    { id: 'pact', name: 'Blood Price', energy: 0, cd: 30, cost: 750, partners: ['bloodpact', 'lastball', 'streak', 'reconstruct'],
-      text: 'Costs 1 life. Every brick loses 40% of its health, and you deal double damage for the rest of the level. Once per level, never your last life.', stat: () => 'costs 1 life',
+      mastery: ['lasts 4 seconds longer', 'damage ×8 instead of ×5', 'the game no longer speeds up'],
+      use(R, c) { const s = act(R).red, T = (ma(R, 'redline', 3) ? 12 : 8) * c.dur, up = ma(R, 'redline', 10) ? 0 : 38; if (s) s.t += T; else { act(R).red = { t: T, back: up, m: c.m, ext: 6, x: ma(R, 'redline', 6) ? 7 : 4 }; R.time.t += up; } } },
+    { id: 'pact', name: 'Blood Price', energy: 0, cd: 30, cost: 4000, partners: ['bloodpact', 'lastball', 'streak', 'reconstruct'],
+      text: 'Costs 1 life. Every brick loses half its health, and you deal triple damage for the rest of the level. Once per level, never your last life.', stat: () => 'costs 1 life',
       twist: ['reconstruct', '30 kills this level win the life back'],
-      use(R, c) { if (R.lives < 2 || act(R).pact) return false; R.lives--; act(R).pact = { kills: 0 }; IB.Bus.emit('wave', {}); IB.Bus.emit('bloodPrice', {});
-        for (const t of live(R)) S.damage(R, t, t.hp * (t.boss ? .12 : Math.min(.7, .4 * c.m ** .5)), { type: 'ability', src: 'pact', final: true, depth: 2 }); } },
+      mastery: ['bricks lose 75% of their health', 'damage ×4 instead of ×3', 'clearing the level gives the life back'],
+      use(R, c) { if (R.lives < 2 || act(R).pact) return false; R.lives--; act(R).pact = { kills: 0, x: (ma(R, 'pact', 6) ? 4 : 3) * c.m ** .3 }; IB.Bus.emit('wave', {}); IB.Bus.emit('bloodPrice', {});
+        for (const t of live(R)) S.damage(R, t, t.hp * (t.boss ? .15 : ma(R, 'pact', 3) ? .75 : .5), { type: 'ability', src: 'pact', final: true, depth: 2 }); } },
   ];
   const byId = {}; for (const a of A) byId[a.id] = a;
   /* Actives that were replaced on 2026-12-29: old saves keep what they paid for as the new one in the same spot. */
@@ -3746,23 +3774,25 @@ IB.Abilities = (() => {
     { fam: 'corrosion', el: 'corrode', col: '#b07a3c', on: (R, t) => St.apply(R, t, 'corrode', 1), full: (R, t) => St.apply(R, t, 'corrode', 3, { strip: 9 }) },
     { fam: 'chain', el: 'shock', col: '#e8dca0', on: (R, t) => { const n = S.near(R, cx(t), cy(t), 170, t)[0]; if (n) IB.Bus.emit('arc', { x1: cx(t), y1: cy(t), x2: cx(n), y2: cy(n) }), S.damage(R, n, .3, { type: 'shock', src: 'chain', depth: 3, proc: 0, element: 'shock', noProc: true }); }, full: (R, t) => { ELEMS[4].on(R, t); } },
   ];
-  function turn(R, c, t, gen) { t.traitor = true; add(R, 'traitor', { src: 'hijack', t, x: cx(t), y: cy(t), w: t.w, h: t.h, life: 5 * c.dur * (gen ? .5 : 1) + R.rng() * .5, every: .5, cap: 14,
+  function turn(R, c, t, gen) { t.traitor = true; add(R, 'traitor', { src: 'hijack', t, x: cx(t), y: cy(t), w: t.w, h: t.h, life: 5 * c.dur * (gen ? .5 : 1) + R.rng() * .5, every: ma(R, 'hijack', 6) ? .25 : .5, cap: 14,
     move(R, e) { e.x = cx(t); e.y = cy(t); if (!t.alive) e.life = Math.min(e.life, .01); },
     pulse(R, e) { const n = S.near(R, e.x, e.y, 330, t).find(x => !x.traitor); if (!n) return; IB.Bus.emit('intercept', { x1: e.x, y1: e.y, x2: cx(n), y2: cy(n) }); hit(R, 'hijack', n, .55 * c.k, { proc: .25 }); },
-    end(R, e) { t.traitor = false; if (t.alive) S.damage(R, t, t.hp * .7, { type: 'ability', src: 'hijack', final: true, depth: 2 }); area(R, 'hijack', e.x, e.y, 135 * c.size, 1.8 * c.k, 12); if (gen < 1 && has(R, 'infection')) { const n = S.near(R, e.x, e.y, 260, t).find(x => !x.traitor && !x.boss && !x.enemy); if (n) turn(R, c, n, 1); } } }); }
-  function boom(R) { const s = act(R).sticky; if (!s) return; act(R).sticky = null; const L = R.ents.filter(e => e.look === 'sticky'), k = (1 + .05 * L.length) * s.c.k;
-    L.forEach((e, i) => { e.life = 1e9; S.later(R, i * .035, () => { e.life = 0; area(R, 'detonator', e.x, e.y, 92 * s.c.size, 1.5 * k, 10); }); });
+    end(R, e) { t.traitor = false; if (t.alive) S.damage(R, t, t.hp * .7, { type: 'ability', src: 'hijack', final: true, depth: 2 }); area(R, 'hijack', e.x, e.y, 135 * c.size, 1.8 * c.k * (ma(R, 'hijack', 10) ? 3 : 1), 12); if (gen < 1 && has(R, 'infection')) { const n = S.near(R, e.x, e.y, 260, t).find(x => !x.traitor && !x.boss && !x.enemy); if (n) turn(R, c, n, 1); } } }); }
+  function boom(R) { const s = act(R).sticky; if (!s) return; act(R).sticky = null; const L = R.ents.filter(e => e.look === 'sticky'), k = (1 + (ma(R, 'detonator', 6) ? .1 : .05) * L.length) * s.c.k, wide = ma(R, 'detonator', 3) ? 1.35 : 1; if (ma(R, 'detonator', 10) && !s.last) S.later(R, 1.1, () => { if (!act(R).sticky) act(R).sticky = { t: 3 * s.c.dur, c: s.c, last: true }; });
+    L.forEach((e, i) => { e.life = 1e9; S.later(R, i * .035, () => { e.life = 0; area(R, 'detonator', e.x, e.y, 92 * s.c.size * wide, 2.8 * k, 10); }); });
     if (has(R, 'charges')) for (const t of R.bricks) if (t.alive && t.st && t.st.charges) S.later(R, .1, () => IB.Upgrades.detonate(R, t, s.c.K, 'detonator')); }
-  function geyser(R, c, x) { const w = 60 * c.size * (has(R, 'net') ? 3 : 1); add(R, 'geyser', { src: 'floor', x, y: C.H, r: w / 2, life: .5, cap: 8 }); for (const t of S.query(R, x - w / 2, 0, x + w / 2, C.H, [])) hit(R, 'floor', t, 1.2 * c.k); }
-  function endJug(R) { const s = act(R).jug; if (!s) return; s.b.r = s.r0; s.b.wreck = s.had; R.act.jug = null; }
+  function geyser(R, c, x) { const w = 60 * c.size * (has(R, 'net') ? 3 : 1); add(R, 'geyser', { src: 'floor', x, y: C.H, r: w / 2, life: .5, cap: 8 }); for (const t of S.query(R, x - w / 2, 0, x + w / 2, C.H, [])) hit(R, 'floor', t, c.k); }
+  function endJug(R) { const s = act(R).jug; if (!s) return; if (s.b.alive && ma(R, 'juggernaut', 10)) { area(R, 'juggernaut', s.b.x, s.b.y, 260, 8 * s.k, 40); IB.Bus.emit('blast', { x: s.b.x, y: s.b.y, rad: 260, type: 'explosion' }); } s.b.r = s.r0; s.b.wreck = s.had; R.act.jug = null; }
 
   /* ── shared rules: one definition with hooks, added to every run by sim.js rebuildHooks ── */
   const RULES = { id: 'actives', hooks: {
     levelStart(R) { R.act = {}; },
+    levelClear(R) { if (R.act && R.act.pact && ma(R, 'pact', 10)) { R.lives = Math.min(C.maxLives, R.lives + 1); IB.Bus.emit('lifeGained', {}); } },
     lifeLost(R) { const a = act(R); a.jug = a.strings = a.sling = null; if (a.red) { R.act.red = null; } },
-    mods(R, r, m) { const a = R.act; if (!a) return; if (a.red) m.dmg *= 1 + 1.2 * Math.min(3, a.red.m ** .5); if (a.pact) m.dmg *= 2; },
-    preHit(R, r, ev) { const a = R.act; if (!a) return; const b = ev.ball; if (a.jug && b === a.jug.b) ev.raw *= .8 * a.jug.m; else if (b.volley > 0) ev.raw *= 2 * b.volleyM; else if (a.strings && b.strung) ev.raw *= 1.3 * a.strings.m; },
-    hit(R, r, ev) { const a = R.act; if (!a || !a.sticky || !ev.ball) return; if (R.ents.filter(e => e.look === 'sticky').length < 28) { const t = ev.t, dx = ev.x - t.x, dy = ev.y - t.y; add(R, 'sticky', { src: 'detonator', x: ev.x, y: ev.y, r: 9, life: 1e9, cap: 28, move(R, e) { if (t.alive) { e.x = t.x + dx; e.y = t.y + dy; } } }); } },
+    mods(R, r, m) { const a = R.act; if (!a) return; if (a.red) m.dmg *= 1 + a.red.x * Math.min(4, a.red.m ** .5); if (a.pact) m.dmg *= a.pact.x; },
+    preHit(R, r, ev) { const a = R.act; if (!a) return; const b = ev.ball; if (a.jug && b === a.jug.b) ev.raw *= 2.6 * a.jug.m; else if (b.volley > 0) ev.raw *= 3.6 * b.volleyM; else if (a.strings && b.strung) ev.raw *= 3.2 * a.strings.m * (ma(R, 'strings', 10) ? 2 : 1); },
+    hit(R, r, ev) { const a = R.act; if (!a || !ev.ball) return; if (a.jug && a.jug.b === ev.ball && ma(R, 'juggernaut', 6)) area(R, 'juggernaut', ev.x, ev.y, 100, .9 * a.jug.k, 7);
+      if (!a.sticky) return; if (R.ents.filter(e => e.look === 'sticky').length < 28) { const t = ev.t, dx = ev.x - t.x, dy = ev.y - t.y; add(R, 'sticky', { src: 'detonator', x: ev.x, y: ev.y, r: 9, life: 1e9, cap: 28, move(R, e) { if (t.alive) { e.x = t.x + dx; e.y = t.y + dy; } } }); } },
     damage(R, r, ev) { const a = R.act; if (!a) return;
       if (byId[ev.src]) {   // a hit made by an active: carries your elements
         if (R.rng() < .3 * Math.min(1, ev.proc * 2 + .3)) for (const e of ELEMS) if (R.upg[e.fam]) e.on(R, ev.t, R.upg[e.fam]);
@@ -3770,13 +3800,15 @@ IB.Abilities = (() => {
       const rec = a.rec; if (rec && ev.src !== 'replay' && ev.dealt > 0) { if (rec.hits.length < 160) rec.hits.push([ev.x, ev.y, ev.dealt]); else rec.hits[rec.n++ % 160][2] += ev.dealt; } },
     kill(R, r, ev) { const a = R.act; if (!a) return; if (a.red && has(R, 'overdrive') && a.red.ext > 0) { a.red.t += .15; a.red.ext -= .15; }
       if (a.pact && has(R, 'reconstruct') && ++a.pact.kills === 30) { R.lives = Math.min(C.maxLives, R.lives + 1); IB.Bus.emit('lifeGained', {}); } },
-    floor(R, r, ev) { const c = act(R).floor; if (!c) return; ev.ball.next *= 1.6; geyser(R, c, ev.ball.x); },
-    paddle(R, r, ev) { const a = R.act; if (!a) return; if (a.jug && a.jug.b === ev.ball && has(R, 'mass')) for (const t of S.near(R, ev.ball.x, ev.ball.y, 900).slice(0, 8)) hit(R, 'juggernaut', t, 1.2 * a.jug.k); },
+    floor(R, r, ev) { const c = act(R).floor; if (!c) return; ev.ball.next *= ma(R, 'floor', 6) ? 3 : 1.6; geyser(R, c, ev.ball.x); },
+    paddle(R, r, ev) { const a = R.act; if (!a) return; if (ev.ball.wreck && (ev.ball.thru || ev.ball.volley > 0)) ev.ball.wreck = new Set(); if (a.strings && ev.ball.strung && ma(R, 'strings', 6)) for (let i = 0; i < 6; i++) S.later(R, i * .05, () => kit.bolt(R, R.paddle.x + (i - 2.5) * 16, R.paddle.y - 14, .8 * a.strings?.k || 1, 'strings')); if (a.jug && a.jug.b === ev.ball && has(R, 'mass')) for (const t of S.near(R, ev.ball.x, ev.ball.y, 900).slice(0, 8)) hit(R, 'juggernaut', t, 1.2 * a.jug.k); },
     tick(R, r, dt) { const a = R.act; if (!a) return; const rdt = R.rdt || dt;
-      for (const b of R.balls) if (b.volley > 0) { b.volley -= dt; if (b.volley <= 0) { b.wreck = b.wreck0 || null; b.wreck0 = null; } }
+      for (const b of R.balls) if (b.volley > 0) { if (!b.volleyUp || b.vy < 0) b.volley -= dt; if (b.volley <= 0) { b.wreck = b.wreck0 || null; b.wreck0 = null; b.volleyUp = false; } }
       if (a.sling) { const s = a.sling, p = R.paddle, bs = s.bs.filter(b => b.alive); s.t -= rdt; const n = bs.length;
         bs.forEach((b, i) => { const an = -Math.PI / 2 + (i - (n - 1) / 2) * Math.min(.35, 2 / Math.max(1, n)); const tx = p.x + Math.cos(an) * 60, ty = p.y + Math.sin(an) * 44 - 8, k = Math.min(1, rdt * 14); b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; b.x = clamp(b.x, b.r, C.W - b.r); });
-        if (s.t <= 0) { const sp = S.ballSpeed(R) * 1.15; bs.forEach((b, i) => { b.slung = false; const an = -Math.PI / 2 + (i - (n - 1) / 2) * Math.min(.3, 1.8 / Math.max(1, n)) + (n === 1 ? (R.rng() - .5) * .3 : 0); b.vx = Math.cos(an) * sp; b.vy = Math.sin(an) * sp; if (b.wreck) b.wreck0 = b.wreck; b.wreck = new Set(); b.volley = 1.2 * s.dur; b.volleyM = s.m; }); a.sling = null; IB.Bus.emit('volley', { x: p.x, y: p.y }); } }
+        if (s.t <= 0) { const sp = S.ballSpeed(R) * 1.15; bs.forEach((b, i) => { b.slung = false; const an = -Math.PI / 2 + (i - (n - 1) / 2) * Math.min(.3, 1.8 / Math.max(1, n)) + (n === 1 ? (R.rng() - .5) * .3 : 0); b.vx = Math.cos(an) * sp; b.vy = Math.sin(an) * sp; if (b.wreck) b.wreck0 = b.wreck; b.wreck = new Set(); b.volley = 1.2 * s.dur; b.volleyM = s.m; }); a.sling = null; IB.Bus.emit('volley', { x: p.x, y: p.y });
+          if (ma(R, 'recall', 6)) for (const an of [-.5, 0, .5]) kit.ghost(R, p.x, p.y - 30, 4, 1.2 * s.m, 'recall', -Math.PI / 2 + an);
+          if (s.again) S.later(R, 1.3 * s.dur, () => { const bs = fly(R); if (!bs.length || act(R).sling) return; act(R).sling = { ...s, t: .6, bs, again: false }; for (const b of bs) b.slung = true; R.time.slow = .3; R.time.slowT = .6; }); } }
       if (a.jug) { const s = a.jug; s.t -= dt; s.h += dt; if (s.h > .3) { s.h = 0; s.b.wreck = new Set(); } if (s.t <= 0 || !s.b.alive) endJug(R); }
       if (a.strings) { const s = a.strings; s.t -= dt; const all = has(R, 'homing'), sp = S.ballSpeed(R); let any = false;
         for (const b of R.balls) { const on = s.t > 0 && b.alive && !b.stuck && !b.held && !b.slung && (all || b.main); if (on) { any = true; if (!b.strung) { b.strung = true; b.wreck1 = b.wreck; b.wreck = new Set(); b.swY = b.vy; } if (b.swY * b.vy < 0) { b.swY = b.vy; b.wreck = new Set(); }
@@ -3785,7 +3817,7 @@ IB.Abilities = (() => {
         if (s.t <= 0) a.strings = null; }
       if (a.sticky) { a.sticky.t -= dt; if (a.sticky.t <= 0) boom(R); }
       if (a.red) { a.red.t -= rdt; if (a.red.t <= 0) { S.relieve(R, a.red.back); a.red = null; } }
-      if (a.rec) { a.rec.t -= dt; if (a.rec.t <= 0) { const rec = a.rec; a.rec = null; for (let p = 0; p < (has(R, 'recursion') ? 2 : 1); p++) rec.hits.forEach(([x, y, d], i) => S.later(R, p * 1.1 + i / rec.hits.length * .8, () => { const t = S.near(R, x, y, 190)[0] || S.nearest(R, x, y); if (!t) return; if (i % 3 === 0) IB.Bus.emit('beat', { x: cx(t), y: cy(t) }); S.damage(R, t, d * 1.5 * rec.m * (p ? .5 : 1), { type: 'ability', src: 'replay', final: true, depth: 2 }); })); } }
+      if (a.rec) { a.rec.t -= dt; if (a.rec.t <= 0) { const rec = a.rec; a.rec = null; for (let p = 0; p < (has(R, 'recursion') ? 2 : 1) + (ma(R, 'replay', 10) ? 1 : 0); p++) rec.hits.forEach(([x, y, d], i) => S.later(R, p * 1.1 + i / rec.hits.length * .8, () => { const t = S.near(R, x, y, 190)[0] || S.nearest(R, x, y); if (!t) return; if (i % 3 === 0) IB.Bus.emit('beat', { x: cx(t), y: cy(t) }); S.damage(R, t, d * 9 * rec.m * (p ? .5 : 1), { type: 'ability', src: 'replay', final: true, depth: 2 }); })); } }
     },
   } };
 
@@ -3793,12 +3825,12 @@ IB.Abilities = (() => {
   const partnerRanks = (R, id) => byId[id].partners.reduce((a, f) => a + (R.upg[f] || 0), 0);
   function ctxOf(R, id, k = 1) {
     const ms = R.M.mastery[id] || 0, amp = R.upg.amplifier || 0, ball = R.balls.find(b => b.main && b.alive), pow = Math.max(1, ball ? ball.power : 1);
-    const m = k * 1.1 ** ms * (1 + Math.min(3, .06 * partnerRanks(R, id))) * (R.mod.ability || 1);
-    return { k: m * pow, K: m * pow * R.M.abilityPower, m, dur: (1 + .15 * amp) * (ms >= 3 ? 1.25 : 1), size: Math.min(3, 1 + .1 * amp) * (ms >= 6 ? 1.25 : 1) };
+    const m = k * masteryPow(ms) * (1 + Math.min(3, .06 * partnerRanks(R, id))) * (R.mod.ability || 1);
+    return { k: m * pow, K: m * pow * R.M.abilityPower, m, dur: 1 + .15 * amp, size: Math.min(3, 1 + .1 * amp) };
   }
   const make = (R, id) => ({ id, cd: 0 });
   const quick = R => { const q = R.upg.quickcharge || 0; return { cost: Math.max(.35, .94 ** q), cd: Math.max(.3, .91 ** q) }; };
-  const costOf = (R, id) => Math.round(byId[id].energy * (R.M.overload ? .75 : 1) * quick(R).cost * (R.M.mastery[id] >= 10 ? .75 : 1) * (R.M.abilityCost || 1));
+  const costOf = (R, id) => Math.round(byId[id].energy * (R.M.overload ? .75 : 1) * quick(R).cost * (R.M.abilityCost || 1));
   const cdOf = (R, id) => Math.max(1, byId[id].cd * (1 - Math.min(.4, R.M.cdr)) * quick(R).cd);
   const usable = (R, a) => { const d = byId[a.id]; if (d.again && R.act && R.act.sticky) return true; return a.cd <= 0 && R.energy >= costOf(R, a.id) && !(a.id === 'pact' && (R.lives < 2 || (R.act && R.act.pact))); };
   function use(R, slot) {
@@ -3821,8 +3853,9 @@ IB.Abilities = (() => {
   /** Cast without paying: echoes, autocasts and evolutions. `id` null = a random one you own. */
   function free(R, id, k) { if (R.state !== 'play') return false; if (!id) { const own = R.abilities.filter(a => a.id !== 'pact'); if (!own.length) return false; id = own[Math.floor(R.rng() * own.length)].id; } const c = ctxOf(R, id, k); if (byId[id].use(R, c) === false) return false; IB.Bus.emit('ability', { id, auto: true }); return true; }
   const echoPow = r => Math.min(1.5, .25 + .08 * r), allIn = r => .006 + .006 * r;
-  const masteryText = r => `Strength ×${fmt(1.1 ** r, 2)}. ${r >= 3 ? 'Lasts 25% longer.' : '(Rank 3: lasts 25% longer.)'} ${r >= 6 ? '25% bigger.' : '(Rank 6: 25% bigger.)'} ${r >= 10 ? 'Costs 25% less energy.' : '(Rank 10: costs 25% less energy.)'}`;
-  for (const a of A) a.masteryText = masteryText;
+  const masteryPow = r => 1.15 ** r, STEPS = [3, 6, 10];
+  /** What mastery rank r gives: strength, then the milestones reached and the next one. */
+  for (const a of A) a.masteryText = r => { const got = a.mastery.filter((_, i) => r >= STEPS[i]), n = STEPS.findIndex(x => r < x); return `Strength ×${fmt(masteryPow(r), 2)}.${got.map(x => ` ${x[0].toUpperCase() + x.slice(1)}.`).join('')}${n >= 0 ? ` (Rank ${STEPS[n]}: ${a.mastery[n]}.)` : ''}`; };
   IB.Meta.addAbilityNodes(A); IB.Meta.index();
   /** Give an active: into a free slot, or in place of the last one. It joins this run's collection, so it can be swapped in the Build screen. */
   function give(R, id) { if (!R.M.abilities.includes(id)) R.M.abilities.push(id); if (R.abilities.some(a => a.id === id)) return; if (R.abilities.length < R.M.slots) R.abilities.push(make(R, id)); else R.abilities[R.abilities.length - 1] = make(R, id); IB.Bus.emit('newActive', { id }); }
@@ -3833,7 +3866,7 @@ IB.Abilities = (() => {
     if (o.boss && R.abilities.length) { const id = IB.U.pick(pool(R), R.rng); if (id) R.cards.push({ kind: 'active', id }); }
   }
   const pool = R => A.map(a => a.id).filter(id => !R.abilities.some(a => a.id === id));
-  return { list: A, byId, make, use, usable, costOf, cdOf, ctxOf, partnerRanks, free, echoPow, allIn, extend, RULES, MIGRATE, ELEMS, give, pool, masteryText };
+  return { list: A, byId, make, use, usable, costOf, cdOf, ctxOf, partnerRanks, free, echoPow, allIn, extend, RULES, MIGRATE, ELEMS, give, pool, masteryPow, STEPS };
 })();
 
 
@@ -5197,7 +5230,7 @@ IB.Cards = (() => {
     if (n.minBest && n.kind === 'unlock') return `Keystone: needs a best run of level ${n.minBest}+. ` + (n.max === 1 ? 'One purchase.' : `Up to ${n.max} ranks; each rank strengthens it.`);
     if (n.minBest) return `Keystone: needs a best run of level ${n.minBest}+. Infinite: no rank limit. Price ×${n.growth.toFixed(2)} per rank.`;
     if (n.ability && n.kind === 'unlock') return 'Buy once to start any run with this active. Equip it in a slot.';
-    if (n.ability) return 'Scales forever: each rank multiplies the ability’s power by ×1.10 and unlocks bonuses at ranks 3, 6 and 10.';
+    if (n.ability) return 'Scales forever: each rank multiplies the ability’s power by ×1.15 and unlocks bonuses at ranks 3, 6 and 10.';
     if (starterFam(n)) return `Each rank adds one starting rank of ${IB.Upgrades.byId[starterFam(n)].name} to every run (max ${n.max}).`;
     if (n.kind === 'cross') return 'One-time unlock that links two branches.';
     if (n.kind === 'unlock') return n.max === 1 ? 'One-time unlock.' : `Unlock with ${n.max} ranks; each rank strengthens it.`;
@@ -5247,7 +5280,7 @@ IB.Cards = (() => {
   }
   function nodeValue(n, r) {
     if (NODE[n.id]) return NODE[n.id][1](r);
-    if (n.ability && n.kind !== 'unlock') return r ? IB.Abilities.byId[n.ability].masteryText(r).replace(/\s*\(Rank \d+:[^)]*\)/g, '').replace(/\.$/, '') : 'not trained';
+    if (n.ability && n.kind !== 'unlock') { const A = IB.Abilities, got = A.STEPS.filter(x => r >= x).length; return r ? `Strength ×${IB.U.fmt(A.masteryPow(r), 2)}${got ? ` · ${got} of 3 bonuses` : ''}` : 'not trained'; }
     if (starterFam(n)) return `rank ${r || 1} at start`;
     if (n.kind === 'cross' || n.branch === 'cross') return r ? 'Active' : 'Inactive';
     return r ? 'Owned' : '—';
@@ -5667,7 +5700,7 @@ IB.Render = (() => {
   const iron = (x, y, r) => { const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#9aa0a6'); g.addColorStop(.5, '#565b61'); g.addColorStop(1, '#2b2e32'); ctx.fillStyle = g; circ(x, y, r); ctx.fill(); };
   const chain = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(d / 17)), a = Math.atan2(y2 - y1, x2 - x1); ctx.strokeStyle = '#8b8f94'; ctx.lineWidth = 3; for (let i = 0; i < n; i++) { const t = (i + .5) / n; ctx.save(); ctx.translate(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 0, 9, i % 2 ? 5 : 2, 0, 0, 7); ctx.stroke(); ctx.restore(); } };
   Object.assign(LOOK, {
-    lance(e, k) { const on = Math.min(1, e.age * 8, k * 8), fl = 1 + .06 * Math.sin(e.age * 40); for (let i = 0; i < e.n; i++) { const x = e.x + (i === 0 ? 0 : i === 1 ? -150 : 150), w = e.r * (i ? .6 : 1) * on * fl; ctx.fillStyle = 'rgba(217,140,60,.22)'; ctx.fillRect(x - w * .95, 0, w * 1.9, e.y); ctx.fillStyle = 'rgba(240,190,100,.6)'; ctx.fillRect(x - w * .5, 0, w, e.y); ctx.fillStyle = 'rgba(255,250,232,.92)'; ctx.fillRect(x - w * .2, 0, w * .4, e.y); ctx.fillStyle = 'rgba(255,240,200,.8)'; for (let j = 0; j < 5; j++) { const y = e.y - ((e.age * 900 + j * 160) % e.y); ctx.fillRect(x + Math.sin(j * 9 + e.age * 7) * w * .7, y, 3, 16); } } },
+    lance(e, k) { const on = Math.min(1, e.age * 8, k * 8), fl = 1 + .06 * Math.sin(e.age * 40); for (let m = 0; m < (e.two ? 2 : 1); m++) for (let i = 0; i < e.n; i++) { const x = (m ? IB.CFG.W - e.x : e.x) + (i === 0 ? 0 : i === 1 ? -150 : 150), w = e.r * (i ? .6 : 1) * on * fl; ctx.fillStyle = 'rgba(217,140,60,.22)'; ctx.fillRect(x - w * .95, 0, w * 1.9, e.y); ctx.fillStyle = 'rgba(240,190,100,.6)'; ctx.fillRect(x - w * .5, 0, w, e.y); ctx.fillStyle = 'rgba(255,250,232,.92)'; ctx.fillRect(x - w * .2, 0, w * .4, e.y); ctx.fillStyle = 'rgba(255,240,200,.8)'; for (let j = 0; j < 5; j++) { const y = e.y - ((e.age * 900 + j * 160) % e.y); ctx.fillRect(x + Math.sin(j * 9 + e.age * 7) * w * .7, y, 3, 16); } } },
     tramp(e, k) { ctx.globalAlpha = Math.min(1, k * 5, e.age * 5); ctx.strokeStyle = '#8fc488'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, C.H - 8); for (let x = 0; x <= C.W; x += 20) ctx.lineTo(x, C.H - 9 + Math.sin(x / 40 + e.age * 9) * 3); ctx.stroke(); ctx.strokeStyle = 'rgba(220,240,214,.8)'; ctx.lineWidth = 2; ctx.stroke(); },
     geyser(e, k) { const w = e.r * (.6 + .7 * k), h = C.H * Math.min(1, e.age * 7); ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = 'rgba(143,196,170,.35)'; ctx.fillRect(e.x - w, C.H - h, w * 2, h); ctx.fillStyle = 'rgba(226,244,234,.75)'; ctx.fillRect(e.x - w * .45, C.H - h, w * .9, h); },
     tide(e) { ctx.fillStyle = 'rgba(111,159,200,.22)'; ctx.fillRect(0, e.y, C.W, 70); ctx.fillStyle = 'rgba(111,159,200,.75)'; ctx.beginPath(); ctx.moveTo(0, e.y + 26); for (let x = 0; x <= C.W; x += 16) ctx.lineTo(x, e.y - Math.abs(Math.sin(x / 70 + e.age * 4)) * 24); ctx.lineTo(C.W, e.y + 26); ctx.fill(); ctx.strokeStyle = 'rgba(236,246,250,.9)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 0; x <= C.W; x += 16) ctx.lineTo(x, e.y - Math.abs(Math.sin(x / 70 + e.age * 4)) * 24); ctx.stroke(); },
@@ -6519,8 +6552,7 @@ IB.UI = (() => {
     if (c.kind === 'active') { const d = IB.Abilities.byId[c.id], full = R.abilities.length >= R.M.slots, out = full ? IB.Abilities.byId[R.abilities[R.abilities.length - 1].id] : null;
       return `<div class="card act" role="button" tabindex="0" data-act="pick" data-i="${i}" style="--c:var(--acc)"><div class="top">${abIc(c.id, 48)}<div><span class="cat">Active</span><h3>${esc(d.name)}</h3></div><span class="badge evo">${full ? 'Swap' : 'Active'}</span></div>
         ${UX.preview ? UX.preview('active', c.id) : ''}<span class="sh">${gl(d.text)}</span>${activeStats(R, c.id)}${out ? `<span class="ms">Replaces ${esc(out.name)} (you can swap back in the Build screen)</span>` : ''}${partnersHTML(R, d)}</div>`; }
-    const u = U.byId[c.id], col = TH.CAT[u.cat], works = U.interacts(R, u), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
-    const evo = U.evos.filter(e => e.needs.includes(u.id) && !R.evo[e.id]);
+    const u = U.byId[c.id], col = TH.CAT[u.cat], syn = synList(u.id, R), evo = evoList(u.id, R, info.to), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
       <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
       <span class="sh">${gl(CD.famShort(u.id))}</span>
@@ -6529,23 +6561,23 @@ IB.UI = (() => {
       ${u.catchText ? `<span class="ms catch">✋ ${gl(u.catchText.replace('Catching a good pickup ', 'Catch bonus: '))}</span>` : ''}
       ${stats(u.id, info.rank, info.to)}
       ${next ? `<span class="ms">☆ Rank ${next[0]}: ${gl(next[1])}</span>` : ''}
-      ${works.length ? `<div class="works">Synergy with your ${works.slice(0, 6).map(k => `<span data-tt="syn:${[u.id, k].join('+')}">${famIc(k, 24, R.upg[k])}</span>`).join('')}</div>`
-        : u.syn.length ? `<div class="works" style="opacity:.7">Pairs with ${u.syn.slice(0, 5).map(k => `<span data-tt="u:${k}">${famIc(k, 22)}</span>`).join('')}</div>` : ''}
-      ${evo.length ? `<div class="works">Evolves with ${evo.slice(0, 3).map(e => { const o = e.needs.find(k => k !== u.id); return `<span data-tt="e:${e.id}">${famIc(o, 24, R.upg[o] || 0)}</span>`; }).join('')}</div>` : ''}
+      ${evo.length ? `<div class="works"><b class="wl">Evolves with</b>${evo.map(x => `<span class="ew${x.owned ? ' own' : x.ready ? ' rdy' : x.n ? ' some' : ''}" data-tt="e:${x.e.id}">${famIc(x.o, 24)}${x.owned ? '★' : x.ready ? '✓' : x.n ? `${x.n}/${x.need}` : ''}</span>`).join('')}</div>` : ''}
+      ${syn.length ? `<div class="works"><b class="wl">Synergy</b>${syn.map(k => `<span class="ew${R.upg[k] ? ' some' : ''}" data-tt="${R.upg[k] ? `syn:${u.id}+${k}` : `u:${k}`}">${famIc(k, 22)}${R.upg[k] || ''}</span>`).join('')}</div>` : ''}
     </div>`;
   }
   /* ---------- actives ---------- */
   function activeStats(R, id) { const A = IB.Abilities, d = A.byId[id], c = A.ctxOf(R, id); const st = (k, v) => `<div class="st"><span>${k}</span><b>${v}</b></div>`;
-    return `<div class="sts">${st('Strength', '×' + c.m.toFixed(2))}${st('Effect', esc(d.stat(c)))}${st('Cost', id === 'pact' ? '1 life' : A.costOf(R, id) + ' energy')}${st('Recharge', A.cdOf(R, id).toFixed(1) + 's')}</div>`; }
+    return `<div class="sts">${st('Strength', '×' + c.m.toFixed(2))}${st('Effect', esc(d.stat(c, R.M.mastery[id] || 0)))}${st('Cost', id === 'pact' ? '1 life' : A.costOf(R, id) + ' energy')}${st('Recharge', A.cdOf(R, id).toFixed(1) + 's')}</div>`; }
   function partnersHTML(R, d) {
+    const mr = R ? R.M.mastery[d.id] || 0 : 0, got = d.mastery.filter((_, i) => mr >= IB.Abilities.STEPS[i]);
     const on = R && R.upg[d.twist[0]];
-    return `<div class="abp"><div class="works">Stronger with ${d.partners.map(k => `<span data-tt="u:${k}">${famIc(k, 24, (R && R.upg[k]) || undefined)}</span>`).join('')}</div><small class="${on ? 'twist on' : 'twist'}">${on ? '★' : '☆'} With <b data-tt="u:${d.twist[0]}">${esc(U.byId[d.twist[0]].name)}</b>: ${esc(d.twist[1])}</small></div>`; }
+    return `<div class="abp"><div class="works">Stronger with ${d.partners.map(k => `<span data-tt="u:${k}">${famIc(k, 24, (R && R.upg[k]) || undefined)}</span>`).join('')}</div><small class="${on ? 'twist on' : 'twist'}">${on ? '★' : '☆'} With <b data-tt="u:${d.twist[0]}">${esc(U.byId[d.twist[0]].name)}</b>: ${esc(d.twist[1])}</small>${mr ? `<small class="twist on">Mastery ${mr}${got.length ? ': ' + esc(got.join(', ')) : ''}</small>` : ''}</div>`; }
   /** A card plus its info bar. "Exact effect" and "Reserve" sit outside the clickable card so they can never pick it by accident. */
   const cardOpen = new Set();
   function cardWrap(R, c, i, starter) {
     const open = cardOpen.has(c.kind + ':' + c.id), info = U.cardInfo(R, c);
     const exact = c.kind === 'active' ? gl(IB.Abilities.byId[c.id].text + ' Hits carry the elements you own. Strength grows with your main ball, Ability Power, mastery, and +6% per rank of each partner upgrade.') : c.kind === 'evo' ? gl(U.evoById[c.id].text) + U.evoById[c.id].needs.map(k => `<div class="xr">${famIc(k, 26, R.upg[k])}<div><b>${esc(U.byId[k].name)}</b> · rank ${R.upg[k] || 0}${stats(k, R.upg[k] || 1, R.upg[k] || 1)}${gl(U.byId[k].desc(R.upg[k] || 1))}</div></div>`).join('')
-      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R);
+      : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R, Math.max(1, info.to));
     return `<div class="cardw">${card(R, c, i, starter)}
       <div class="cardbar"><button class="small" data-act="cardInfo" data-id="${c.kind}:${c.id}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ Exact effect'}</button>
         ${!starter && R.M.reserve && !R.reserved && !c.reserved && (c.kind === 'new' || c.kind === 'rank') ? `<button class="small" data-act="reserve" data-i="${i}">Reserve for later</button>` : ''}</div>
@@ -6589,28 +6621,38 @@ IB.UI = (() => {
       ${buy}${mx ? eq : ''}
       <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
       ${sf ? '' : `<div class="sts">${r ? `<div class="st"><span>Now (rank ${r})</span><b>${esc(CD.nodeValue(n, r))}</b></div>` : ''}${mx ? '' : `<div class="st"><span>Next (rank ${r + 1})</span><b class="up">${esc(CD.nodeValue(n, r + 1))}</b></div>`}</div>`}
-      ${sf ? starterBox(n, Math.max(1, r), mx ? r : r + 1) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
+      ${sf ? starterBox(n, Math.max(1, r), mx ? r : r + 1) : n.ability && n.kind !== 'unlock' ? masterySteps(n.ability, r) : `<div class="rule" style="color:var(--ink)">${gl(n.desc(mx ? r : r + 1))}</div>`}
       ${n.minBest ? `<span class="${(s.stats.bestLevel || 0) >= n.minBest ? 'gain' : 'cost'}">Needs a best run of level ${n.minBest} (yours: ${s.stats.bestLevel || 0})</span>` : ''}
       ${rows.length > 1 ? `<table><tr><th>Rank</th><th>${sf ? `${esc(U.byId[sf].name)} at the start of each run` : 'Effect'}</th><th>Cost from now</th></tr>${rows.map(k => `<tr class="${k === r ? 'cur' : ''}"><td>${k}</td><td>${esc(eff(k))}</td><td>${k <= r ? '✓' : fmt(sumCost(k))}</td></tr>`).join('')}</table>` : ''}
       ${reqs.length ? `<div class="req"><b style="font-size:14px">Requires</b>${reqs.map(([k, v]) => { const ok = (s.ranks[k] || 0) >= v; return `<button data-act="sel" data-id="${k}">${nodeIc(M.byId[k], 24)} ${esc(M.byId[k].name)} rank ${v} <span class="${ok ? 'ok' : 'no'}" style="margin-left:auto">${ok ? '✓' : `${s.ranks[k] || 0}/${v}`}</span></button>`; }).join('')}</div>` : ''}
       ${unl.length ? `<div class="req"><b style="font-size:14px">Unlocks</b>${unl.map(x => `<button data-act="sel" data-id="${x.id}">${nodeIc(x, 24)} ${esc(x.name.replace('Starter: ', ''))} <span style="margin-left:auto;color:var(--mute)">at rank ${x.req[n.id]}</span></button>`).join('')}</div>` : ''}`;
   }
+  /** The three bonuses an active gets from mastery: reached, next, later. */
+  function masterySteps(id, r) { const A = IB.Abilities, nx = A.STEPS.find(x => r < x); return `<div class="mst">${A.byId[id].mastery.map((t, i) => `<div class="${r >= A.STEPS[i] ? 'on' : A.STEPS[i] === nx ? 'nx' : ''}"><b>${r >= A.STEPS[i] ? '★' : '☆'} Rank ${A.STEPS[i]}</b><span>${esc(t[0].toUpperCase() + t.slice(1))}</span></div>`).join('')}</div>`; }
   /** One compact line of what a run upgrade does at rank k, e.g. "Extra ball: every 7 kills · Max balls: 3". */
   function starterEff(id, k) { const st = CD.famStats(id, k); return st.length ? st.slice(0, 2).map(([a, v]) => `${a}: ${v}`).join(' · ') : 'rank ' + k; }
   /** Relic resonance line: which upgrades this relic boosts (owned ones ticked). */
   function resoLine(id, R) { const d = IB.Relics.byId[id]; if (!d || !d.pairs || !d.pairs.length) return ''; const rb = IB.Relics.resoBonus(R ? R.M : IB.Meta.compute(G.save.ranks));
     return `<span class="reso">◈ Resonance: +${rb} rank${rb > 1 ? 's' : ''} to ${d.pairs.map(f => `<span data-tt="u:${f}">${esc(U.byId[f].name)}${R && R.upg[f] ? ' ✓' : ''}</span>`).join(' and ')} while you own them</span>`; }
+  /** Every evolution of an upgrade, the closest to ready first. `rank` = this upgrade's rank after taking the card. */
+  function evoList(id, R, rank) { const need = R ? R.M.evoRank || 3 : 3, up = R ? R.upg : {}, me = rank != null ? rank : up[id] || 0;
+    return U.evos.filter(e => e.needs.includes(id)).map(e => { const o = e.needs.find(k => k !== id), n = up[o] || 0, owned = !!(R && R.evo[e.id]); return { e, o, n, me, need, owned, ok: n >= need, ready: !owned && n >= need && me >= need }; })
+      .sort((a, b) => a.owned - b.owned || b.n - a.n || U.byId[a.o].name.localeCompare(U.byId[b.o].name)); }
+  /** All synergy partners, the ones you have most ranks of first. */
+  const synList = (id, R) => U.byId[id].syn.filter(k => U.byId[k]).sort((a, b) => ((R && R.upg[b]) || 0) - ((R && R.upg[a]) || 0));
+  const pips = (n, need) => `<span class="pips${n >= need ? ' pdone' : ''}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<b>${n}/${need}</b></span>`;
   /** How an upgrade fits a build: synergy partners and the evolutions it belongs to (owned pieces are marked in a run). */
-  function fitHTML(id, R) {
+  function fitHTML(id, R, rank) {
     const u = U.byId[id]; if (!u) return ''; const own = R ? R.upg : {}, need = R ? R.M.evoRank || 3 : 3;
-    const partners = u.syn.filter(k => U.byId[k]), evos = U.evos.filter(e => e.needs.includes(id));
+    const partners = synList(id, R), evos = evoList(id, R, rank);
     const p = partners.map(k => `<span class="fitp${own[k] ? ' have' : ''}" data-tt="u:${k}">${famIc(k, 20)}${esc(U.byId[k].name)}${own[k] ? ' ✓' : ''}</span>`).join('');
-    const ev = evos.map(e => { const other = e.needs.find(k => k !== id), o = own[other] || 0, done = R && R.evo[e.id];
-      return `<div class="fite" data-tt="e:${e.id}">${evoIc(e.id, 22)}<div><b>${esc(e.name)}</b>${done ? ' <span class="gain">owned</span>' : ''} <span class="lead" style="margin:0">needs this + ${esc(U.byId[other].name)}${R ? ` (yours: ${o}/${need})` : ''}, both rank ${need}</span><br><span>${gl(e.text)}</span></div></div>`; }).join('');
+    const ev = evos.map(({ e, o, n, me, owned, ok, ready }) => { const st = !R ? '' : owned ? '<em class="own">★ You have it</em>' : ready ? '<em class="rdy">✓ Ready</em>' : ok ? `<em class="near">${esc(u.name)} +${need - me}</em>` : n ? `<em class="near">${esc(U.byId[o].name)} +${need - n}</em>` : '';
+      return `<div class="evr${owned ? ' own' : ready ? ' rdy' : R && !n ? ' none' : ''}" data-tt="e:${e.id}">${evoIc(e.id, 30)}<div><div class="evh"><b>${esc(e.name)}</b>${st}</div>
+        <div class="evn"><span>${famIc(id, 20)}${R ? pips(me, need) : esc(u.name)}</span><i>+</i><span>${famIc(o, 20)}${esc(U.byId[o].name)}${R ? pips(n, need) : ''}</span></div><small>${gl(e.text)}</small></div></div>`; }).join('');
     const active = partners.filter(k => own[k]).length;
     return `<div class="fit"><b>How it fits${R ? ' your build' : ' a build'}</b>
       ${partners.length ? `<div class="lead" style="margin:2px 0">Synergy partners: owning both gives +10% damage each (up to 5 partners)${R ? ` · you own ${active}` : ''}.</div><div class="fitps">${p}</div>` : '<div class="lead" style="margin:0">No synergy partners.</div>'}
-      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div>${ev}` : ''}
+      ${evos.length ? `<div class="lead" style="margin:6px 0 2px">Part of ${evos.length} evolution${evos.length > 1 ? 's' : ''} (a free extra power once both upgrades reach rank ${need}):</div><div class="evs">${ev}</div>` : ''}
       ${u.catchText ? `<div class="lead" style="margin:6px 0 0"><b>✋ Catch bonus:</b> ${gl(u.catchText)}</div>` : ''}
       ${(() => { const rs = IB.Relics.list.filter(x => (x.pairs || []).includes(id)); return rs.length ? `<div class="lead" style="margin:6px 0 0"><b>◈ Resonating relics:</b> ${rs.map(x => `<span data-tt="r:${x.id}">${esc(x.name)}${R && R.relics[x.id] ? ' ✓' : ''}</span>`).join(', ')} give it +${IB.Relics.resoBonus(R ? R.M : null)} rank each.</div>` : ''; })()}</div>`;
   }
@@ -6978,8 +7020,8 @@ IB.UI = (() => {
     quarry(K, t) { const p = P(t, 2); K.wall(3, (x, y, r, i) => !(r === 0 && i % 2 === 1)); for (let k = 0; k < 3; k++) { const x = 54 + k * 66, y = 16 + p * 80; K.a(1 - Math.max(0, p - .7) * 3, () => { K.brick(x - 15, y - 8, 30, 16, '#a89a80', true); K.line(x, y - 12, x, y - 24, 'rgba(255,255,255,.3)', 5); }); if (p > .2) K.ring(x, 40, 22, (p - .2) * 3); } K.pad(120); },
     transmute(K, t) { const p = P(t, 2.4), E = [[C.fire, 52], [C.blue, 120], ['#9ac25a', 188]]; K.wall(2, (x, y) => p < .5 || (K.brick(x, y, 30, 12, E[Math.min(2, Math.floor(x / 80))][0]), false)); E.forEach(([c, x]) => { if (p < .5) { const q = p * 2; K.ball(120 + (x - 120) * q, 88 - q * 62, 7, c); K.g.fillStyle = C.ink; K.g.fillRect(118 + (x - 120) * q, 76 - q * 62, 4, 6); } else K.a(1 - (p - .5) * 1.6, () => K.ball(x, 28, 12 + (p - .5) * 60, c)); }); K.pad(120); },
     replay(K, t) { const p = P(t, 3.4), rec = p < .55; K.wall(2, (x, y, r, i) => rec || p < .62 || (i + r) % 2 === 0); if (rec) { K.ball(...updown(P(t, .8), 100)); K.ball(20, 98, 5, (t * 3 | 0) % 2 ? C.bad : '#5a2a26'); K.txt('record', 54, 98, 13, C.bad); } else { K.txt('◀◀', 30, 98, 16, C.blue); for (let i = 0; i < 7; i++) K.boom(24 + i * 33, 26, 24, (p - .6 - (i % 3) * .02) * 5); K.txt('all at once', 170, 72, 14, C.gold); } K.pad(120); },
-    redline(K, t) { K.wall(2); const f = s => [120 + Math.sin(s * 7) * 90, 62 + Math.cos(s * 11) * 20]; K.trail(f, t, 9, 'rgba(224,123,60,.65)', 6); K.ball(...f(t), 6, '#ffd77a'); K.pad(120 + Math.sin(t * 7) * 60); K.txt('×2.2 damage', 120, 62, 18, C.fire); },
-    pact(K, t) { const p = P(t, 3); for (let i = 0; i < 3; i++) K.a(i === 2 && p > .25 ? .2 : 1, () => K.heart(24, 34 + i * 24, 9)); K.arrow(42, 82, 66, 82, C.bad); for (let i = 0; i < 4; i++) { K.brick(80 + i * 37, 20, 33, 16); K.g.fillStyle = '#1b1d21'; K.g.fillRect(80 + i * 37, 40, 33, 6); K.g.fillStyle = C.bad; K.g.fillRect(80 + i * 37, 40, 33 * (p > .3 ? .6 : 1), 6); } if (p > .3) { K.txt('−40% health', 152, 62, 15, C.bad); K.txt('×2 damage', 152, 84, 17, C.gold); } },
+    redline(K, t) { K.wall(2); const f = s => [120 + Math.sin(s * 7) * 90, 62 + Math.cos(s * 11) * 20]; K.trail(f, t, 9, 'rgba(224,123,60,.65)', 6); K.ball(...f(t), 6, '#ffd77a'); K.pad(120 + Math.sin(t * 7) * 60); K.txt('×5 damage', 120, 62, 18, C.fire); },
+    pact(K, t) { const p = P(t, 3); for (let i = 0; i < 3; i++) K.a(i === 2 && p > .25 ? .2 : 1, () => K.heart(24, 34 + i * 24, 9)); K.arrow(42, 82, 66, 82, C.bad); for (let i = 0; i < 4; i++) { K.brick(80 + i * 37, 20, 33, 16); K.g.fillStyle = '#1b1d21'; K.g.fillRect(80 + i * 37, 40, 33, 6); K.g.fillStyle = C.bad; K.g.fillRect(80 + i * 37, 40, 33 * (p > .3 ? .5 : 1), 6); } if (p > .3) { K.txt('−50% health', 152, 62, 15, C.bad); K.txt('×3 damage', 152, 84, 17, C.gold); } },
   };
 
   /* ================= DARES (440×190) ================= */
@@ -7371,7 +7413,24 @@ IB.UI = (() => {
   G.orientHint = () => { const el = document.querySelector('.rot'); if (!el) return; const tall = IB.World.tall, up = uprightPhone(), coarse = matchMedia('(pointer: coarse)').matches;
     el.textContent = !coarse ? '' : tall && !up ? 'This run uses the tall arena: hold your phone upright.' : !tall && up ? 'This run uses the wide arena: turn your phone sideways (new runs started upright use the tall arena).' : '';
     el.hidden = !el.textContent; };
-  addEventListener('resize', () => { rsW = 0; resize(); G.orientHint(); });
+  /* Phones: 100dvh is not always what you can really see (an app's own bar, or a page inside another page, can cover the bottom).
+     So the layout uses --vh: the smallest height the browser reports, minus whatever an IntersectionObserver says is hidden below. */
+  const app = document.querySelector('.app'), coarse = matchMedia('(pointer: coarse)'); let hiddenBelow = 0, vhNow = 0, seenW = 0, seenH = 0;
+  function fitScreen() {
+    if (!coarse.matches) { document.documentElement.style.removeProperty('--vh'); return; }
+    const ae = document.activeElement; if (ae && /INPUT|TEXTAREA/.test(ae.tagName)) return;   // the keyboard is open
+    const vv = window.visualViewport; if (vv && vv.scale > 1.01) return;                         // zoomed in
+    const H = Math.floor(Math.min(innerHeight, document.documentElement.clientHeight || 1e9, vv ? vv.height + .5 : 1e9));
+    if (Math.abs(innerWidth - seenW) > 2 || Math.abs(H - seenH) > 2) { seenW = innerWidth; seenH = H; hiddenBelow = 0; }
+    const v = Math.round(Math.max(H * .6, H - hiddenBelow)); if (v !== vhNow) { vhNow = v; document.documentElement.style.setProperty('--vh', v + 'px'); if (scrollY && html0.classList.contains('shape-tall')) scrollTo(0, 0); }
+  }
+  const html0 = document.documentElement;
+  new IntersectionObserver(es => { const e = es[es.length - 1], b = e.boundingClientRect, r = e.intersectionRect; if (!coarse.matches || !r.height || document.hidden || r.top > b.top + 2) return;
+    const cut = b.bottom - r.bottom; if (cut > 1.5) { fitScreen(); hiddenBelow += Math.max(0, app.getBoundingClientRect().height - r.height); fitScreen(); } }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) }).observe(app);
+  const refit = () => { fitScreen(); rsW = 0; resize(); };
+  fitScreen(); if (window.visualViewport) visualViewport.addEventListener('resize', refit);
+  for (const ev of ['orientationchange', 'pageshow', 'fullscreenchange', 'visibilitychange', 'focusout']) addEventListener(ev, () => { refit(); setTimeout(refit, 350); }, true);
+  addEventListener('resize', () => { fitScreen(); rsW = 0; resize(); G.orientHint(); });
   function frame(now) {
     requestAnimationFrame(frame);
     let dt = Math.max(0, (now - last) / 1000); last = now;
