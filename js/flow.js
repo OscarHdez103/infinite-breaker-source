@@ -2,21 +2,25 @@
    Also the save system: versioned, validated, export/import, run snapshots for resume. */
 IB.Flow = (() => {
   const S = IB.Sim, U = IB.Upgrades, Rt = IB.Route;
+  /** A draft with every run-wide bonus applied: extra ranks from Breakthrough / dare prizes (R.pickBonus) and doubled cards. */
+  function deal(R, n) { const cs = U.draft(R, n); for (const c of cs) if (c.kind === 'new' || c.kind === 'rank') c.ranks = ((c.ranks || 1) + (R.pickBonus || 0)) * (R.M.rankMul || 1); return cs; }
   function start(save, opts = {}) {
     const R = S.newRun(save, Object.assign({ loadout: save.loadout }, opts));
     const best = save.stats.bestLevel || 0;
-    const startAt = Math.max(1, Math.min(opts.startLevel || 1, R.M.startLevelMax, Math.floor(best * .6)));
+    let startAt = Math.max(1, Math.min(opts.startLevel || 1, R.M.startLevelMax, Math.floor(best * .6))), per = 3;
+    const lift = opts.challenge ? 0 : Math.floor(best * IB.Forge.express()); if (lift > 1) { startAt = Math.max(startAt, lift); per = 2; }
     R.startLevel = startAt;
-    R.freeDrafts = Math.floor((startAt - 1) / 3);
+    R.freeDrafts = Math.floor((startAt - 1) / per);
     R.level = startAt - 1;
     save.stats.runs = (save.stats.runs || 0) + 1;
     for (let i = 0; i < (R.M.relicCache || 0); i++) { let id = IB.Relics.roll(R), g = 0; while (IB.Relics.byId[id].instant && g++ < 9) id = IB.Relics.roll(R); IB.Relics.add(R, id); }
     if (R.M.heirloom) { const pool = IB.U.shuffle(U.list.filter(u => !R.upg[u.id] && (!u.needs || u.needs(R))).map(u => u.id), R.rng); for (const id of pool.slice(0, R.M.heirloom)) S.addUpgrade(R, id, 2, true); }
+    IB.Forge.start(R);
     if (R.M.starterPick) { R.phase = 'starter'; R.cards = U.draft(R, 3).filter(c => c.kind !== 'evo').slice(0, 3); if (R.cards.length) return R; }
     return afterStarter(R);
   }
   function afterStarter(R) {
-    if (R.freeDrafts > 0) { R.phase = 'draft'; R.draftsLeft = R.freeDrafts; R.freeDrafts = 0; R.cards = U.draft(R); R.afterDraft = 'level'; return R; }
+    if (R.freeDrafts > 0) { R.phase = 'draft'; R.draftsLeft = R.freeDrafts; R.freeDrafts = 0; R.cards = deal(R); R.afterDraft = 'level'; return R; }
     R.phase = 'level'; S.startLevel(R, R.level + 1, 'battle'); return R;
   }
   function pickStarter(R, i) { const c = R.cards[i]; if (c) U.take(R, c); R.cards = null; return afterStarter(R); }
@@ -27,42 +31,48 @@ IB.Flow = (() => {
     // challenge goals are recorded the moment you reach them (so they count even if the run is abandoned later)
     if (R.challenge && R.save && IB.Challenges) { const won = IB.Challenges.record(R.save, R); if (won.length) { R.tiersWon = (R.tiersWon || []).concat(won); IB.Bus.emit('challengeTier', { id: R.challenge, tiers: won, level: R.level }); } }
     let n = info.treasure ? 0 : 1;
+    IB.Dares.breakthrough(R); if (R.dare && R.dare.timeout) n = 0;
     if (info.kind === 'boss') { n = 2; for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }
     if (R.M.insight && R.level % 5 === 0 && n > 0) n++;
     if (R.bonusDraft && info.kind === 'siege') { n += R.bonusDraft; R.bonusDraft = 0; }
     if (R.hunt) { if (!R.lifeLostThisLevel && info.elite) { IB.Relics.add(R, R.hunt); R.scrap += 15; R.lastClear && (R.lastClear.hunt = true); IB.Bus.emit('eventResult', { text: 'Hunt complete: relic and +15 scrap.' }); } else IB.Bus.emit('eventResult', { text: 'Hunt failed: a life was lost.' }); R.hunt = null; }
+    if (R.prizePicks) { n += R.prizePicks; R.prizePicks = 0; }
+    R.pickBonus = R.rankBonus || 0; if (n > 0) R.rankBonus = 0;
     R.extraChoice = info.elite ? 1 : 0;
     R.draftsLeft = n; R.afterDraft = 'route';
-    if (n > 0) { R.phase = 'draft'; R.cards = U.draft(R, R.M.choices + R.extraChoice); }
+    if (n > 0) { R.phase = 'draft'; R.cards = deal(R, R.M.choices + R.extraChoice); IB.Gears.extend(R, { boss: info.kind === 'boss' }); }
     else toRoute(R);
   }
   function pickCard(R, i) {
     const c = R.cards && R.cards[i]; if (!c || R.phase !== 'draft' && R.phase !== 'starter') return false;
     U.take(R, c); R.draftsLeft--;
     R.stats.picks = (R.stats.picks || 0) + 1;
-    if (R.draftsLeft > 0) { R.cards = U.draft(R, R.M.choices + (R.extraChoice || 0)); return true; }
+    if (R.draftsLeft > 0) { if (R.normalCards) { R.cards = R.normalCards; R.normalCards = null; } else { R.pickBonus = 0; R.cards = deal(R, R.M.choices + (R.extraChoice || 0)); } return true; }
     R.cards = null;
     if (R.afterDraft === 'level') { R.phase = 'level'; S.startLevel(R, R.level + 1, 'battle'); }
     else toRoute(R);
     return true;
   }
-  function skipDraft(R) { R.scrap += 3; R.draftsLeft = 1; R.cards = [{ kind: 'skip' }]; R.draftsLeft = 0; R.cards = null; if (R.afterDraft === 'level') { R.phase = 'level'; S.startLevel(R, R.level + 1, 'battle'); } else toRoute(R); }
-  function reroll(R) { if (R.rerolls <= 0 || !R.cards) return false; R.rerolls--; R.cards = U.draft(R, R.cards.filter(c => c.kind !== 'evo').length || R.M.choices); return true; }
+  function skipDraft(R) { R.scrap += 3; if (R.normalCards) { R.cards = R.normalCards; R.normalCards = null; R.draftsLeft = 1; return; } R.draftsLeft = 0; R.cards = null; if (R.afterDraft === 'level') { R.phase = 'level'; S.startLevel(R, R.level + 1, 'battle'); } else toRoute(R); }
+  function reroll(R) { if (R.rerolls <= 0 || !R.cards) return false; R.rerolls--;
+    if (R.cards.every(c => c.kind === 'active')) { R.cards = IB.U.shuffle(IB.Abilities.pool(R).filter(id => !R.cards.some(c => c.id === id)), R.rng).slice(0, 3).map(id => ({ kind: 'active', id })); return true; }
+    const extra = R.cards.filter(c => c.kind === 'gear' || c.kind === 'active').map(c => c.kind === 'gear' ? { kind: 'gear', id: IB.Gears.offer(R, 1)[0] } : c);
+    R.cards = deal(R, R.cards.filter(c => c.kind === 'new' || c.kind === 'rank').length || R.M.choices).concat(extra); return true; }
   function banish(R, i) {
-    const c = R.cards && R.cards[i]; if (!c || c.kind === 'evo' || R.banishes <= 0) return false;
+    const c = R.cards && R.cards[i]; if (!c || !IB.Upgrades.byId[c.id] || (c.kind !== 'new' && c.kind !== 'rank') || R.banishes <= 0) return false;
     R.banishes--; R.banished[c.id] = true;
-    const repl = U.draft(R, R.M.choices + 3).find(x => !R.cards.some(y => y.id === x.id));
+    const repl = deal(R, R.M.choices + 3).find(x => !R.cards.some(y => y.id === x.id));
     R.cards.splice(i, 1, ...(repl ? [repl] : [])); return true;
   }
   function reserve(R, i) {
-    const c = R.cards && R.cards[i]; if (!c || !R.M.reserve || R.reserved || c.reserved) return false;
+    const c = R.cards && R.cards[i]; if (!c || (c.kind !== 'new' && c.kind !== 'rank') || !R.M.reserve || R.reserved || c.reserved) return false;
     R.reserved = c; R.cards.splice(i, 1); return true;
   }
-  function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); if (R.M.routeExtra) for (const o of R.routes) if (o.kind === 'event') o.event = Rt.rollEvent(R).id; }
+  function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); IB.Dares.deal(R); if (R.M.routeExtra) for (const o of R.routes) if (o.kind === 'event') o.event = Rt.rollEvent(R).id; }
   function chooseRoute(R, i) {
     const o = R.routes && R.routes[i]; if (!o || R.phase !== 'route') return false;
     R.pendingAlts = R.routes.filter((x, j) => j !== i).map(x => x.event ? [x.kind, x.event] : [x.kind]); R.pendingVia = o.kind;
-    R.routes = null;
+    R.routes = null; IB.Dares.choose(R, o);
     if (['battle', 'elite', 'treasure', 'boss'].includes(o.kind)) { startNext(R, R.nextLevel.kind !== 'battle' && o.kind === 'battle' ? R.nextLevel.kind : o.kind); return true; }
     R.phase = 'stop'; R.stop = { kind: o.kind, then: o.then || 'battle' };
     if (o.kind === 'merchant') R.stop.items = Rt.merchant(R);
@@ -99,12 +109,13 @@ IB.Flow = (() => {
     // mastery XP and Pressure unlocks
     R.masteryUps = []; save.mastery = save.mastery || {};
     for (const id in R.upg) { const before = S.masteryLevel(save.mastery[id]); save.mastery[id] = (save.mastery[id] || 0) + R.upg[id]; if (S.masteryLevel(save.mastery[id]) > before) R.masteryUps.push(id); }
-    if (R.level >= 15 && (R.pressure || 0) >= (save.pressureBest || 0) && !R.challenge && (save.pressureBest || 0) < 10) { save.pressureBest = (R.pressure || 0) + 1; R.pressureUnlocked = save.pressureBest; }
+    if (!IB.Features.dares && R.level >= 15 && (R.pressure || 0) >= (save.pressureBest || 0) && !R.challenge && (save.pressureBest || 0) < 10) { save.pressureBest = (R.pressure || 0) + 1; R.pressureUnlocked = save.pressureBest; }
+    IB.Forge.runEnded(save, R);
     save.history = (save.history || []).concat([{ level: R.level, points: pts, build: Object.keys(R.upg).length, at: Date.now(), challenge: R.challenge || null }]).slice(-30);
     save.run = null;
     return pts;
   }
-  return { start, pickStarter, onClear, pickCard, skipDraft, reroll, banish, reserve, chooseRoute, stopChoose, leaveStop, finish, toRoute, withRelic };
+  return { start, deal, pickStarter, onClear, pickCard, skipDraft, reroll, banish, reserve, chooseRoute, stopChoose, leaveStop, finish, toRoute, withRelic };
 })();
 
 IB.Save = (() => {
@@ -122,8 +133,13 @@ IB.Save = (() => {
     s.v = VERSION; s.points = Number.isFinite(+s.points) ? Math.max(0, +s.points) : 0;
     s.ranks = s.ranks && typeof s.ranks === 'object' ? s.ranks : {};
     if (s.cheated && IB.Cheats) s.dev = IB.Cheats.HASH;   // a save that used cheats always stays in cheat mode (e.g. when imported elsewhere)
+    // actives replaced in Dec 2026: ranks and loadout carry over to the active that took their place
+    const mig = IB.Abilities.MIGRATE; for (const k in mig) for (const pre of ['ab_', 'abm_']) if (s.ranks[pre + k]) { s.ranks[pre + mig[k]] = Math.max(s.ranks[pre + mig[k]] || 0, s.ranks[pre + k]); delete s.ranks[pre + k]; }
+    if (Array.isArray(s.loadout)) s.loadout = [...new Set(s.loadout.map(id => mig[id] || id))].filter(id => IB.Abilities.byId[id]);
+    if (s.run && s.run.loadout) s.run.loadout = s.run.loadout.map(id => mig[id] || id);
     for (const k of Object.keys(s.ranks)) { const n = IB.Meta.byId[k]; const r = Math.floor(+s.ranks[k] || 0); if (!n || r <= 0) delete s.ranks[k]; else s.ranks[k] = Math.min(r, n.max); }
     s.stats = Object.assign(fresh().stats, s.stats || {}); s.settings = Object.assign(fresh().settings, s.settings || {}); s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {}; s.challenges = s.challenges && typeof s.challenges === 'object' ? s.challenges : {}; s.mastery = s.mastery && typeof s.mastery === 'object' ? s.mastery : {}; s.pressureBest = +s.pressureBest || 0;
+    Object.assign(IB.Features, { dares: true, reforge: true }, s.settings.features || {}); IB.Forge.bind(s);
     s.discovered = s.discovered || {}; s.loadout = Array.isArray(s.loadout) ? s.loadout : [];
     return s;
   }
@@ -156,7 +172,7 @@ IB.Save = (() => {
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, hunt: R.hunt || null, noLevelEnergy: !!R.noLevelEnergy, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
       shape: R.shape || 'wide', path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
-      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog };
+      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog, dare: R.dare || null, nerve: R.nerve || 0, rankBonus: R.rankBonus || 0, pickBonus: R.pickBonus || 0, prizePicks: R.prizePicks || 0, playT: R.playT || 0, glass: R.glass || 0, phoenix: !!R.phoenix, found: R.M.abilities, gears: R.gears || {}, gearN: R.gearN || 0, activeOffered: !!R.activeOffered, normalCards: R.normalCards || null };
     if (R.phase === 'level' && R.levelInfo) {
       snap.kind = R.levelInfo.kind; snap.time = R.time.t; snap.levelPoints = R.levelPoints; snap.lifeLost = R.lifeLostThisLevel;
       snap.bricks = R.bricks.map(b => { const o = {}; for (const k of BKEYS) o[k] = b[k]; if (b.st) o.st = Object.assign({}, b.st); return o; });
@@ -167,11 +183,12 @@ IB.Save = (() => {
   function restore(save, snap) {
     const R = IB.Sim.newRun(save, { shape: snap.shape || 'wide', seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
     for (const id of Object.keys(R.upg)) delete R.upg[id];
+    if (snap.found) { R.M.abilities = snap.found.filter(id => IB.Abilities.byId[id]); R.abilities = (snap.loadout || []).filter(id => R.M.abilities.includes(id)).slice(0, R.M.slots).map(id => IB.Abilities.make(R, id)); }
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
       path: snap.path || [], pendingVia: snap.pendingVia || null, pendingAlts: snap.pendingAlts || null, pendingPick: snap.pendingPick || null, pendingMarks: snap.pendingMarks || null, bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, hunt: snap.hunt || null, noLevelEnergy: !!snap.noLevelEnergy, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
       cards: snap.cards, routes: snap.routes, draftsLeft: snap.draftsLeft, afterDraft: snap.afterDraft, extraChoice: snap.extraChoice,
-      secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
+      dare: snap.dare || null, nerve: snap.nerve || 0, rankBonus: snap.rankBonus || 0, pickBonus: snap.pickBonus || 0, prizePicks: snap.prizePicks || 0, glass: snap.glass || 0, phoenix: !!snap.phoenix, gears: snap.gears || {}, gearN: snap.gearN || 0, activeOffered: !!snap.activeOffered, normalCards: snap.normalCards || null, secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
     if (R.curses.includes('adapt')) R.curseAdapt = true;
     IB.Sim.rebuildHooks(R);
     R.level = snap.level; R.phase = snap.phase;
@@ -181,7 +198,7 @@ IB.Save = (() => {
       const n = Math.min(R.bricks.length, snap.bricks.length);
       for (const b of R.bricks) b.bounty = 0;
       for (let i = 0; i < n; i++) { const b = R.bricks[i], o = snap.bricks[i]; for (const k of BKEYS) if (o[k] !== undefined) b[k] = o[k]; if (o.st) { IB.Status.ensure(b); Object.assign(b.st, o.st); } }
-      R.time.t = snap.time || 0; R.levelPoints = snap.levelPoints || 0; R.lifeLostThisLevel = !!snap.lifeLost;
+      R.time.t = snap.time || 0; R.playT = snap.playT || 0; R.levelPoints = snap.levelPoints || 0; R.lifeLostThisLevel = !!snap.lifeLost;
     } else if (snap.phase === 'stop' && snap.stop) {
       R.stop = { kind: snap.stop.kind, then: snap.stop.then, items: snap.stop.items };
       if (snap.stop.kind === 'recovery') R.stop.opts = IB.Route.recovery(R);

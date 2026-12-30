@@ -12,6 +12,7 @@ IB.Sim = (() => {
   /* ---------------- run creation ---------------- */
   function newRun(save, opts = {}) {
     const shape = IB.World.set(opts.shape || 'wide');   // fixed for the whole run (saved in snapshots)
+    IB.Forge.bind(save);
     const M = IB.Meta.compute(save.ranks); if (IB.Challenges) IB.Challenges.applyRewards(M, save);
     if (opts.metaOverride) { Object.assign(M, opts.metaOverride); if (opts.metaOverride.dmg) M.dmgLog = Math.log(opts.metaOverride.dmg); }
     const seed = opts.seed ?? (Date.now() & 0xffffffff);
@@ -37,15 +38,16 @@ IB.Sim = (() => {
       for (let i = 0; i < M.primer && i < el.length; i++) if (!R.upg[el[i]]) addUpgrade(R, el[i], 1, true);
     }
     // Pressure tier (optional difficulty): tougher bricks for more points; mastery: permanent per-family damage
-    R.pressure = Math.max(0, Math.min(10, opts.pressure || 0)); if (R.pressure >= 8) R.lives = Math.max(1, R.lives - 1);
+    R.pressure = IB.Features.dares ? 0 : Math.max(0, Math.min(10, opts.pressure || 0)); if (R.pressure >= 8) R.lives = Math.max(1, R.lives - 1);
     R.mastery = {}; for (const id in (save.mastery || {})) { const lv = masteryLevel(save.mastery[id]); if (lv) R.mastery[id] = lv; }
     if (opts.challenge && IB.Challenges.byId[opts.challenge]) { R.challenge = opts.challenge; const ch = IB.Challenges.byId[R.challenge]; if (ch.start) ch.start(R); }
+    IB.Forge.wire(R); IB.Dares.wire(R);
     rebuildHooks(R);
     return R;
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['floor', 'rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
@@ -61,6 +63,8 @@ IB.Sim = (() => {
     { const ov = IB.Relics.overflow(R); if (ov) add({ hooks: { mods(R2, c, m) { m.dmg *= 1 + .03 * c; } } }, () => ov); }
     if (R.challenge) { const d = IB.Challenges.byId[R.challenge]; if (d) add(d, () => 1); }
     for (const t of R.temp) { const d = IB.Pickups.byId[t.id]; if (d && d.hooks) add(d, () => 1); }
+    add(IB.Abilities.RULES, () => 1);
+    for (const k in R.rules) for (const x of R.rules[k]) add(x, () => 1);   // rules added by optional modules (dares.js, forge.js)
     // synergy: each owned partner adds +10% to that upgrade's own damage (max +50%)
     const sc = {}; for (const id in R.upg) { const u = IB.Upgrades.byId[id]; if (!u) continue; let k = 0; for (const p of u.syn) if (R.upg[p]) k++; if (k) sc[id] = Math.min(5, k); }
     R.synCount = sc;
@@ -101,6 +105,7 @@ IB.Sim = (() => {
     R.pendingVia = R.pendingAlts = R.pendingPick = R.pendingMarks = null;
     R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
     if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
+    R.playT = 0; IB.Dares.build(R, info);
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0; R.ents = []; R.dam = 0; R.prey = null;
     IB.Status.clear(); R.hash.clear();
     // "This level" pickups (Pickup Vault) end with the level. Their stat changes (tempMod) and hooks MUST be rebuilt here,
@@ -389,7 +394,7 @@ IB.Sim = (() => {
   /* ---------------- balls ---------------- */
   const _hits = [];
   function moveBall(R, b, dt) {
-    if (b.stuck || b.held || b.grabbed) return;
+    if (b.stuck || b.held || b.grabbed || b.slung) return;
     b.age += dt; if (b.age > b.life) { b.alive = false; if (b.ghost) b.fusedAway = true; return; }
     if (R.zones.length) for (const z of R.zones) {
       if (z.kind === 'field') { const inside = z.rect ? b.y > z.rect.y : dist2(b.x, b.y, z.x, z.y) < z.rad * z.rad; if (inside) dt *= z.f; }
@@ -418,7 +423,7 @@ IB.Sim = (() => {
     if (b.ghost) { b.alive = false; b.fusedAway = true; return; }
     if (R.hk.ballOut.length) { const ev = { ball: b, saved: false }; run(R, 'ballOut', ev); if (ev.saved) return; }
     if (R.floorT > 0) { b.y = C.H - b.r - 2; b.vy = -Math.abs(b.vy) || -ballSpeed(R); b.serve = false; IB.Bus.emit('net', b);
-      if ((R.M.mastery.floor || 0) >= 6) areaDamage(R, b.x, C.H - 60, 9999, 1 * R.M.abilityPower, { type: 'ability', src: 'floor', max: 6 }); return; }
+      run(R, 'floor', { ball: b }); return; }
     if (R.net.charges > 0) {
       R.net.charges--; b.y = C.H - b.r - 2; b.vy = -Math.abs(b.vy) || -ballSpeed(R); b.serve = false;
       run(R, 'netBounce', { ball: b });
@@ -504,7 +509,7 @@ IB.Sim = (() => {
   /* ---------------- speed system ---------------- */
   function updateSpeed(R, realDt) {
     const T = R.time; if (R.comebackT > 0) R.comebackT -= realDt;
-    T.t += realDt;
+    T.t += realDt; R.playT = (R.playT || 0) + realDt;
     const k = T.k * (1 - R.M.escDamp) * R.mod.escal;
     if (R.cheatFreeze) T.t = 0;
     if (R.cheatEnergy) R.energy = R.M.energyCap + (R.mod.energyCap || 0);
@@ -579,7 +584,7 @@ IB.Sim = (() => {
     }
     if (R.state === 'play' && levelCleared(R)) clearLevel(R);
   }
-  function gainEnergyPassive(R, dt) { if (R.state === 'play') gainEnergy(R, dt * 1.2); }
+  function gainEnergyPassive(R, dt) { if (R.state === 'play') gainEnergy(R, dt * 2.2); }
   function levelCleared(R) {
     if (R.boss) return !R.boss.core.alive;
     for (const t of R.bricks) if (t.alive && !t.indestructible) return false;

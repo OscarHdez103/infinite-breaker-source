@@ -147,7 +147,10 @@ IB.Render = (() => {
     Bus.on('shatter', t => particles(t.x + t.w / 2, t.y + t.h / 2, PAL.frost, 14, 260, .6, 3));
     Bus.on('fuse', f => ring(f.x, f.y, 50, 'rgba(200,190,170,.9)', 2.5));
     Bus.on('net', b => ring(b.x, C.H - 6, 60, 'rgba(196,147,74,.9)', 2));
-    Bus.on('ability', () => shake(4));
+    Bus.on('ability', e => { shake(e.auto ? 2 : 5); });
+    Bus.on('volley', e => ring(e.x, e.y - 30, 130, 'rgba(240,210,140,.9)', 4));
+    Bus.on('smash', t => particles(t.x + t.w / 2, t.y + t.h / 2, matCol(t), 5, 200, .7, 4));
+    Bus.on('bloodPrice', () => { fx.flash = .3; shake(14); });
     Bus.on('discharge', () => shake(6));
   }
   function updateFx(dt) {
@@ -198,6 +201,7 @@ IB.Render = (() => {
       const y = t.y - (1 - k) * 50; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,10,12,.85)'; ctx.strokeText(t.text, t.x, y); ctx.fillStyle = t.col; ctx.fillText(t.text, t.x, y); }
     ctx.globalAlpha = 1;
     drawOverlayFx();
+    for (const f of layers) f(ctx, R, C, rdt);
     if (R.boss) drawBossBar(R);
     drawPressure(R, rdt);
   }
@@ -392,7 +396,23 @@ IB.Render = (() => {
     halo(e) { ctx.globalAlpha = .7; ctx.strokeStyle = '#f0dfa8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r, e.r * (.82 + .18 * Math.sin(e.age * 3 + e.r)), e.age * 1.5 + e.r, 0, 7); ctx.stroke(); },
     fuse(e, k) { ctx.fillStyle = '#26221d'; circ(e.x, e.y, 11); ctx.fill(); ctx.strokeStyle = k < .35 && (e.age * 14 | 0) % 2 ? '#fff2c8' : '#d98a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x, e.y, 14, -1.57, -1.57 + 6.283 * k); ctx.stroke(); },
   };
-  function drawEnts(R) { for (const e of R.ents) { const f = LOOK[e.look]; if (!f) continue; ctx.globalAlpha = 1; f(e, clamp(e.life / e.max, 0, 1)); } ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
+  /* Drawings for actives (js/actives.js) and dares (js/dares.js). */
+  const iron = (x, y, r) => { const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#9aa0a6'); g.addColorStop(.5, '#565b61'); g.addColorStop(1, '#2b2e32'); ctx.fillStyle = g; circ(x, y, r); ctx.fill(); };
+  const chain = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(d / 17)), a = Math.atan2(y2 - y1, x2 - x1); ctx.strokeStyle = '#8b8f94'; ctx.lineWidth = 3; for (let i = 0; i < n; i++) { const t = (i + .5) / n; ctx.save(); ctx.translate(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 0, 9, i % 2 ? 5 : 2, 0, 0, 7); ctx.stroke(); ctx.restore(); } };
+  Object.assign(LOOK, {
+    lance(e, k) { const on = Math.min(1, e.age * 8, k * 8), fl = 1 + .06 * Math.sin(e.age * 40); for (let i = 0; i < e.n; i++) { const x = e.x + (i === 0 ? 0 : i === 1 ? -150 : 150), w = e.r * (i ? .6 : 1) * on * fl; ctx.fillStyle = 'rgba(217,140,60,.22)'; ctx.fillRect(x - w * .95, 0, w * 1.9, e.y); ctx.fillStyle = 'rgba(240,190,100,.6)'; ctx.fillRect(x - w * .5, 0, w, e.y); ctx.fillStyle = 'rgba(255,250,232,.92)'; ctx.fillRect(x - w * .2, 0, w * .4, e.y); ctx.fillStyle = 'rgba(255,240,200,.8)'; for (let j = 0; j < 5; j++) { const y = e.y - ((e.age * 900 + j * 160) % e.y); ctx.fillRect(x + Math.sin(j * 9 + e.age * 7) * w * .7, y, 3, 16); } } },
+    tramp(e, k) { ctx.globalAlpha = Math.min(1, k * 5, e.age * 5); ctx.strokeStyle = '#8fc488'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, C.H - 8); for (let x = 0; x <= C.W; x += 20) ctx.lineTo(x, C.H - 9 + Math.sin(x / 40 + e.age * 9) * 3); ctx.stroke(); ctx.strokeStyle = 'rgba(220,240,214,.8)'; ctx.lineWidth = 2; ctx.stroke(); },
+    geyser(e, k) { const w = e.r * (.6 + .7 * k), h = C.H * Math.min(1, e.age * 7); ctx.globalAlpha = Math.min(1, k * 2); ctx.fillStyle = 'rgba(143,196,170,.35)'; ctx.fillRect(e.x - w, C.H - h, w * 2, h); ctx.fillStyle = 'rgba(226,244,234,.75)'; ctx.fillRect(e.x - w * .45, C.H - h, w * .9, h); },
+    tide(e) { ctx.fillStyle = 'rgba(111,159,200,.22)'; ctx.fillRect(0, e.y, C.W, 70); ctx.fillStyle = 'rgba(111,159,200,.75)'; ctx.beginPath(); ctx.moveTo(0, e.y + 26); for (let x = 0; x <= C.W; x += 16) ctx.lineTo(x, e.y - Math.abs(Math.sin(x / 70 + e.age * 4)) * 24); ctx.lineTo(C.W, e.y + 26); ctx.fill(); ctx.strokeStyle = 'rgba(236,246,250,.9)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 0; x <= C.W; x += 16) ctx.lineTo(x, e.y - Math.abs(Math.sin(x / 70 + e.age * 4)) * 24); ctx.stroke(); },
+    strings(e, k, R) { const p = R.paddle; ctx.strokeStyle = 'rgba(240,226,196,.75)'; ctx.lineWidth = 1.5; for (const b of R.balls) if (b.strung) for (const s of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(p.x + s * p.w * .4, p.y); ctx.quadraticCurveTo((p.x + b.x) / 2 + s * 20 + Math.sin(R.realT * 9 + s) * 8, (p.y + b.y) / 2, b.x, b.y); ctx.stroke(); } ctx.fillStyle = '#c9a56a'; rr(ctx, p.x - p.w * .45, p.y - 7, p.w * .9, 5, 2); ctx.fill(); },
+    wrecker(e, k, R) { chain(R.paddle.x, R.paddle.y, e.x, e.y); ctx.fillStyle = 'rgba(0,0,0,.3)'; circ(e.x + 6, e.y + 8, e.r); ctx.fill(); iron(e.x, e.y, e.r); ctx.strokeStyle = k < .2 && (e.age * 12 | 0) % 2 ? '#e8b070' : '#24272a'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.18)'; circ(e.x - e.r * .35, e.y - e.r * .4, e.r * .2); ctx.fill(); },
+    sticky(e) { const b = (e.age * 5 | 0) % 2; ctx.fillStyle = '#26221d'; circ(e.x, e.y, e.r); ctx.fill(); ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = b ? '#ffb25a' : '#8f2a1c'; circ(e.x, e.y, 3.5); ctx.fill(); },
+    traitor(e, k) { ctx.strokeStyle = k < .25 && (e.age * 14 | 0) % 2 ? '#fff2c8' : '#8fc488'; ctx.lineWidth = 3.5; ctx.strokeRect(e.x - e.w / 2 - 2, e.y - e.h / 2 - 2, e.w + 4, e.h + 4); ctx.fillStyle = 'rgba(143,196,136,.28)'; ctx.fillRect(e.x - e.w / 2, e.y - e.h / 2, e.w, e.h); const y = e.y - e.h / 2; ctx.fillStyle = '#d8e8d0'; ctx.fillRect(e.x - 1, y - 24, 2.5, 24); ctx.fillStyle = '#8fc488'; ctx.beginPath(); ctx.moveTo(e.x + 1, y - 24); ctx.lineTo(e.x + 19 + Math.sin(e.age * 8) * 3, y - 18); ctx.lineTo(e.x + 1, y - 11); ctx.fill(); },
+    flask(e) { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.age * 11); ctx.fillStyle = 'rgba(235,240,240,.85)'; ctx.fillRect(-4, -17, 8, 10); circ(0, 2, 12); ctx.fill(); ctx.fillStyle = e.col; circ(0, 3, 9); ctx.fill(); ctx.restore(); },
+    reel(e, k) { const x = C.W / 2, y = C.H * .62; ctx.globalAlpha = .8; ctx.strokeStyle = 'rgba(226,103,91,.55)'; ctx.lineWidth = 6; ctx.strokeRect(5, 5, C.W - 10, C.H - 10); ctx.fillStyle = 'rgba(10,10,14,.6)'; rr(ctx, x - 62, y - 18, 124, 36, 18); ctx.fill(); ctx.fillStyle = (e.age * 2 | 0) % 2 ? '#e2675b' : '#7a322c'; circ(x - 40, y, 7); ctx.fill(); ctx.fillStyle = '#f3e9d2'; ctx.font = '700 17px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('REC  ' + e.life.toFixed(1) + 's', x - 26, y + 1); ctx.textBaseline = 'alphabetic'; },
+    rock(e) { ctx.strokeStyle = 'rgba(217,120,60,.5)'; ctx.lineWidth = e.r * 1.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x, e.y - 70); ctx.stroke(); LOOK.boulder(e); ctx.strokeStyle = 'rgba(217,115,74,.5)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.moveTo(e.x, e.y + 24); ctx.lineTo(e.x, C.paddle.y); ctx.stroke(); ctx.setLineDash([]); },
+  });
+  function drawEnts(R) { for (const e of R.ents) { const f = LOOK[e.look]; if (!f) continue; ctx.globalAlpha = 1; f(e, clamp(e.life / e.max, 0, 1), R); } ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
   function drawBall(R, b) {
     if (!b.alive) return;
     const x = b.x, y = b.y, r = Math.max(b.r, minR);
@@ -591,5 +611,6 @@ IB.Render = (() => {
     for (let i = 0; i < 5; i++) { ctx.fillStyle = i <= bi ? IB.CFG.speed.bands[i].col : 'rgba(255,255,255,.18)'; ctx.fillRect(w - 12 - (5 - i) * 14 + 2, 38, 11, 6); }
     ctx.restore();
   }
-  return { init, resize, view, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
+  const layers = [];   // extra drawing by optional modules (dares_ui.js), on top of the arena
+  return { layers, floatText, init, resize, view, setQuality, lowerQuality, draw, hookBus, setSettings, PAL, MAT, sprite, fx, shake, drawIcon };
 })();

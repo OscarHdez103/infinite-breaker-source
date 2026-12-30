@@ -393,26 +393,94 @@ Counts: 99 upgrades · 167 evolutions · 22 relics · 56 pickups · 16 abilities
 | **Inverted** `inverted` | hazard | Paddle controls are reversed. |
 | **Jinx** `jinx` | hazard | Next 3 rebounds go at random angles. |
 
-## Abilities
+## Actives
 
-| Ability | Effect | Mastery (rank 3) |
+| Active | Effect | Mastery (rank 3) |
 |---|---|---|
-| **Detonator** `detonator` | Detonate every planted charge at once. With none planted, it plants two charges on the 8 most damaged targets and fires them. | Ability damage ×1.33. Plants on 12 targets. (Rank 6: sequential chain +30%.) |
-| **Rail Launch** `rail` | Fire a rail beam straight up from the paddle, hitting every target in its column. | Beam 8.0× damage. Wider beam. (Rank 6: three beams.) |
-| **Singularity** `singularity` | Open a gravity well over the densest cluster: it drags balls and debris inward, grinds nearby targets, then collapses in a blast. | Ability damage ×1.33. Absorbs hostile shots. (Rank 6: larger.) |
-| **Recall** `recall` | Snap every ball back to the paddle and relaunch it upward with a stored-momentum bonus. | Relaunched balls hit ×2.1. Balls fan out. (Rank 6: shockwave.) |
-| **Emergency Floor** `floor` | A full-width platform catches every ball for a few real seconds. | Lasts 6.5s. (Rank 6: bounces strike the wall.) |
-| **Pressure Release** `release` | Wind the level timer back, dropping game speed. It can never take the timer below zero. | Rewinds 18s. |
-| **Fragment Release** `fragstorm` | Every ball bursts into a ring of fragments. | 11 fragments per ball at 0.67×. |
-| **Shock Front** `shockfront` | A wave sweeps up the arena from the paddle, hitting every target once and tearing off an armor plate. | Wave 2.0×. (Rank 6: leaves fractures.) |
-| **Counterpulse** `counter` | Every hostile projectile turns into a homing bolt; enemies are stunned for 2 seconds. | Bolts deal 2.7×. Stun lasts 3.5s. |
-| **Weapon Overclock** `overclock` | Automated weapons fire three times as fast for 5 real seconds. With none owned, deploys a field turret for 8 seconds. | Overclocked weapons also deal ×1.33. |
-| **Elemental Transmutation** `transmute` | Consume every status in the arena at once: heat flares, chill shatters, poison resolves instantly, corrosion strips all plates. | Consumed statuses resolve at ×2.00. |
-| **Bounty Mark** `bountymark` | Mark the three toughest targets as bounties (×5 points) with exposed weak points. | Bounties worth ×7 (cap ×12). |
-| **Local Time Field** `timefield` | Slow the lower third of the arena to 40% for 4 real seconds — only there, so the wall keeps its speed. | Lasts 5.2s. |
-| **Lightning Storm** `storm` | Twelve lightning bolts strike random targets across the wall. | 13 bolts at 1.6× each. |
-| **Overcharge Strike** `overstrike` | Your next 4 direct hits deal six times the damage. | 4 hits at ×6. |
-| **Fusion Protocol** `fusionproto` | Merge every secondary ball into the main ball, which keeps 60% of their combined power for the level. | Keeps 72% of merged power. |
+| **Sun Lance** `rail` | A beam of light burns upward from your paddle. Move to sweep it across the wall. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Black Hole** `singularity` | Opens in the thickest part of the wall and pulls your balls in. Every brick it eats makes it bigger, then it collapses in a blast. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Slingshot** `recall` | Time slows and every ball flies to your paddle. A second later they fire in a fan, straight through bricks. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Trampoline** `floor` | The floor becomes a trampoline: no ball can fall, and geysers shoot up into the wall. Every bounce fires another. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Mirror Shards** `fragstorm` | Every ball shatters into five mirror balls that carry all your ball effects. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Riptide** `shockfront` | A wave rolls up the arena. It tears off armor, hits every brick once, and carries falling balls back up with double damage. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Juggernaut** `juggernaut` | Your main ball triples in size and ploughs through everything, hitting each brick again and again. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Puppet Strings** `strings` | Your main ball follows your paddle left and right while it cuts through bricks. You steer it directly. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Wrecking Ball** `wrecker` | A huge iron ball hangs in the wall on a chain from your paddle. Swing it: the faster it moves, the harder it hits. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Sticky Bombs** `detonator` | For 5 seconds every ball hit leaves a bomb. Press again to blow them all up at once: the more bombs, the bigger each blast. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Turncoats** `hijack` | The 4 toughest bricks switch sides. They shoot their neighbours, then blow themselves up. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Brickthrower** `quarry` | Rips bricks out of the back row, where your ball rarely gets, and hurls them down through the wall. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Alchemy** `transmute` | Throws one flask for every element you own. Each one soaks a big area at full strength. With no elements, it throws a random one. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Instant Replay** `replay` | Records all your damage for 6 seconds, then plays it back all at once on whatever is still standing. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Redline** `redline` | Game speed jumps up and all your damage is ×2.2 until it ends. Can you keep up? | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Blood Price** `pact` | Costs 1 life. Every brick loses 40% of its health, and you deal double damage for the rest of the level. Once per level, never your last life. | Strength ×1.33. Lasts 25% longer. (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+
+## Gears
+
+| Gear | Effect | Stacks |
+|---|---|---|
+| **Echo Gear** `echo` | Actives cast themselves again 1.2s later at half strength. | One more repeat per copy (max 6). |
+| **Autoloader** `autoloader` | Every 13 paddle rebounds, one of your actives fires by itself for free at 60% strength. | 3 fewer rebounds per copy (min 4). |
+| **Blood Valve** `valve` | You can cast without enough energy. Every missing point pushes game speed up a little. | One is enough. |
+| **Harvest Gear** `harvest` | Bricks destroyed by your actives give energy back (first 12 per cast). | +1.5 energy per brick per copy. |
+| **Long Fuse** `fuse` | Actives last 40% longer. | +40% per copy. |
+| **Big Bore** `bore` | Everything your actives make is 30% bigger. | +30% per copy. |
+| **Hair Trigger** `trigger` | Actives cost 20% less energy and recharge 25% faster. | Multiplies per copy. |
+| **All-In Gear** `allin` | Casting spends ALL your energy. Each point above the cost adds +1.5% strength. | +1.5% per point per copy. |
+| **Shock Plate** `plate` | Casting destroys every enemy shot and hits the bricks nearest your paddle. | Stronger blast per copy. |
+| **Combo Cam** `combo` | Actives gain +1% strength per combo (up to +200%). | Doubles per copy. |
+| **Ball Bearing** `bearing` | Each cast also launches 2 extra balls that last 10 seconds. | +2 balls per copy (max 6). |
+| **Relay Gear** `relay` | Casting a different active within 5 seconds of the last one doubles its strength. | +100% per copy. |
+| **Cursed Core** `cursed` | Actives are twice as strong, but each cast drops a hazard you must dodge. | +100% per copy. |
+
+## Dares
+
+| Dare | Flames | Rule | Brick health |
+|---|---|---|---|
+| **Falling Ceiling** `descent` | 1 | The wall sinks toward you. If it reaches the line, you lose a life. The bricks that touch it are crushed. | ×0.5 |
+| **Lights Out** `blackout` | 1 | Only your balls and paddle give light. A quarter of the bricks are gold. | ×0.7 |
+| **Eight Giants** `monoliths` | 1 | Eight huge blocks instead of a wall. Each one drops a good pickup when it breaks. | ×0.3 |
+| **Shooting Gallery** `gallery` | 1 | Every row glides sideways, each one the other way. | ×0.65 |
+| **Powder Room** `powder` | 1 | Almost half the bricks are powder kegs. Light one and watch. | ×0.75 |
+| **Thieves** `thieves` | 1 | Five golden thieves hide in the wall and swap places every 4 seconds. Each carries 4 scrap. | ×0.7 |
+| **Gale** `wind` | 1 | Strong gusts blow your balls sideways and keep changing. Hits deal +50% damage. | ×0.75 |
+| **Juggler** `juggler` | 2 | You start with 5 balls. The prize only counts if at least 3 are still in play at the end. | ×0.7 |
+| **Heist** `rush` | 2 | You have 40 seconds. Then the level ends, finished or not: unfinished means no prize and no upgrade pick. | ×0.45 |
+| **Ambush** `ambush` | 2 | Five war machines attack you. Each one you shoot down drops a good pickup. | ×0.42 |
+| **Meteor Shower** `meteors` | 2 | Meteors crash down through the wall. They break bricks for you, then come for your paddle. | ×0.65 |
+| **Needle** `needle` | 2 | Your paddle is half as wide, but every rebound is a Perfect hit. | ×0.6 |
+| **Full Throttle** `overdrive` | 2 | The level starts at ×1.6 speed and cannot go below it. You deal +60% damage. | ×0.7 |
+| **Kill the King** `king` | 3 | One brick is the King, guarded by cannons. Break him and the whole wall falls with him. | ×0.6 |
+| **No Way Back** `sudden` | 3 | No safety nets, no absorption, and dropping your last ball costs 2 lives. You deal +75% damage. | ×0.55 |
+
+## Molds
+
+| Mold | Ingots | In runs | In the Workshop |
+|---|---|---|---|
+| **Steelworks** `steelworks` | 1 | The first hit on every undamaged brick deals triple damage. | Impact Engineering costs a third. |
+| **Clockwork** `clockwork` | 1 | Game speed is power: +60% damage for every extra ×1.0 of game speed. | Time & Momentum costs a third. |
+| **Ironclad** `ironclad` | 1 | Every level starts with 3 extra safety nets. | Defensive Infrastructure costs a third. |
+| **Arcade** `arcade` | 1 | Every level has 3 more pinball bumpers, and each bump makes the ball hit 50% harder. | Exploration costs half. |
+| **Rainmaker** `rainmaker` | 1 | Twice as many good pickups AND hazards fall. Good ones fly to your paddle. | Scavenging costs a third. |
+| **Gearbox** `gearbox` | 1 | Every run starts with 3 random Gears. | Energy & Abilities costs a third. |
+| **Library** `library` | 1 | You see 2 more cards at every upgrade pick. | Research costs half. |
+| **Beekeeper** `beekeeper` | 2 | Every 6 bricks you break hatch a bee. Bees sting bricks until the level ends (up to 12). | — |
+| **Glass Heart** `glass` | 2 | You start with 1 life. Every life you give up is worth +60% damage for the whole run. | — |
+| **Arsenal** `arsenal` | 2 | One more active slot, and actives cost 40% less energy. | Active Abilities cost half. |
+| **Reliquary** `reliquary` | 2 | Every run starts with 3 relics. Bosses drop 2 more. | — |
+| **Split Atom** `splitatom` | 2 | The first time each ball touches your paddle in a level, it splits into three. | Ball Manufacturing costs half. |
+| **Alchemist** `alchemist` | 2 | A third of your ball hits also carry a random element, even ones you do not own. | Elemental Research costs a third. |
+| **Gun Yard** `gunyard` | 2 | Two heavy guns stand on the side walls and never stop firing. | Automation costs a third. |
+| **Phoenix** `phoenix` | 2 | Once per run, losing your last life brings you back with 3 lives and +100% damage for the rest of the run. | — |
+| **Express Lift** `express` | 2 | Runs start at 40% of your deepest level, with 1 free upgrade pick for every 2 levels skipped. | — |
+| **Daredevil** `daredevil` | 2 | Every Dare pays a second prize, and losing a life costs no Nerve. | — |
+| **Powder House** `powderhouse` | 3 | Every brick you break explodes. | Demolition costs half. |
+| **Titan** `titan` | 3 | One giant ball: twice the size, 3× damage. Extra balls melt into it for +15% power each until the level ends. | Closes manufacturing |
+| **Assembly Line** `assembly` | 3 | After every level, a random upgrade you own gains a rank. | — |
+| **Bloodline** `bloodline` | 3 | Every run starts with the 3 best upgrades of your last run, at rank 2. | — |
+| **Living Metal** `evolver` | 4 | Every run starts with a random evolution already built. All evolutions need rank 2 instead of 3. | — |
+| **Overgrowth** `overgrowth` | 4 | Every upgrade card gives double ranks, but you see 1 card fewer. | — |
+| **Hall of Echoes** `echoes` | 4 | Every ball hit lands a second time a moment later, at 60% strength. | — |
+| **Masterwork** `masterwork` | 5 | Every endless (∞) Workshop upgrade counts as having 25% more ranks. | — |
 
 ## Curses
 
@@ -613,38 +681,38 @@ Counts: 99 upgrades · 167 evolutions · 22 relics · 56 pickups · 16 abilities
 
 | Node | Kind | Max | Effect (rank 1) |
 |---|---|---|---|
-| **Detonator** `ab_detonator` | unlock | 1 | Detonate every planted charge at once. With none planted, it plants two charges on the 8 most damaged targets and fires them. |
-| **Detonator Mastery** `abm_detonator` | scale | ∞ | Trains your Detonator ability (energy cost and cooldown stay the same). Detonator: Detonate every planted charge at once. With none planted, it plants two charges on the 8 most damaged targets and fires them. With mastery rank 1: Ability damage ×1.10. (Rank 3: 12 targets.) (Rank 6: sequential chain +30%.) |
-| **Rail Launch** `ab_rail` | unlock | 1 | Fire a rail beam straight up from the paddle, hitting every target in its column. |
-| **Rail Launch Mastery** `abm_rail` | scale | ∞ | Trains your Rail Launch ability (energy cost and cooldown stay the same). Rail Launch: Fire a rail beam straight up from the paddle, hitting every target in its column. With mastery rank 1: Beam 6.6× damage. (Rank 3: wider.) (Rank 6: three beams.) |
-| **Singularity** `ab_singularity` | unlock | 1 | Open a gravity well over the densest cluster: it drags balls and debris inward, grinds nearby targets, then collapses in a blast. |
-| **Singularity Mastery** `abm_singularity` | scale | ∞ | Trains your Singularity ability (energy cost and cooldown stay the same). Singularity: Open a gravity well over the densest cluster: it drags balls and debris inward, grinds nearby targets, then collapses in a blast. With mastery rank 1: Ability damage ×1.10. (Rank 3: absorbs hostile shots.) (Rank 6: larger.) |
-| **Recall** `ab_recall` | unlock | 1 | Snap every ball back to the paddle and relaunch it upward with a stored-momentum bonus. |
-| **Recall Mastery** `abm_recall` | scale | ∞ | Trains your Recall ability (energy cost and cooldown stay the same). Recall: Snap every ball back to the paddle and relaunch it upward with a stored-momentum bonus. With mastery rank 1: Relaunched balls hit ×1.7. (Rank 3: fan out.) (Rank 6: shockwave.) |
-| **Emergency Floor** `ab_floor` | unlock | 1 | A full-width platform catches every ball for a few real seconds. |
-| **Emergency Floor Mastery** `abm_floor` | scale | ∞ | Trains your Emergency Floor ability (energy cost and cooldown stay the same). Emergency Floor: A full-width platform catches every ball for a few real seconds. With mastery rank 1: Lasts 5.5s. (Rank 6: bounces strike the wall.) |
-| **Pressure Release** `ab_release` | unlock | 1 | Wind the level timer back, dropping game speed. It can never take the timer below zero. |
-| **Pressure Release Mastery** `abm_release` | scale | ∞ | Trains your Pressure Release ability (energy cost and cooldown stay the same). Pressure Release: Wind the level timer back, dropping game speed. It can never take the timer below zero. With mastery rank 1: Rewinds 14s. |
-| **Fragment Release** `ab_fragstorm` | unlock | 1 | Every ball bursts into a ring of fragments. |
-| **Fragment Release Mastery** `abm_fragstorm` | scale | ∞ | Trains your Fragment Release ability (energy cost and cooldown stay the same). Fragment Release: Every ball bursts into a ring of fragments. With mastery rank 1: 10 fragments per ball at 0.55×. |
-| **Shock Front** `ab_shockfront` | unlock | 1 | A wave sweeps up the arena from the paddle, hitting every target once and tearing off an armor plate. |
-| **Shock Front Mastery** `abm_shockfront` | scale | ∞ | Trains your Shock Front ability (energy cost and cooldown stay the same). Shock Front: A wave sweeps up the arena from the paddle, hitting every target once and tearing off an armor plate. With mastery rank 1: Wave 1.7×. (Rank 6: leaves fractures.) |
-| **Counterpulse** `ab_counter` | unlock | 1 | Every hostile projectile turns into a homing bolt; enemies are stunned for 2 seconds. |
-| **Counterpulse Mastery** `abm_counter` | scale | ∞ | Trains your Counterpulse ability (energy cost and cooldown stay the same). Counterpulse: Every hostile projectile turns into a homing bolt; enemies are stunned for 2 seconds. With mastery rank 1: Bolts deal 2.2×. |
-| **Weapon Overclock** `ab_overclock` | unlock | 1 | Automated weapons fire three times as fast for 5 real seconds. With none owned, deploys a field turret for 8 seconds. |
-| **Weapon Overclock Mastery** `abm_overclock` | scale | ∞ | Trains your Weapon Overclock ability (energy cost and cooldown stay the same). Weapon Overclock: Automated weapons fire three times as fast for 5 real seconds. With none owned, deploys a field turret for 8 seconds. With mastery rank 1: Overclocked weapons also deal ×1.10. |
-| **Elemental Transmutation** `ab_transmute` | unlock | 1 | Consume every status in the arena at once: heat flares, chill shatters, poison resolves instantly, corrosion strips all plates. |
-| **Elemental Transmutation Mastery** `abm_transmute` | scale | ∞ | Trains your Elemental Transmutation ability (energy cost and cooldown stay the same). Elemental Transmutation: Consume every status in the arena at once: heat flares, chill shatters, poison resolves instantly, corrosion strips all plates. With mastery rank 1: Consumed statuses resolve at ×1.65. |
-| **Bounty Mark** `ab_bountymark` | unlock | 1 | Mark the three toughest targets as bounties (×5 points) with exposed weak points. |
-| **Bounty Mark Mastery** `abm_bountymark` | scale | ∞ | Trains your Bounty Mark ability (energy cost and cooldown stay the same). Bounty Mark: Mark the three toughest targets as bounties (×5 points) with exposed weak points. With mastery rank 1: Bounties worth ×6 (cap ×12). |
-| **Local Time Field** `ab_timefield` | unlock | 1 | Slow the lower third of the arena to 40% for 4 real seconds — only there, so the wall keeps its speed. |
-| **Local Time Field Mastery** `abm_timefield` | scale | ∞ | Trains your Local Time Field ability (energy cost and cooldown stay the same). Local Time Field: Slow the lower third of the arena to 40% for 4 real seconds — only there, so the wall keeps its speed. With mastery rank 1: Lasts 4.4s. |
-| **Lightning Storm** `ab_storm` | unlock | 1 | Twelve lightning bolts strike random targets across the wall. |
-| **Lightning Storm Mastery** `abm_storm` | scale | ∞ | Trains your Lightning Storm ability (energy cost and cooldown stay the same). Lightning Storm: Twelve lightning bolts strike random targets across the wall. With mastery rank 1: 12 bolts at 1.3× each. |
-| **Overcharge Strike** `ab_overstrike` | unlock | 1 | Your next 4 direct hits deal six times the damage. |
-| **Overcharge Strike Mastery** `abm_overstrike` | scale | ∞ | Trains your Overcharge Strike ability (energy cost and cooldown stay the same). Overcharge Strike: Your next 4 direct hits deal six times the damage. With mastery rank 1: 4 hits at ×6. |
-| **Fusion Protocol** `ab_fusionproto` | unlock | 1 | Merge every secondary ball into the main ball, which keeps 60% of their combined power for the level. |
-| **Fusion Protocol Mastery** `abm_fusionproto` | scale | ∞ | Trains your Fusion Protocol ability (energy cost and cooldown stay the same). Fusion Protocol: Merge every secondary ball into the main ball, which keeps 60% of their combined power for the level. With mastery rank 1: Keeps 64% of merged power. |
+| **Sun Lance** `ab_rail` | unlock | 1 | A beam of light burns upward from your paddle. Move to sweep it across the wall. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Brace Lance, Charged Rebound, Combustion, Crystallization. With Crystallization: splits into three beams. |
+| **Sun Lance Mastery** `abm_rail` | scale | ∞ | Trains your Sun Lance ability (energy cost and cooldown stay the same). Sun Lance: A beam of light burns upward from your paddle. Move to sweep it across the wall. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Black Hole** `ab_singularity` | unlock | 1 | Opens in the thickest part of the wall and pulls your balls in. Every brick it eats makes it bigger, then it collapses in a blast. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Gravitational Mass, Destruction Resonance, Structural Collapse, Infection. With Gravitational Mass: opens two holes. |
+| **Black Hole Mastery** `abm_singularity` | scale | ∞ | Trains your Black Hole ability (energy cost and cooldown stay the same). Black Hole: Opens in the thickest part of the wall and pulls your balls in. Every brick it eats makes it bigger, then it collapses in a blast. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Slingshot** `ab_recall` | unlock | 1 | Time slows and every ball flies to your paddle. A second later they fire in a fan, straight through bricks. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Magnetic Capture, Charged Rebound, Distributed Swarm, Echo Paddle. With Magnetic Capture: also grabs all falling good pickups. |
+| **Slingshot Mastery** `abm_recall` | scale | ∞ | Trains your Slingshot ability (energy cost and cooldown stay the same). Slingshot: Time slows and every ball flies to your paddle. A second later they fire in a fan, straight through bricks. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Trampoline** `ab_floor` | unlock | 1 | The floor becomes a trampoline: no ball can fall, and geysers shoot up into the wall. Every bounce fires another. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Regenerating Safety Net, Emergency Slowdown, Kinetic Transfer, Pinball Bumpers. With Regenerating Safety Net: geysers are three times as wide. |
+| **Trampoline Mastery** `abm_floor` | scale | ∞ | Trains your Trampoline ability (energy cost and cooldown stay the same). Trampoline: The floor becomes a trampoline: no ball can fall, and geysers shoot up into the wall. Every bounce fires another. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Mirror Shards** `ab_fragstorm` | unlock | 1 | Every ball shatters into five mirror balls that carry all your ball effects. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Ball Replication, Quantum Branching, Fragmentation, Distributed Swarm. With Distributed Swarm: mirror balls last twice as long. |
+| **Mirror Shards Mastery** `abm_fragstorm` | scale | ∞ | Trains your Mirror Shards ability (energy cost and cooldown stay the same). Mirror Shards: Every ball shatters into five mirror balls that carry all your ball effects. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Riptide** `ab_shockfront` | unlock | 1 | A wave rolls up the arena. It tears off armor, hits every brick once, and carries falling balls back up with double damage. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Tidal Wave, Shockwave, Frost, Fracture Network. With Tidal Wave: a second wave follows. |
+| **Riptide Mastery** `abm_shockfront` | scale | ∞ | Trains your Riptide ability (energy cost and cooldown stay the same). Riptide: A wave rolls up the arena. It tears off armor, hits every brick once, and carries falling balls back up with double damage. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Juggernaut** `ab_juggernaut` | unlock | 1 | Your main ball triples in size and ploughs through everything, hitting each brick again and again. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Variable Mass, Penetrating Momentum, Monolith, Comet Trail. With Variable Mass: each paddle rebound shakes the 8 nearest bricks. |
+| **Juggernaut Mastery** `abm_juggernaut` | scale | ∞ | Trains your Juggernaut ability (energy cost and cooldown stay the same). Juggernaut: Your main ball triples in size and ploughs through everything, hitting each brick again and again. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Puppet Strings** `ab_strings` | unlock | 1 | Your main ball follows your paddle left and right while it cuts through bricks. You steer it directly. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Impact Steering, Homing Core, Perfect Timing, Trajectory Memory. With Homing Core: all your balls are on strings. |
+| **Puppet Strings Mastery** `abm_strings` | scale | ∞ | Trains your Puppet Strings ability (energy cost and cooldown stay the same). Puppet Strings: Your main ball follows your paddle left and right while it cuts through bricks. You steer it directly. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Wrecking Ball** `ab_wrecker` | unlock | 1 | A huge iron ball hangs in the wall on a chain from your paddle. Swing it: the faster it moves, the harder it hits. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Ball Fusion, Ball Tether, Kinetic Transfer, Orbital Satellites. With Ball Tether: the chain cuts bricks too. |
+| **Wrecking Ball Mastery** `abm_wrecker` | scale | ∞ | Trains your Wrecking Ball ability (energy cost and cooldown stay the same). Wrecking Ball: A huge iron ball hangs in the wall on a chain from your paddle. Swing it: the faster it moves, the harder it hits. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Sticky Bombs** `ab_detonator` | unlock | 1 | For 5 seconds every ball hit leaves a bomb. Press again to blow them all up at once: the more bombs, the bigger each blast. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Detonation Charges, Delayed Impact, Automated Minefield, Chain Conduction. With Detonation Charges: sets off all your planted charges too. |
+| **Sticky Bombs Mastery** `abm_detonator` | scale | ∞ | Trains your Sticky Bombs ability (energy cost and cooldown stay the same). Sticky Bombs: For 5 seconds every ball hit leaves a bomb. Press again to blow them all up at once: the more bombs, the bigger each blast. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Turncoats** `ab_hijack` | unlock | 1 | The 4 toughest bricks switch sides. They shoot their neighbours, then blow themselves up. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Friendly Conversion, Sentry Turret, Artillery Network, Infection. With Infection: each explosion turns one more brick. |
+| **Turncoats Mastery** `abm_hijack` | scale | ∞ | Trains your Turncoats ability (energy cost and cooldown stay the same). Turncoats: The 4 toughest bricks switch sides. They shoot their neighbours, then blow themselves up. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Brickthrower** `ab_quarry` | unlock | 1 | Rips bricks out of the back row, where your ball rarely gets, and hurls them down through the wall. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Debris Weaponization, Structural Collapse, Molten Core, Overkill Transfer. With Molten Core: boulders leave burning pools. |
+| **Brickthrower Mastery** `abm_quarry` | scale | ∞ | Trains your Brickthrower ability (energy cost and cooldown stay the same). Brickthrower: Rips bricks out of the back row, where your ball rarely gets, and hurls them down through the wall. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Alchemy** `ab_transmute` | unlock | 1 | Throws one flask for every element you own. Each one soaks a big area at full strength. With no elements, it throws a random one. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Reaction Catalyst, Chaos Engine, Poison, Corrosion. With Reaction Catalyst: throws two flasks per element. |
+| **Alchemy Mastery** `abm_transmute` | scale | ∞ | Trains your Alchemy ability (energy cost and cooldown stay the same). Alchemy: Throws one flask for every element you own. Each one soaks a big area at full strength. With no elements, it throws a random one. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Instant Replay** `ab_replay` | unlock | 1 | Records all your damage for 6 seconds, then plays it back all at once on whatever is still standing. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Recursive Echo, Delayed Impact, Echo Paddle, Time Bank. With Recursive Echo: plays back twice (second time at half strength). |
+| **Instant Replay Mastery** `abm_replay` | scale | ∞ | Trains your Instant Replay ability (energy cost and cooldown stay the same). Instant Replay: Records all your damage for 6 seconds, then plays it back all at once on whatever is still standing. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Redline** `ab_redline` | unlock | 1 | Game speed jumps up and all your damage is ×2.2 until it ends. Can you keep up? Unlocking it lets you start every run with it. Partners (+6% strength per rank): Overdrive Reactor, Overpressure, Race Against Time, Borrowed Time. With Overdrive Reactor: every kill adds 0.15s. |
+| **Redline Mastery** `abm_redline` | scale | ∞ | Trains your Redline ability (energy cost and cooldown stay the same). Redline: Game speed jumps up and all your damage is ×2.2 until it ends. Can you keep up? With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
+| **Blood Price** `ab_pact` | unlock | 1 | Costs 1 life. Every brick loses 40% of its health, and you deal double damage for the rest of the level. Once per level, never your last life. Unlocking it lets you start every run with it. Partners (+6% strength per rank): Blood Pact, Last Ball Empowerment, Survival Streak, Life Reconstruction. With Life Reconstruction: 30 kills this level win the life back. |
+| **Blood Price Mastery** `abm_pact` | scale | ∞ | Trains your Blood Price ability (energy cost and cooldown stay the same). Blood Price: Costs 1 life. Every brick loses 40% of its health, and you deal double damage for the rest of the level. Once per level, never your last life. With mastery rank 1: Strength ×1.10. (Rank 3: lasts 25% longer.) (Rank 6: 25% bigger.) (Rank 10: costs 25% less energy.) |
 
 ## Events
 

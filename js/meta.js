@@ -16,7 +16,7 @@ IB.Meta = (() => {
     { id: 'defense', name: 'Defensive Infrastructure', blurb: 'Survive what used to end runs.' },
     { id: 'time', name: 'Time & Momentum', blurb: 'Control level pressure without removing it.' },
     { id: 'energy', name: 'Energy & Abilities', blurb: 'Power, capacity and recovery for active abilities.' },
-    { id: 'abilities', name: 'Active Abilities', blurb: 'Permanent abilities and their mastery lines.' },
+    { id: 'abilities', name: 'Actives', blurb: 'Choose the active you start runs with, and train it.' },
     { id: 'economy', name: 'Economy', blurb: 'Faster permanent progress, at the cost of immediate power.' },
     { id: 'research', name: 'Research', blurb: 'More influence over the build each run.' },
     { id: 'exploration', name: 'Exploration', blurb: 'New routes, encounters and starting points.' },
@@ -254,7 +254,7 @@ IB.Meta = (() => {
   function addAbilityNodes(list) {
     for (const a of list) {
       node({ id: 'ab_' + a.id, branch: 'abilities', kind: 'unlock', name: a.name, max: 1, base: a.cost, growth: 2, req: a.metaReq || null,
-        desc: () => a.text, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
+        desc: () => `${a.text} Unlocking it lets you start every run with it. Partners (+6% strength per rank): ${a.partners.map(k => IB.Upgrades.byId[k].name).join(', ')}. With ${IB.Upgrades.byId[a.twist[0]].name}: ${a.twist[1]}.`, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
       node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.25, req: { ['ab_' + a.id]: 1 },
         desc: r => `Trains your ${a.name} ability (energy cost and cooldown stay the same). ${a.name}: ${a.text} With mastery rank ${r || 1}: ${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
     }
@@ -269,22 +269,24 @@ IB.Meta = (() => {
       paddleW: 0, paddleSpeed: 1, reboundDmg: 0, perfectBonus: .5, perfectZone: .12, blastDmg: 1, procKeep: .5, depthBonus: 0,
       secondaryAll: 1, volatile: false, element: { fire: 1, frost: 1, poison: 1, corrode: 1, shock: 1 }, primer: 0, reactDmg: 1,
       summonDmg: 1, lives: IB.CFG.lives, shield: 0, absorbEnergy: 0, netStart: 0, netRegen: 0, netShock: 0, escDamp: 0, overdrive: 0,
-      grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
+      grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, abilityCost: 1, rankMul: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: 0,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
       cross: {}, abilities: [], mastery: {}, resonance: 0, catchTwice: false, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
+  /* Extension points for optional modules (forge.js). The defaults do nothing. */
+  const ext = { cost: () => 1, closed: () => false, rank: (n, r) => r, post() {} };
   /** Aggregate owned ranks into the stats a run uses. */
   function compute(ranks) {
     const M = base();
-    for (const n of N) { const r = ranks[n.id] || 0; if (r > 0) n.apply(M, r); }
-    M.secondaryDmg = M.secondaryDmg; M.secondaryAll = M.secondaryAll;
+    for (const n of N) { const r = ext.closed(n) ? 0 : ext.rank(n, ranks[n.id] || 0); if (r > 0) n.apply(M, r); }
+    ext.post(M);
     return M;
   }
   const COST = .6;   // global price scale: faster permanent progress
-  const cost = (n, r) => Math.ceil(n.base * COST * n.growth ** r);
+  const cost = (n, r) => Math.ceil(n.base * COST * n.growth ** r * ext.cost(n));
   function available(n, ranks, best = Infinity) {
-    if (n.minBest && best < n.minBest) return false;
+    if (ext.closed(n) || (n.minBest && best < n.minBest)) return false;
     if (!n.req) return true;
     return Object.entries(n.req).every(([k, v]) => (ranks[k] || 0) >= v);
   }
@@ -307,5 +309,5 @@ IB.Meta = (() => {
     while (r < n.max && k < 10000) { const c = cost(n, r); if (pts < c) break; pts -= c; total += c; r++; k++; }
     return { count: k, total };
   }
-  return { BRANCHES, nodes: N, byId, compute, cost, available, buy, bulk, addAbilityNodes, index, base };
+  return { ext, BRANCHES, nodes: N, byId, compute, cost, available, buy, bulk, addAbilityNodes, index, base };
 })();

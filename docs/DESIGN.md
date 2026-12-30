@@ -11,7 +11,24 @@ These come before balance, code style or speed of delivery. Check every new idea
 * **Variety between runs is a feature.** Offers remember what was shown (evolutions, research) and avoid repeats.
 * When the engine cannot do an idea, extend the engine (hooks, `IB.Ents`) before watering the idea down.
 
-## 2. Evolutions (js/evolutions.js)
+## 2. What this game must always be
+1. **Fast and exciting progress.** New tactics, combos, evolutions and a much stronger player, soon. Runs are long, so few runs
+   must be enough to feel a jump. Never make a run longer without making it more interesting.
+2. **Interconnected.** New content must touch existing systems (partners, synergies, elements, Gears, Molds, dares), not stand alone.
+3. **Incremental and roguelite.** Numbers explode over time, and every run is still different.
+4. **Variety.**
+5. **Risk and reward.** The player chooses the risk, sees the reward first, and picks a playstyle by doing so.
+6. **Difficulty is never "the same bricks with bigger numbers".** Harder means a different rule, and it should make the level
+   shorter or stranger, not longer. The boring, slow way must never be the best way.
+
+Inspiration: The Binding of Isaac (stacking items, actives, endless combinations), scrap-collecting incrementals and Find the Needle
+(a plain base that becomes exciting as you grow), Breakout (the base everything builds on).
+
+**Actives** are the centre of a build: visible, aimed or timed by the player, with 4 partner upgrades and one twist each.
+**Dares** always lower brick health and show the prize first (`node tests/dare_balance.js`: a dare should be quicker than a calm level).
+**Molds** must be noticeable within the first level of a run. Risky ones say so.
+
+## 3. Evolutions (js/evolutions.js)
 1. A new mechanic: something neither parent does. Never "2 becomes 3", never a plain multiplier.
 2. It grows out of both parents. The name and picture should make the pairing feel obvious afterwards.
 3. Very strong: getting one changes how the level looks and how you play it.
@@ -23,13 +40,13 @@ These come before balance, code style or speed of delivery. Check every new idea
 `node tests/evo_power.js` measures how much each one adds. Around ×1.5 to ×8 is healthy; utility evolutions
 (extra lives, time, scrap) can sit at ×1 because their value is not damage.
 
-## 3. Clarity
+## 4. Clarity
 * Short, concrete sentences. Say what happens, when, and for how long. Use brick widths, not pixels.
 * Everything that has a name can be hovered or tapped for an explanation.
 * A choice shows what you get, what you pay, how long it lasts, and what it does to your build (synergies and
   evolutions gained or lost) before you commit.
 
-## 4. Fairness and safety
+## 5. Fairness and safety
 * Risk is always shown before the choice. "This level" really means this level.
 * The desktop layout is settled: improve it, do not rearrange it. Phones get their own layout.
 * No release without `node tests/suite.js`, `python3 build.py` and `python3 tests/browser.py` all passing.

@@ -128,6 +128,18 @@ async def full_flow(b):
     if await ev('IBGame.paused'): await pg.click('button[data-act=resume]'); await pg.wait_for_timeout(100)
     await pg.click('#pauseBtn'); await pg.wait_for_timeout(100); check(ctx, 'on-screen pause button', await ev('IBGame.paused'))
     await pg.click('button[data-act=resume]'); await pg.wait_for_timeout(100)
+    # the forge: plan, confirm twice, watch, and come back to an empty Workshop with every point back
+    await ev("window.__R=IBGame.R; window.__save=IBGame.save; window.__paused=IBGame.paused; (()=>{const s=IB.Save.fresh(); s.ranks={imp_dmg:5,ec_points:4,pk_luck:2}; s.settings.tips=false; IB.Forge.bind(s); s.forge.since=16; IBGame.save=s; IBGame.R=null; IBGame.mode='menu'; IB.UI.showOverlay('menu');})()")
+    await ev("document.querySelector('#ovPanel [data-act=forge]').click()"); await pg.wait_for_timeout(100)
+    check(ctx, 'the forge opens from the menu with Molds and a goal bar', await ev("document.querySelectorAll('#full .mold').length >= 20 && !!document.querySelector('#full .fgoal')"))
+    await ev("document.querySelector('#full [data-act=mold][data-id=arcade]').click()"); await ev("document.querySelector('#full [data-act=melt]').click()"); await ev("document.querySelector('#full [data-act=mold][data-id=library]').click()")
+    check(ctx, 'melting a branch pays for a second Mold', await ev("document.querySelectorAll('#full .mold.on').length === 2"))
+    await ev("document.querySelector('#full [data-act=reforge]').click()"); check(ctx, 'reforging asks first', await ev("IBGame.save.forge.times === 0")); await ev("document.querySelector('#full [data-act=reforge]').click()")
+    check(ctx, 'reforged: ranks reset, points back, Molds active', await ev("(()=>{const s=IBGame.save; return s.forge.times===1 && !Object.keys(s.ranks).length && s.points>100 && s.forge.molds.length===2 && IB.Meta.compute({}).bumpers===3})()"))
+    await pg.wait_for_timeout(300); await ev("document.querySelector('.melt .meltskip').click()"); await pg.wait_for_timeout(900)
+    check(ctx, 'the melting can be skipped and leads to the Workshop', await ev("document.querySelector('.melt').classList.contains('done')")); await ev("document.querySelector('.melt [data-go=shop]').click()"); await pg.wait_for_timeout(100)
+    check(ctx, 'melted branch is marked closed', await ev("!!document.querySelector('#full .tabs .shut') && !document.querySelector('.melt')"))
+    await ev("(()=>{IB.UI.closeFull(); IBGame.save=window.__save; IB.Forge.bind(IBGame.save); IBGame.R=window.__R; IBGame.mode='play'; IBGame.paused=window.__paused; IB.UI.showOverlay(null); IBGame.persist();})()"); await pg.wait_for_timeout(100)
     # ability via the ability bar
     await ev("IBGame.R.state === 'serve' && IB.Sim.launch(IBGame.R); IBGame.R.energy = 200; IBGame.R.abilities[0].cd = 0")
     await pg.keyboard.press('KeyQ'); await pg.wait_for_timeout(120)
@@ -166,6 +178,15 @@ async def full_flow(b):
     await pg.click('button[data-act=btab][data-id=upgrades]')
     await pg.click('button[data-act=back]'); await pg.wait_for_timeout(80); check(ctx, 'back returns to the route', await ev("IB.UI.curOv() === 'route'"))
     await ev("IB.UI.hud(IBGame.R)"); check(ctx, 'build rail shows owned upgrades', await ev("document.querySelectorAll('#strip .ic').length >= 2"))
+    # dares on the map: preview, flames, prize, and the button starts that dare
+    await ev("(()=>{const R=IBGame.R; window.__lv=R.level; R.level=12; R.nerve=3; IB.Flow.toRoute(R); IB.UI.showOverlay('route'); })()"); await pg.wait_for_timeout(200)
+    check(ctx, 'the map offers two dares with a rule, flames, a prize and a live preview', await ev("document.querySelectorAll('#ovPanel .opt.dare').length >= 2 && [...document.querySelectorAll('#ovPanel .opt.dare')].every(d => d.querySelector('canvas.dprev') && d.querySelector('.flames') && d.querySelector('.eff') && d.querySelector('.darerule').textContent.length > 20)"))
+    check(ctx, 'Nerve is shown on the map', await ev("document.querySelector('#ovPanel .nerve').textContent.includes('Nerve 3')"))
+    await pg.screenshot(path=os.path.join(SHOTS, f'{ctx}-dares.png'))
+    await ev("(()=>{const R=IBGame.R; R.nerve=0; R.level=window.__lv; })()")
+    # active and gear cards
+    await ev("(()=>{const R=IBGame.R; R.phase='draft'; R.cards=[{kind:'active',id:'wrecker'},{kind:'gear',id:'echo'}]; R.draftsLeft=1; IB.UI.showOverlay('draft'); })()"); await pg.wait_for_timeout(100)
+    check(ctx, 'active card shows strength, partners and its twist; gear card explains stacking', await ev("(()=>{const t=document.querySelector('#ovPanel').textContent; return t.includes('Strength') && t.includes('Partners') && t.includes('Ball Tether') && t.includes('More copies') || t.includes('Stacks')})()"))
     # evolution card: both parents are listed and explained on hover
     await ev("(()=>{const R=IBGame.R, S=IB.Sim; window.__keep=JSON.stringify([R.upg,R.evo]); S.addUpgrade(R,'chain',3,true); S.addUpgrade(R,'tether',3,true); R.phase='draft'; R.cards=IB.Upgrades.draft(R,3); R.draftsLeft=1; IB.UI.showOverlay('draft'); })()"); await pg.wait_for_timeout(120)
     check(ctx, 'a ready evolution is offered with both parents shown', await ev("document.querySelectorAll('#ovPanel .parents .par').length >= 2"))

@@ -868,7 +868,7 @@ IB.Upgrades = (() => {
     return out;
   }
   function cardInfo(R, c) {
-    _R = R;
+    _R = R; if (c.kind === 'gear' || c.kind === 'active') { const d = (c.kind === 'gear' ? IB.Gears : IB.Abilities).byId[c.id]; return { name: d.name, cat: c.kind, text: d.text, now: '', next: d.text, inter: [], evoPaths: [], rank: 0, to: 1 }; }
     if (c.kind === 'evo') { const e = evoById[c.id]; return { name: e.name, cat: 'evolution', now: 'Evolution of ' + e.needs.map(k => byId[k].name).join(' + '), next: e.text, inter: e.needs.map(k => byId[k].name), evoPaths: [], rank: 0 }; }
     const u = byId[c.id], r = R.upg[u.id] || 0, to = r + (c.ranks || 1);
     const ms = Object.entries(u.milestones).filter(([k]) => +k > r).map(([k, v]) => `Rank ${k}: ${v}`);
@@ -876,6 +876,8 @@ IB.Upgrades = (() => {
       inter: interacts(R, u).map(id => byId[id].name), evoPaths: EVO.filter(e => e.needs.includes(u.id)).map(e => `${e.name} (with ${byId[e.needs.find(k => k !== u.id)].name})`), milestones: ms };
   }
   function take(R, c) {
+    if (c.kind === 'gear') return IB.Gears.add(R, c.id);
+    if (c.kind === 'active') { S.mark(R, 'active', c.id); return IB.Abilities.give(R, c.id); }
     S.mark(R, c.kind === 'evo' ? 'evo' : 'upg', c.id);
     if (c.kind === 'evo') { R.evo[c.id] = true; if (R.M.evoBonus) for (const k of evoById[c.id].needs) S.addUpgrade(R, k, R.M.evoBonus, true); S.rebuildHooks(R); IB.Bus.emit('evolve', { id: c.id }); if (R.save) (R.save.discovered ||= {})['evo:' + c.id] = true; return; }
     S.addUpgrade(R, c.id, c.ranks || 1);

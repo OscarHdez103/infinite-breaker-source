@@ -1,0 +1,7 @@
+/* How fair is each dare? Bot plays level N with a typical build, with and without the dare.
+   Usage: node tests/dare_balance.js [level=8]   Prints clear time, lives lost and win rate per dare. */
+const H = require('./harness'), IB = H.load(), S = IB.Sim, C = IB.CFG, lv = +process.argv[2] || 8, N = +process.argv[3] || 14;
+function one(id, seed) { const s = IB.Save.fresh(); s.ranks = { imp_dmg: 6, def_lives: 1, def_net: 1 }; const R = S.newRun(s, { seed }); R.phase = 'level'; R.lives = 9; const rng = IB.U.mulberry32(seed * 7); const U = IB.Upgrades;
+  for (let i = 1; i < lv; i++) U.take(R, U.draft(R, 3)[Math.floor(rng() * 3)]); IB.Abilities.give(R, IB.U.pick(IB.Abilities.pool(R), rng)); R.lives = 9; R.dare = id ? { id, prize: [] } : null; S.startLevel(R, lv, 'battle'); const p = H.makePilot(IB, .75, rng), inp = { ability: [false, false, false] }; let t = 0;
+  for (; t < 200 * 120 && R.state !== 'clear' && !R.runOver; t++) { p(R, inp); S.step(R, C.step, inp); } if (R.state !== 'clear') S.clearLevel(R); return { t: t / 120, lost: R.stats.lostLives, won: R.dare ? R.dare.won : !R.lifeLostThisLevel }; }
+for (const id of [null].concat(IB.Dares.list.map(d => d.id))) { let t = 0, l = 0, w = 0; for (let s = 1; s <= N; s++) { const r = one(id, s); t += r.t; l += r.lost; w += r.won ? 1 : 0; } console.log(String(id || '(calm level)').padEnd(14), id ? '▲'.repeat(IB.Dares.byId[id].flames).padEnd(4) : '    ', 'clear', (t / N).toFixed(0).padStart(4) + 's', ' lives lost', (l / N).toFixed(2), ' win', Math.round(w / N * 100) + '%'); }

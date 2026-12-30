@@ -20,8 +20,8 @@ index.html (layout + CSS)      js/*.js (classic scripts, one global namespace: I
   A presentation error can never stop the simulation (bus listeners are isolated).
 
 ### Load order (build.py and index.html use the same list)
-core → theme → meta → sim → status → upgrades → evolutions → levels → bosses → abilities → relics → route → flow →
-challenges → cheats → cards → render → audio → ui → main. A file may only use files above it at load
+core → theme → meta → sim → status → upgrades → evolutions → levels → bosses → abilities → actives → relics → route → dares → forge → flow →
+challenges → cheats → cards → render → audio → ui → dares_ui → forge_ui → main. A file may only use files above it at load
 time (relics.js reads `IB.Upgrades` at load, so it must stay below upgrades.js).
 
 ## 2. One frame
@@ -143,3 +143,26 @@ node tests/shape_balance.js         # wide vs tall difficulty
 * `U.pickEvos` offers ready evolutions, least offered first. `U.draft` always adds one as an extra card.
 * `b.wreck` (a Set on a ball) = passes through bricks and hits each one once. Hook `rewind` fires when Anchor turns back time.
 * Whole-level pickups: `startLevel` removes them and MUST call `IB.Pickups.refresh` + `rebuildHooks`, or their stats leak.
+
+## Actives and Gears (js/actives.js)
+
+* `A` lists the 16 actives: `use(R, c)` with `c = { k, K, m, dur, size }` (see the file header). Long effects are `IB.Ents` or `R.act`.
+* `RULES` holds the shared hooks (elements ride on active hits, Juggernaut, Puppet Strings, replay…). `rebuildHooks` always adds it.
+* Gears live in `R.gears`. `IB.Gears.extend(R)` adds active / gear cards to drafts (first draft: choose an active; every 3rd: a gear; boss: an active).
+* `MIGRATE` maps actives that were replaced to their successors, so old saves keep what they bought.
+* `node tests/active_power.js` compares their damage.
+
+## Optional systems: how to switch off, change or remove them
+
+| System | Rules | Screens and drawing | Switch |
+|---|---|---|---|
+| Dares, Nerve, Breakthrough | js/dares.js | js/dares_ui.js | `IB.Features.dares` (core.js) |
+| Reforging, Molds, Ingots, Hallmarks | js/forge.js | js/forge_ui.js | `IB.Features.reforge` (core.js) |
+
+* **Off for everyone:** set the switch to `false` in core.js. **Off on one save:** cheat menu → Systems.
+  With `dares` off the old Pressure tiers return to the menu. With `reforge` off, Workshop prices and runs are as before. Tested ("switches").
+* Nothing is lost when a system is off: its data stays in the save (`save.forge`, `R.nerve`) and works again when it is switched on.
+* Where they touch the rest of the code: `IB.Meta.ext` (cost, closed, rank, post), `R.rules.dare` / `R.rules.forge` (hooks added in
+  `rebuildHooks`), and one-line calls named `IB.Dares.` or `IB.Forge.` in sim.js and flow.js. UI slots are in `UI.UX`
+  (menu, summary, chips, tooltips, cheats, screens).
+* **To delete one:** remove its two files from index.html and tests/harness.js, then the lines that `grep -n "IB.Dares\|IB.Forge\|UX.dare" js/` finds.

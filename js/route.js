@@ -16,6 +16,7 @@ IB.Route = (() => {
     lose: { when: 'now', text: (R, e) => `Lose ${nm(e.fam)} (all ${plural(R.upg[e.fam] || 0, 'rank')})`, apply: (R, e) => S.removeUpgrade(R, e.fam) },
     evo: { when: 'run', text: (R, e) => `Evolution: ${U.evoById[e.id].name}`, sub: (R, e) => `${U.evoById[e.id].needs.map(nm).join(' + ')}. ${U.evoById[e.id].text}`, apply: (R, e) => U.take(R, { kind: 'evo', id: e.id }) },
     relic: { when: 'run', text: (R, e) => `Relic: ${IB.Relics.byId[e.id].name}`, sub: (R, e) => IB.Relics.byId[e.id].text, apply: (R, e) => IB.Relics.add(R, e.id) },
+    gear: { when: 'run', text: (R, e) => `Gear: ${IB.Gears.byId[e.id].name}`, sub: (R, e) => IB.Gears.byId[e.id].text, apply: (R, e) => IB.Gears.add(R, e.id) },
     curse: { when: 'run', text: (R, e) => `Curse: ${IB.Curses.byId[e.id].name}`, sub: (R, e) => `${IB.Curses.byId[e.id].text} (+${Math.round(IB.Curses.byId[e.id].pts * 100 * (1 + R.M.risk))}% points while cursed)`, apply: (R, e) => IB.Curses.add(R, e.id) },
     lift: { when: 'now', text: (R, e) => `Remove curse: ${IB.Curses.byId[e.id].name}`, sub: (R, e) => IB.Curses.byId[e.id].text, apply: (R, e) => IB.Curses.remove(R, e.id) },
     lives: { when: 'now', text: (R, e) => `${e.n > 0 ? '+' : '−'}${plural(Math.abs(e.n), 'life').replace('lifes', 'lives')}`, apply: (R, e) => { R.lives += e.n; } },
@@ -76,11 +77,13 @@ IB.Route = (() => {
     if (R.curses.length) items.push({ kind: 'uncurse', cost: 20 });
     if (!R.curses.includes('blood') && R.lives < C.maxLives) items.push({ kind: 'life', cost: 28 });
     for (const rid of IB.Relics.offer(R, 2)) items.push({ kind: 'relic', relic: rid, cost: 25 });
+    if (R.abilities.length) items.push({ kind: 'gear', id: IB.Gears.offer(R, 1)[0], cost: 22 });
     for (const id of owned.slice(0, 6)) items.push({ kind: 'sell', id, gain: Math.round(5 * R.upg[id]) });
     // display rows in the shared effect vocabulary (buying itself is handled by buyItem)
     for (const it of items) {
       const pay = [{ t: 'scrap', n: -it.cost }];
       if (it.kind === 'rank' || it.kind === 'new') Object.assign(it, { give: [{ t: 'ranks', fam: it.id, n: 1 }], take: pay });
+      else if (it.kind === 'gear') Object.assign(it, { give: [{ t: 'gear', id: it.id }], take: pay });
       else if (it.kind === 'uncurse') Object.assign(it, { give: [{ t: 'lift', id: R.curses[R.curses.length - 1] }], take: pay });
       else if (it.kind === 'life') Object.assign(it, { give: [{ t: 'lives', n: 1 }], take: pay });
       else if (it.kind === 'relic') Object.assign(it, { give: [{ t: 'relic', id: it.relic }], take: pay });
@@ -96,6 +99,7 @@ IB.Route = (() => {
     if (it.kind === 'uncurse') IB.Curses.remove(R, R.curses[R.curses.length - 1]);
     if (it.kind === 'life') R.lives++;
     if (it.kind === 'relic') IB.Relics.add(R, it.relic);
+    if (it.kind === 'gear') IB.Gears.add(R, it.id);
     return true;
   }
   /* ---------------- recovery & vault ---------------- */

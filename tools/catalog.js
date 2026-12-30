@@ -19,8 +19,11 @@ out.push('', '## Relics', '', '| Relic | Effect | Cap | Resonates with (+2 ranks
 for (const r of IB.Relics.list) out.push(`| **${r.name}** \`${r.id}\` | ${strip(r.text)} | ${r.instant ? 'instant' : r.cap} | ${(r.pairs || []).map(k => U.byId[k].name).join(', ')} |`);
 out.push('', '## Pickups', '', '| Pickup | Good? | Effect |', '|---|---|---|');
 for (const p of IB.Pickups.list) if (!p.relic) out.push(`| **${p.name}** \`${p.id}\` | ${p.good ? 'good' : 'hazard'} | ${strip(p.text)} |`);
-out.push('', '## Abilities', '', '| Ability | Effect | Mastery (rank 3) |', '|---|---|---|');
+out.push('', '## Actives', '', '| Active | Effect | Mastery (rank 3) |', '|---|---|---|');
 for (const a of IB.Abilities.list) out.push(`| **${a.name}** \`${a.id}\` | ${strip(a.text)} | ${strip(a.masteryText(3))} |`);
+out.push('', '## Gears', '', '| Gear | Effect | Stacks |', '|---|---|---|'); for (const g of IB.Gears.list) out.push(`| **${g.name}** \`${g.id}\` | ${strip(g.text)} | ${strip(g.more)} |`);
+out.push('', '## Dares', '', '| Dare | Flames | Rule | Brick health |', '|---|---|---|---|'); for (const d of IB.Dares.list) out.push(`| **${d.name}** \`${d.id}\` | ${d.flames} | ${strip(d.text)} | ×${d.hp} |`);
+out.push('', '## Molds', '', '| Mold | Ingots | In runs | In the Workshop |', '|---|---|---|---|'); for (const m of IB.Forge.list) out.push(`| **${m.name}** \`${m.id}\` | ${m.cost} | ${strip(m.text)} | ${m.shop || (m.closes ? 'Closes ' + m.closes.join(', ') : '—')} |`);
 out.push('', '## Curses', '', '| Curse | Effect | Point bonus |', '|---|---|---|');
 for (const c of IB.Curses.list) out.push(`| **${c.name}** \`${c.id}\` | ${strip(c.text)} | +${Math.round(c.pts * 100)}% |`);
 out.push('', '## Workshop', '');

@@ -450,5 +450,5 @@ IB.Evolutions = (() => {
   function spirits(R, r) { const want = Math.min(5, R.stats.lostLives || 0), have = (R.ents || []).filter(e => e.src === 'vengeance').length; for (let i = have; i < want; i++) add(R, 'spirit', { src: 'vengeance', x: C.W * R.rng(), y: C.paddle.y - 200, r: 13, life: 1e9, every: .45, cap: 5, move(R, s, dt) { s.on = seek(R, s, dt, 210); }, pulse(R, s) { if (s.on && s.t && s.t.alive) { dmg(R, s.t, 1 * r, 'vengeance'); if (R.rng() < .3) s.t = some(R, 1)[0]; } } }); }
 
   U.defineEvos(LIST);
-  return { list: LIST };
+  return { list: LIST, kit: { beam, blast, zapNear, hole, pool, gun, boulder, nova, bolt, ghost, pow } };
 })();

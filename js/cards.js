@@ -130,6 +130,9 @@ IB.Cards = (() => {
     a_recall: [paddle(19), 'M12 4v11', l(8, 11, 12, 15, 16, 11)], a_floor: [rc(2, 17, 20, 4), l(5, 13, 5, 17), l(12, 13, 12, 17), l(19, 13, 19, 17)], a_release: [ar(12, 14, 8, 180, 360), l(12, 14, 7, 9)],
     a_fragstorm: I.fragmentation, a_shockfront: ['M2 18q5-6 10 0t10 0', 'M2 12q5-6 10 0t10 0'], a_counter: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), l(12, 15, 12, 8), l(9, 11, 12, 8, 15, 11)],
     a_overclock: [c(12, 12, 6), l(12, 12, 15, 9), l(3, 21, 7, 17), l(21, 21, 17, 17)], a_transmute: I.flask, a_bountymark: I.bounty, a_timefield: [rc(2, 13, 20, 8), l(12, 3, 12, 10), 'M8 6l4 4 4-4'],
+    a_juggernaut: [c(12, 12, 8.5), c(12, 12, 4), l(1, 20, 5, 17), l(1, 15, 3, 14)], a_strings: [l(4, 3, 20, 3), l(7, 3, 11, 13), l(17, 3, 13, 13), c(12, 16, 4)], a_wrecker: [l(5, 21, 9, 14), 'M9 14l2-2', c(15, 8, 6), l(3, 21, 9, 21)],
+    a_hijack: [brick(4, 10, 16, 8), l(12, 10, 12, 3), '*' + pg(12, 3, 19, 5, 12, 7)], a_quarry: [brick(3, 3, 7, 5), brick(13, 3, 7, 5), c(12, 17, 4.5), l(12, 8, 12, 11), l(9, 9, 10, 12), l(15, 9, 14, 12)],
+    a_replay: [ar(12, 12, 8, -60, 220), l(4, 4, 5, 9, 10, 8), pg(10, 9, 16, 12, 10, 15)], a_redline: I.overdrive, a_pact: [drop(12, 12, 1), l(10, 14, 14, 14)],
     a_fusionproto: I.fusion, a_storm: [bolt(7, 12, .6), bolt(17, 12, .6), 'M4 4h16'], a_overstrike: [c(7, 14, 3.5), l(10, 12, 20, 4), l(16, 4, 20, 4, 20, 8), star(18, 18, 3, 4)],
     // pickups
     p_multi: I.replication, p_pierceT: I.pierce, p_coolant: [snow(12, 12, 8)], p_patch: I.net, p_cell: I.battery, p_recharge: I.cdr, p_wide: I.width, p_seeker: I.homing, p_incend: I.combustion,
@@ -238,10 +241,18 @@ IB.Cards = (() => {
     'spore': ['Spores', 'Green projectiles from infected bricks that infect and damage others.'],
     'infect': ['Infection', 'Green spots on a brick: when it dies it bursts into spores.'],
     'shield coil': ['Shield coil', 'A copper brick that makes linked bricks take only 15% damage until it breaks.'],
-    'ability': ['Abilities', 'Active powers on Q / E / R. Unlock them in the Workshop → Abilities, equip them there, use them with energy.'],
+    'ability': ['Active', 'A big move you fire yourself with Q, E or R. Choose one after your first level, find more after bosses, or unlock them in the Workshop. It costs energy and then recharges.'],
     'pickup': ['Pickups', 'Things that fall from bricks. Green round = good, red spiky = hazard, gold hexagon = relic.'],
     'echo': ['Echo', 'A copy that repeats an effect at reduced strength.'],
     'mastery': ['Mastery', 'Permanent per-upgrade levels. Owning an upgrade at the end of a run earns XP equal to its rank; each level gives it +3% damage (max 10).'],
+    'gear': ['Gear', 'A part found during a run. It changes how every active you own works. Gears stack without limit and last until the run ends.'],
+    'dare': ['Dare', 'A level with its own rule, 1 to 3 flames and a prize. Clear it without losing a life to win the prize and Nerve.'],
+    'nerve': ['Nerve', 'Won from dares, 1 per flame. Each point gives +10% points this run. Losing a life halves it.'],
+    'breakthrough': ['Breakthrough', 'Clear a level in under 30 s without losing a life and you smash through the next levels too (up to 4). You get their points, and your next pick gives +1 rank per level.'],
+    'reforge': ['Reforging', 'Melt down the Workshop when you reach a depth goal. You get every point back and 1 Ingot, then pour all your Ingots into Molds that change the rules.'],
+    'ingot': ['Ingot', 'Earned by reforging and never lost. At every reforge you get all of them back to spend on Molds again.'],
+    'mold': ['Mold', 'A rule that changes your runs and your Workshop prices until the next reforge.'],
+    'hallmark': ['Hallmark', 'The first time you finish a cycle with a Mold it leaves a mark: +10% damage and +10% points forever.'],
     'pressure': ['Pressure', 'Optional difficulty tiers chosen in the menu: tougher bricks for many more points. Reach level 15 to unlock the next one.'],
     'tremor': ['Tremor', 'A shock along a brick row that damages each brick in it.'],
   };
@@ -553,7 +564,7 @@ IB.Cards = (() => {
   function nodeRule(n) {
     if (n.minBest && n.kind === 'unlock') return `Keystone: needs a best run of level ${n.minBest}+. ` + (n.max === 1 ? 'One purchase.' : `Up to ${n.max} ranks; each rank strengthens it.`);
     if (n.minBest) return `Keystone: needs a best run of level ${n.minBest}+. Infinite: no rank limit. Price ×${n.growth.toFixed(2)} per rank.`;
-    if (n.ability && n.kind === 'unlock') return 'Buy once to own this ability forever. Equip it in an ability slot.';
+    if (n.ability && n.kind === 'unlock') return 'Buy once to start any run with this active. Equip it in a slot.';
     if (n.ability) return 'Scales forever: each rank multiplies the ability’s power by ×1.10 and unlocks bonuses at ranks 3, 6 and 10.';
     if (starterFam(n)) return `Each rank adds one starting rank of ${IB.Upgrades.byId[starterFam(n)].name} to every run (max ${n.max}).`;
     if (n.kind === 'cross') return 'One-time unlock that links two branches.';
