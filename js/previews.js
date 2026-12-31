@@ -31,6 +31,8 @@
   const updown = (p, x = 120, y0 = 88, y1 = 44, dx = 0) => { const q = 1 - Math.abs(p * 2 - 1); return [x + dx * (p - .5), y0 + (y1 - y0) * q]; };
   const P = (t, d) => (t / d) % 1;
 
+  const bot = (K, x, y, eye = '#ffd77a') => { const g = K.g; g.fillStyle = '#5c5138'; g.beginPath(); g.roundRect(x - 15, y - 9, 30, 18, 5); g.fill(); g.strokeStyle = eye; g.lineWidth = 2; g.stroke(); K.ball(x - 5, y, 2.6, eye); K.ball(x + 5, y, 2.6, eye); K.line(x - 16, y - 12, x + 16, y - 12, 'rgba(220,214,200,.6)', 1.5); };
+
   /* ================= PERKS ================= */
   const perk = {
     steelworks(K, t) { const p = P(t, 1.8), hit = p > .5; K.wall(2, (x, y, r, i) => !(r === 1 && i === 3)); K.brick(105, 25, 30, 12, hit ? '#a85a3a' : null, hit); const b = updown(p); K.ball(...b); K.pad(120); K.ring(120, 38, 26, (p - .5) * 3); K.pop('×3', 162, 60, (p - .5) * 2, 26); },
@@ -56,6 +58,17 @@
     overgrowth(K, t) { const p = P(t, 2.4); K.card(82, 54, 46, 64, C.gold, 'chain'); K.pop('+1', 140, 48, p * 1.6, 24, C.good); K.pop('+1', 176, 48, (p - .15) * 1.6, 24, C.good); K.txt('×2 ranks', 158, 82, 14, C.dim); },
     echoes(K, t) { const p = P(t, 1.8); K.wall(2, (x, y, r, i) => !(r === 1 && i === 3)); K.brick(105, 25, 30, 12, p > .5 ? '#a85a3a' : null, p > .5); K.ball(...updown(p)); K.pad(120); K.ring(120, 36, 26, (p - .5) * 4); K.ring(120, 36, 40, (p - .66) * 4, C.blue); K.pop('hit', 78, 58, (p - .5) * 2.4, 17); K.pop('hit', 164, 58, (p - .66) * 2.6, 17, C.blue); },
     masterwork(K, t) { const p = P(t, 2.6), k = ease(p * 2); K.tile('hammer', 60, 48, 42, C.gold); K.txt('∞', 60, 84, 20, C.gold); K.g.fillStyle = '#3a3d42'; K.g.fillRect(100, 40, 112, 16); K.g.fillStyle = '#b98a45'; K.g.fillRect(100, 40, 80, 16); K.g.fillStyle = C.good; K.g.fillRect(180, 40, 20 * k, 16); K.txt('+25%', 170, 76, 18, C.good); },
+    piper(K, t) { K.wall(2, (x, y, r, i) => !(r === 1 && (i + (t | 0)) % 3 === 0)); for (let i = 0; i < 3; i++) { const x = 60 + i * 60 + Math.sin(t * 2 + i) * 14; bot(K, x, 62, '#8fc488'); if ((t * 3 + i) % 1 < .4) K.line(x, 52, x, 38, '#ffd77a', 2.5); } K.pad(120); },
+    cardshark(K, t) { const p = P(t, 2.6), y = i => 54 - ((i === 0 && p > .25) || (i === 2 && p > .5) ? 9 : 0); ['chain', 'mass', 'frost'].forEach((n, i) => K.card(72 + i * 48, y(i), 38, 54, y(i) < 54 ? C.good : C.dim, n)); K.txt(p > .5 ? '2 cards' : p > .25 ? '1 card' : '', 120, 96, 15, C.good); },
+    midasland(K, t) { const g = (r, i) => (r * 5 + i * 3) % 4 === 0; for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) K.brick(6 + i * 33, 12 + r * 16, 30, 13, g(r, i) ? C.gold : null); K.pop('×6', 72, 44, P(t, 1.6), 20); K.pop('×6', 170, 34, P(t + .8, 1.6), 20); K.pad(120); },
+    mirrorworld(K, t) { const p = P(t, 1.8), b = updown(p, 62); K.wall(2); K.line(120, 4, 120, 104, C.blue, 2, [4, 5]); K.ball(...b); K.a(.5, () => K.ball(240 - b[0], b[1], 5, C.blue)); K.ring(62, 36, 24, (p - .5) * 3); K.ring(178, 36, 24, (p - .5) * 3, C.blue); K.pad(62); },
+    timelord(K, t) { const p = P(t, 4), g = K.g; K.line(24, 88, 216, 88, C.dim, 2); K.line(24, 88, 24, 16, C.dim, 2); K.a(.6, () => K.line(24, 88, 24 + 190 * p, 88 - 66 * p, C.bad, 3)); K.line(24, 88, 24 + 190 * p, 88 - 33 * p, C.good, 5); K.txt('normal', 176, 22, 12, C.bad); K.txt('you', 200, 68, 13, C.good); },
+    wildcard(K, t) { const p = P(t, 2.6), q = ease(p * 2.4); if (p < .5) { K.tile('frost', 70 + q * 40, 50, 34, C.blue); K.tile('chain', 170 - q * 40, 50, 34, C.gold); K.txt('1', 70 + q * 40, 82, 14, C.good); K.txt('1', 170 - q * 40, 82, 14, C.good); } else { K.boom(120, 50, 56, (p - .5) * 3); K.tile('evo', 120, 50, 46, C.gold); } },
+    fullhouse(K, t) { ['power', 'collapse', 'mass'].forEach((n, i) => { const p = P(t + i * .3, 1); K.tile(n, 58 + i * 62, 44, 42, C.acc); K.g.fillStyle = '#33363b'; K.g.fillRect(37 + i * 62, 72, 42, 6); K.g.fillStyle = C.good; K.g.fillRect(37 + i * 62, 72, 42 * p, 6); K.txt('QER'[i], 58 + i * 62, 92, 13); }); },
+    infinity(K, t) { const n = 1 + Math.floor(P(t, 4) * 4); for (let i = 0; i < 4; i++) K.tile('evo', 42 + i * 34, 42, 28, C.gold, i < n); K.txt(`+${n * 25}%`, 200, 40, 17 + n * 2, C.gold); K.txt('damage', 200, 64, 12, C.dim); },
+    ninelives(K, t) { for (let i = 0; i < 9; i++) K.heart(24 + i * 24, 34 + Math.sin(t * 3 + i * .6) * 3, 9); K.txt('9 lives', 120, 74, 20, C.bad); },
+    wholedeck(K, t) { for (let i = 0; i < 10; i++) { const e = ease((P(t, 3.4) - i * .04) * 6); K.a(e, () => K.card(28 + (i % 5) * 46, 32 + Math.floor(i / 5) * 46, 28, 38, i % 3 ? C.gold : C.good, ['chain', 'mass', 'frost', 'turret', 'echo'][i % 5])); } },
+    overlord(K, t) { const p = P(t, 3); for (let i = 0; i < 4; i++) { const e = ease((p - .1 - i * .12) * 5); K.a(e, () => K.tile('evo', 48 + i * 48, 50, 36, C.gold)); K.ring(48 + i * 48, 50, 32, (p - .1 - i * .12) * 3); } K.txt('from level 1', 120, 94, 13, C.dim); },
   };
 
   /* ================= ACTIVES ================= */

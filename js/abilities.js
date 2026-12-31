@@ -36,6 +36,7 @@ IB.Pickups = (() => {
   const S = IB.Sim;
   const eff = (R, b) => b.power * Math.exp(R.M.dmgLog - R.scaleLog) * R.mod.dmg;
   const L = [
+    { id: 'coin', special: true, good: true, name: 'Coin', text: 'Points! Only falls in the Coin Rain room.', apply: (R, k) => { const p = (k && k.pts) || 0; R.points += p; R.levelPoints += p; } },
     { id: 'multi', good: true, name: 'Replicator', text: 'Two extra balls.', apply: R => { const b = R.balls[0]; if (b) { S.spawnBall(R, b.x, b.y); S.spawnBall(R, b.x, b.y); } } },
     { id: 'pierceT', good: true, name: 'Piercing Rounds', dur: 8, text: 'Each rebound gives a 3× pierce budget.', hooks: { paddle(R, r, ev) { ev.ball.pierce += 3 * eff(R, ev.ball); } } },
     { id: 'coolant', good: true, name: 'Coolant', text: 'Rewinds the level timer by 10s.', apply: R => S.relieve(R, 10) },
@@ -75,13 +76,13 @@ IB.Pickups = (() => {
     { id: 'jinx', good: false, name: 'Jinx', text: 'Next 3 rebounds go at random angles.', apply: R => { R.jinx = 3; } },
   ];
   const byId = {}; for (const p of L) byId[p.id] = p;
-  function roll(R, good) { const c = L.filter(p => p.good === good && !p.relic); return IB.U.pick(c, R.rng).id; }
+  function roll(R, good) { const c = L.filter(p => p.good === good && !p.relic && !p.special); return IB.U.pick(c, R.rng).id; }
   function addTemp(R, id, dur) { const ex = R.temp.find(e => e.id === id), p = byId[id];
     if (ex) { ex.t = Math.max(ex.t, dur); ex.dur = Math.max(ex.dur, dur); if (p && p.stack) ex.n = Math.min(p.stack, (ex.n || 1) + 1); }   // stackable pickups grow; others just refresh
     else R.temp.push({ id, t: dur, dur, n: 1 }); refresh(R); S.rebuildHooks(R); }
-  function collect(R, id) {
+  function collect(R, id, k) {
     const p = byId[id]; if (!p) return;
-    if (p.apply) p.apply(R);
+    if (p.apply) p.apply(R, k); if (p.special) return;
     S.run(R, 'pickup', { id, good: p.good });
     if (p.dur) addTemp(R, id, p.good && R.M.pickupVault && !p.noVault ? 1e6 : p.dur * (p.good ? 1.5 * (1 + R.M.pickupDur) * (R.M.pickupVault && p.noVault ? 2 : 1) : 1 - R.M.hazardDur));   // good pickups last 50% longer than listed base
     R.pickLog.unshift({ id, lvl: R.level }); if (R.pickLog.length > 14) R.pickLog.length = 14;

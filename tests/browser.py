@@ -1,7 +1,7 @@
 """Infinite Breaker — browser test suite. Run: python3 tests/browser.py
 Drives the real page (top level and inside sandboxed frames like the artifact viewer), clicks every screen and button,
 checks real keyboard/mouse input, pause, save/resume across reloads, export/import, and that no errors occur."""
-import asyncio, os, sys, json
+import asyncio, os, re, sys, json
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = 'file://' + os.path.join(ROOT, 'dist', 'index.html')
@@ -136,6 +136,19 @@ async def full_flow(b):
         document.querySelector('#ovPanel [data-act=cardInfo]').click(); if(document.querySelectorAll('#ovPanel .evr').length!==ev.length) bad.push(id+' list'); if(id==='chain' && !document.querySelector('#ovPanel .evr.rdy')) bad.push('no ready mark'); if ([...document.querySelectorAll('#ovPanel .pips')].some(e=>getComputedStyle(e).position==='fixed'||e.offsetHeight>40)) bad.push('pips layout'); if(id!=='combustion') document.querySelector('#ovPanel [data-act=cardInfo]').click(); }
       IB.UI.showOverlay(null); [IBGame.R,IBGame.save]=keep; return bad.join('; '); })()""")
     check(ctx, 'upgrade cards list every evolution and partner, most owned first', r == '', r)
+    # the "Resume does nothing" glitch: Build pressed twice between levels, then Back. Whatever the order, you must end on the right screen
+    r = await ev("""(async()=>{ const keep=[IBGame.R,IBGame.save,IBGame.mode,IBGame.paused], bad=[], w=()=>new Promise(r=>setTimeout(r,30)); const s=IB.Save.fresh(); s.settings.tips=false; IBGame.save=s; IBGame.R=null; const click=q=>{const e=[...document.querySelectorAll(q)].find(e=>e.offsetParent); if(e) e.click(); return !!e;};
+      IBGame.newRun(1); if(IBGame.R.phase==='starter') IBGame.pickStarter(0); const R=IBGame.R;
+      const enter=ph=>{ IB.UI.showOverlay(null); if(ph==='play'){R.phase='level'; IBGame.mode='play'; IBGame.paused=false;} else { R.phase='draft'; R.draftsLeft=1; R.cards=IB.Flow.deal(R); IBGame.mode='between'; IBGame.paused=false; IB.UI.showOverlay('draft'); } };
+      const B={build:()=>document.getElementById('buildBtn').click(), back:()=>click('#ovPanel [data-act=back]'), resume:()=>click('#ovPanel [data-act=resume]'), obuild:()=>click('#ovPanel [data-act=build]'), esc:()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}))};
+      for(const ph of ['play','draft']) for(let n=0;n<220;n++){ enter(ph); const seq=[]; let x=n*7919+3; for(let i=0;i<6;i++){ const k=Object.keys(B)[x%5]; x=Math.floor(x/5)+n; seq.push(k); B[k](); }
+        for(let i=0;i<4 && !(ph==='play'? (IB.UI.curOv()===null && !IBGame.paused) : IB.UI.curOv()==='draft');i++){ if(!B.resume()) B.back(); }
+        const ok=ph==='play'? IB.UI.curOv()===null && !IBGame.paused && IBGame.mode==='play' : IB.UI.curOv()==='draft'; if(!ok){ bad.push(ph+': '+seq.join('>')+' -> '+IB.UI.curOv()); if(bad.length>2) break; } if(IBGame.fullOpen) IB.UI.closeFull(); }
+      IB.UI.showOverlay(null); [IBGame.R,IBGame.save,IBGame.mode,IBGame.paused]=keep; return bad.join(' | '); })()""")
+    check(ctx, 'Build, Back, Resume and Escape in any order always lead back to the run', r == '', r)
+    # a huge build: every icon fits in the bar
+    r = await ev("""(async()=>{ const keep=[IBGame.R,IBGame.save,IBGame.mode,IBGame.paused], s=IB.Save.fresh(); s.settings.tips=false; const R=IB.Flow.start(s,{seed:3}); for(const u of IB.Upgrades.list.slice(0,60)) R.upg[u.id]=3; IBGame.R=R; IBGame.save=s; IB.UI.hud(R); await new Promise(r=>setTimeout(r,60)); IB.UI.hud(R); const st=document.getElementById('strip'), b=st.getBoundingClientRect(); let out=0; if(b.width) for(const e of st.querySelectorAll('.ic.fam')){ const q=e.getBoundingClientRect(); if(q.right>b.right+1||q.bottom>b.bottom+2||q.top<b.top-2) out++; } const n=st.querySelectorAll('.ic.fam').length; for(const c of document.querySelectorAll('.lower .rs')){ const o=c.getBoundingClientRect(); if(!o.width) continue; for(const t of c.querySelectorAll('span,b')){ const q=t.getBoundingClientRect(); if(q.top<o.top-1||q.bottom>o.bottom+1) out+=100; } } [IBGame.R,IBGame.save,IBGame.mode,IBGame.paused]=keep; return b.width? out+'/'+n : 'hidden'; })()""")
+    check(ctx, 'a build of 60 upgrades fits completely in the bar', r in ('0/60', 'hidden'), r)
     # scrolling: clicking something never throws you back to the top (tabs, upgrades, buttons), in the Workshop and elsewhere
     scr = await ev("""(async()=>{ const out=[], wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))), box=q=>{const el=document.querySelector(q); return el}, deep=root=>[root,...root.querySelectorAll('*')].filter(e=>e.scrollHeight>e.clientHeight+30 && /auto|scroll/.test(getComputedStyle(e).overflowY));
       const s=IBGame.save, pts=s.points; s.points=1e6; const F=document.getElementById('full'); IB.UI.showFull('shop'); await wait();
@@ -452,6 +465,12 @@ async def lag_guard(b):
     await pg.click('#popup button[data-act=popOk]'); await pg.wait_for_timeout(100); check(ctx, 'the pop-up closes', await ev("document.getElementById('popup').hidden"))
     check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await pg.close()
 
+async def no_flashes(b):
+    """No evolution may light up a large part of the screen at once (tests/flash_check.py checks all of them)."""
+    ctx = 'no flashes'; pg, errs = await new_page(b, (900, 640)); pg.set_default_timeout(120000); await pg.goto(GAME); await pg.wait_for_timeout(400); ev = pg.evaluate
+    fl = re.search(r'JS=r"""(.*?)"""', open(os.path.join(ROOT, 'tests', 'flash_check.py')).read(), re.S).group(1).replace('IB.Upgrades.evos)', "IB.Upgrades.evos.filter(e=>['syncopation','rubberreality','inferno','colossus','faultquake','seismic','goldrush','martyr','phoenix','vampire','zengarden','sonicboom'].includes(e.id)))").replace('IB.Abilities.list)', 'IB.Abilities.list.slice(0,0))').replace("return out.slice(0,45).map(x=>x.join(' ')).join('\\n')", 'return out')
+    r = await ev('(' + fl + ')()'); check(ctx, 'evolutions never flash the screen', all(x[1] <= .3 for x in r), r[:4])
+
 async def phone_bar(b):
     """The paddle bar must be fully on screen in every phone situation, also when the page is taller than what the host app shows."""
     ctx = 'phone paddle bar'; START = "()=>{IBGame.save.settings.tips=false;IBGame.newRun(1);if(IBGame.R.phase==='starter')IBGame.pickStarter(0);IB.UI.showOverlay(null)}"
@@ -473,7 +492,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         for fn in [full_flow(b), frame_ctx(b, 'sandbox-strict', 'allow-scripts', False), frame_ctx(b, 'sandbox-lock', 'allow-scripts allow-same-origin allow-pointer-lock', False),
-                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b), phone_bar(b), lag_guard(b)]:
+                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b), phone_bar(b), no_flashes(b), lag_guard(b)]:
             try: await fn
             except Exception as e: check('crash', 'context crashed', False, ' '.join(str(e).splitlines()[:6]))
         await b.close()

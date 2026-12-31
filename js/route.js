@@ -53,6 +53,7 @@ IB.Route = (() => {
     event: { name: 'Event', icon: 'dice', text: 'A choice, then a normal level.', give: ['A deal: relics, ranks or bonuses', 'Then a normal level + upgrade pick'], take: ['Most deals cost a life, a curse, scrap or a tougher level'] },
     recovery: { name: 'Recovery', icon: 'reconstruct', text: 'Rest, then a normal level.', give: ['Pick one: +1 life, remove a curse, nets or energy', 'Then a normal level + upgrade pick'], take: [] },
     vault: { name: 'Research vault', icon: 'flask', text: 'Study, then a normal level.', give: ['Pick 1 project: evolutions, ranks, new upgrades, trades', 'Then a normal level + upgrade pick'], take: [] },
+    arena: { name: 'Arena', icon: 'rm_gauntlet', text: 'A special fight.', give: [], take: [] }, wonder: { name: 'Wonder', icon: 'rm_well', text: 'A strange place.', give: [], take: [] }, casino: { name: 'Casino', icon: 'rm_slot', text: 'A gamble.', give: [], take: [] },
     boss: { name: 'Boss', icon: 'crown', text: 'A machine with its own rules.', give: ['Big points and a relic', '2 upgrade picks after it'], take: ['Very tough'] },
   };
   /** 2–3 route options for the level after `R.level`. */
@@ -60,11 +61,12 @@ IB.Route = (() => {
     const next = R.level + 1;
     if (next % C.scale.bossEvery === 0) { const o = [{ kind: 'boss' }]; if (R.M.routes.recovery) o.push({ kind: 'recovery', then: 'boss' }); return o; }
     const pool = ['battle', 'elite', 'event'];
-    for (const k of ['merchant', 'treasure', 'recovery', 'vault']) if (R.M.routes[k]) pool.push(k);
+    for (const k of ['merchant', 'treasure', 'recovery', 'vault', 'arena', 'wonder', 'casino']) if (R.M.routes[k] && (k !== 'treasure' || next - (R.lastTreasure || -9) >= 5)) pool.push(k);   // treasure rooms pay so much that they need a break of 5 levels
     if (R.curses.includes('greed')) pool.push('elite', 'elite');
     const n = (next < 3 ? 2 : 3) + (R.M.routeExtra || 0), out = [];
     out.push({ kind: next < 3 ? 'battle' : pick(['battle', 'battle', 'elite'], R.rng) });
     for (const k of shuffle(pool.slice(), R.rng)) { if (out.length >= n) break; if (!out.some(o => o.kind === k)) out.push({ kind: k }); }
+    if (out.some(o => o.kind === 'treasure')) R.lastTreasure = next;
     return out;
   }
   /* ---------------- merchant ---------------- */
@@ -186,5 +188,5 @@ IB.Route = (() => {
     if (x < .4) return finish({ label: 'Buy the relic', give, take: [{ t: 'scrap', n: -20 }] });
     return null;
   }
-  return { FX, describe, NODES, options, merchant, buyItem, recovery, vault, EVENTS, rollEvent, relicOption };
+  return { FX, describe, finish, NODES, options, merchant, buyItem, recovery, vault, EVENTS, rollEvent, relicOption };
 })();

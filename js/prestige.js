@@ -2,7 +2,7 @@
    applying and the Workshop works as before.
      · Reach the goal level (15, 20, 26, 33 …, counted since your last prestige) to prestige.
      · The Workshop resets, EVERY point comes back, and you earn 1 star (2 if you went 10 levels past the goal). Stars are never lost.
-     · You then spend ALL your stars again on perks (cost 1–5). More stars = new combinations.
+     · You then spend ALL your stars again on perks (cost 1–15). More stars = new combinations.
      · Need more stars? Lock up to 3 of your 5 most-used branches until the next prestige: +1 star each, this time.
      · Every perk you try leaves +10% damage and points forever.
    save.prestige = { times, stars, perks, locked, used: {perkId: 1}, since, last: [upgrade ids of the last run] }
@@ -56,6 +56,23 @@ IB.Prestige = (() => {
     { id: 'echoes', name: 'Double Hit', cost: 4, icon: 'recursion', text: 'Every hit lands twice (the second at 60%)',
       hooks: { hit(R, r, ev) { const t = ev.t, raw = ev.raw; if (!t.alive) return; S.later(R, .16, () => { if (!t.alive) return; IB.Bus.emit('beat', { x: cx(t), y: cy(t) }); S.damage(R, t, raw * .6, { type: 'impact', src: 'echoes', depth: 1, proc: .5, canCrit: true }); }); } } },
     { id: 'masterwork', name: 'Masterwork', cost: 5, icon: 'crown', text: 'Every endless (∞) Workshop upgrade is 25% stronger', rank: (n, r) => n.max === Infinity && n.kind === 'scale' && n.branch !== 'exploration' ? Math.floor(r * 1.25) : r },
+    /* ── 6 stars and more: for players who keep prestiging ── */
+    { id: 'piper', name: 'Pied Piper', cost: 6, icon: 'robot', text: 'Every bot fights for you, in every level', sale: ['bots', .5],
+      hooks: { tick(R) { for (const e of R.enemies) if (e.alive && !(e.hackT > 0)) IB.Enemies.hack(R, e, 1e6, 1.5); } } },
+    { id: 'cardshark', name: 'Card Shark', cost: 6, icon: 'cards', text: 'Take 2 cards at every upgrade pick, not 1', meta(X) { X.pickTwo = true; } },
+    { id: 'midasland', name: 'Golden Wall', cost: 6, icon: 'treasure', text: '1 in 4 bricks is gold and pays 6 times the points', sale: ['economy', .5],
+      hooks: { levelStart(R) { for (const b of R.bricks) if (!b.boss && b.type !== 'gold' && R.rng() < .25) { b.type = 'gold'; b.reward *= 6; b.armor = 0; b.dirty = true; } } } },
+    { id: 'mirrorworld', name: 'Mirror World', cost: 7, icon: 'rm_mirror', text: 'Your hits also land on the opposite side of the wall',
+      hooks: { hit(R, r, ev) { const x = C.W - ev.x, L = S.near(R, x, ev.y, 130).filter(t => t !== ev.t); if (!L.length) return; const t = L[0], raw = ev.raw; S.later(R, .05, () => { if (!t.alive) return; IB.Bus.emit('beat', { x: cx(t), y: cy(t) }); S.damage(R, t, raw, { type: 'impact', src: 'mirrorworld', depth: 1, proc: .5, canCrit: true }); }); } } },
+    { id: 'timelord', name: 'Time Lord', cost: 7, icon: 'hourglass', text: 'The game speeds up half as fast', sale: ['time', .5], hooks: { mods(R, r, m) { m.escal *= .5; } } },
+    { id: 'wildcard', name: 'Fast Evolution', cost: 8, icon: 'evo', text: 'Evolutions need only rank 1 in both upgrades', meta(X) { X.evoRank = 1; X.evoLuck += .5; } },
+    { id: 'fullhouse', name: 'Full House', cost: 8, icon: 'power', text: '3 active slots, and actives recharge twice as fast', sale: ['abilities', .5], meta(X) { X.slots = 3; X.fastActives = .5; } },
+    { id: 'infinity', name: 'Infinity Engine', cost: 9, icon: 'engine', text: '+25% damage for every evolution you have', hooks: { mods(R, r, m) { m.dmg *= 1 + .25 * Object.keys(R.evo).length; } } },
+    { id: 'ninelives', name: 'Nine Lives', cost: 10, icon: 'reconstruct', text: 'Start with 9 lives. Losing one cracks the whole wall in half', start(R) { R.lives = Math.max(R.lives, 9); },
+      hooks: { lifeLost(R) { for (const t of R.bricks) if (t.alive && !t.boss && !t.indestructible) { t.hp = Math.max(1e-9, t.hp - t.maxHp * .5); t.dirty = true; } } } },
+    { id: 'wholedeck', name: 'The Whole Deck', cost: 12, icon: 'cards', text: 'Every upgrade pick shows 10 cards', meta(X) { X.choices = Math.max(X.choices, 10); } },
+    { id: 'overlord', name: 'Overlord', cost: 15, icon: 'crown', text: 'Start every run with 4 random evolutions',
+      start(R) { for (let i = 0; i < 4; i++) { const E = IB.Upgrades.evos.filter(e => !R.evo[e.id] && e.needs.every(k => !['active', 'hunter'].includes(IB.Upgrades.byId[k].cat))), e = IB.U.pick(E, R.rng), n = R.M.evoRank || 3; for (const k of e.needs) S.addUpgrade(R, k, Math.max(0, n - (R.upg[k] || 0)), true); IB.Upgrades.take(R, { kind: 'evo', id: e.id }); } } },
   ];
   const byId = {}; for (const m of L) byId[m.id] = m;
   const LOCKABLE = ['impact', 'manufacturing', 'paddle', 'demolition', 'elements', 'automation', 'defense', 'time', 'energy', 'economy', 'research', 'pickups', 'keystones'];

@@ -47,7 +47,7 @@ IB.Sim = (() => {
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['autocast', 'floor', 'rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['repair', 'hackEnd', 'empPulse', 'rigged', 'harpoon', 'autocast', 'floor', 'rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
@@ -101,11 +101,11 @@ IB.Sim = (() => {
     R.level = n; R.state = 'serve';
     const info = IB.Levels.build(R, n, kind || R.nextLevel.kind || 'battle');
     if (!R.path) R.path = []; const lastSt = R.path[R.path.length - 1];
-    if (!lastSt || lastSt.lvl !== n) R.path.push({ lvl: n, k: info.kind || kind || 'battle', via: R.pendingVia || null, alts: R.pendingAlts || [], pick: R.pendingPick || null, m: R.pendingMarks || [] });
+    if (!lastSt || lastSt.lvl !== n) R.path.push({ lvl: n, k: (info.kind !== 'boss' && R.room) || info.kind || kind || 'battle', via: R.pendingVia || null, alts: R.pendingAlts || [], pick: R.pendingPick || null, m: R.pendingMarks || [] });
     R.pendingVia = R.pendingAlts = R.pendingPick = R.pendingMarks = null;
     R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
     if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
-    R.playT = 0; IB.Dares.build(R, info);
+    R.playT = 0; R.rage = 0; IB.Dares.build(R, info); IB.Rooms.build(R, info);
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0; R.ents = []; R.dam = 0; R.prey = null;
     IB.Status.clear(); R.hash.clear();
     // "This level" pickups (Pickup Vault) end with the level. Their stat changes (tempMod) and hooks MUST be rebuilt here,
@@ -185,6 +185,7 @@ IB.Sim = (() => {
     if (ty === 'ability') amt *= M.abilityPower;
     if (!o.direct) amt *= M.secondaryAll * R.mod.secondary;
     if (t.boss || t.elite) amt *= M.bossDmg;
+    if (t.enemy) amt *= M.botDmg * (R.mod.bot || 1) * (t.stunT > 0 || t.hook || R.rage ? 1.5 + (M.botOpen || 0) : 1);   // bots: stunned, hooked or angry ones take more
     if (M.momentum) amt *= 1 + Math.min(2, M.momentum * R.level);
     if (o.src && R.synCount && R.synCount[o.src]) amt *= 1 + .1 * R.synCount[o.src];
     if (o.src && R.mastery && R.mastery[o.src]) amt *= 1 + .03 * R.mastery[o.src];
@@ -346,7 +347,7 @@ IB.Sim = (() => {
         if (p.x < -20 || p.x > C.W + 20 || p.y < -40 || p.y > C.H + 20) { p.alive = false; break; }
         const hits = query(R, p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r, out);
         for (const t of hits) {
-          if (p.hit && p.hit.has(t)) continue;
+          if (p.hit && p.hit.has(t) || p.botsOnly && !t.enemy) continue;   // botsOnly: flak flies over the wall
           if (p.x + p.r < t.x || p.x - p.r > t.x + t.w || p.y + p.r < t.y || p.y - p.r > t.y + t.h) continue;
           const ev = damage(R, t, p.raw, { type: p.type, src: p.src, depth: p.depth, proc: p.proc, x: p.x, y: p.y, element: p.element, canCrit: p.canCrit });
           if (p.onHit) p.onHit(R, p, t, ev);
@@ -643,7 +644,7 @@ IB.Sim = (() => {
       k.vx = (k.vx || 0) + clamp(tvx - (k.vx || 0), -260 * dt * Math.max(1, pull), 260 * dt * Math.max(1, pull));
       k.x = clamp(k.x + k.vx * dt, 14, C.W - 14);
       if (k.y > C.H + 20) k.alive = false;
-      else if (k.y + 12 >= p.y && k.y - 12 <= p.y + p.h && Math.abs(k.x - p.x) <= p.w / 2 + 12) { k.alive = false; IB.Pickups.collect(R, k.id); }
+      else if (k.y + 12 >= p.y && k.y - 12 <= p.y + p.h && Math.abs(k.x - p.x) <= p.w / 2 + 12) { k.alive = false; IB.Pickups.collect(R, k.id, k); }
     }
     R.pickups = R.pickups.filter(k => k.alive);
   }

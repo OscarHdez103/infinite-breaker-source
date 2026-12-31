@@ -40,7 +40,7 @@ IB.Theme = (() => {
     return cur;
   }
   /* Category colours for upgrade emblems: distinct but muted, readable on every palette. */
-  const CAT = { ball: '#6f93b8', destruction: '#c9714a', status: '#9b7cc0', paddle: '#c9a44e', resource: '#cf8f45', active: '#d07f66', automation: '#82964f', time: '#4fa3a0',
+  const CAT = { ball: '#6f93b8', destruction: '#c9714a', status: '#9b7cc0', paddle: '#c9a44e', resource: '#cf8f45', active: '#d07f66', hunter: '#6fa38c', automation: '#82964f', time: '#4fa3a0',
     defense: '#6a82b8', economy: '#c2a032', build: '#b75468', evolution: '#c78452', curse: '#a8455a', good: '#6aa865', bad: '#c4503e', workshop: '#8e8a80' };
   return { P, apply, get: () => cur, CAT };
 })();

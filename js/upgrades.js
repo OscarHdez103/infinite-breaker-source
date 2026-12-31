@@ -44,7 +44,7 @@ IB.Upgrades = (() => {
       const rate = Math.min(4, .5 + r * .35) * dt;
       for (const b of R.balls) { if (b.stuck || b.held || (!b.main && r < 5)) continue;
         if (b.vy > 0 && b.y > C.H * .55) continue;
-        const t = S.nearest(R, b.x, b.y, null, x => x.bounty || x.weak) || S.nearest(R, b.x, b.y);
+        const t = S.nearest(R, b.x, b.y, null, x => x.bounty || x.weak || x.work > 0) || S.nearest(R, b.x, b.y);
         if (t) S.steerBall(b, cx(t), cy(t), rate); }
     }, preHit(R, r, ev) { if (r > 10) ev.raw *= 1 + (r - 10) * .04; } } });
   fam({ id: 'orbitals', name: 'Orbital Satellites', cat: 'ball', tags: ['multiball', 'impact'], syn: ['replication', 'fusion'],
@@ -368,6 +368,42 @@ IB.Upgrades = (() => {
     text: 'An active spends ALL your energy. The more you had, the harder it hits.',
     desc: r => `Actives spend your whole energy bar. Every point above the cost adds +${(IB.Abilities.allIn(r) * 100).toFixed(1)}% strength.`, hooks: {} });
 
+  /* ── Bot hunting: the answer to repairing and shielding bots. Offered from level 6 (bots appear at level 8). ── */
+  const bots = R => R.enemies.filter(e => e.alive), nearBot = (R, x, y) => { let b = null, bd = 1e12; for (const e of bots(R)) { if (e.hackT > 0) continue; const d = dist2(x, y, cx(e), cy(e)); if (d < bd) { bd = d; b = e; } } return b; };
+  const botsSoon = R => R.level >= 6;
+  const rig = (R, t) => { if (t && t.alive && !t.rigged && !t.boss) { t.rigged = true; t.dirty = true; } };
+  fam({ id: 'flak', name: 'Flak Gun', cat: 'hunter', tags: ['summon', 'bots'], syn: ['turret', 'emp', 'harpoon'], needs: botsSoon,
+    text: 'A paddle gun that hunts bots. With no bots left it shoots bricks.',
+    desc: r => `Fires a homing burst every ${Math.max(.45, 1.6 - r * .08).toFixed(2)}s at the nearest bot for ${(.9 + r * .35).toFixed(1)}× ball damage. Flak flies over the wall. With no bots around it shoots bricks for 40% of that.`,
+    hooks: { tick(R, r, dt) { R.counters.flak = (R.counters.flak || 0) + dt * (R.ocf || 1); if (R.counters.flak < Math.max(.45, 1.6 - r * .08)) return; R.counters.flak = 0; const p = R.paddle, e = nearBot(R, p.x, p.y), t = e || S.nearest(R, p.x, p.y - 200); if (!t) return; const a = Math.atan2(cy(t) - p.y, cx(t) - p.x);
+      for (const o of [-.12, 0, .12]) S.shoot(R, { x: p.x, y: p.y - 8, vx: Math.cos(a + o) * 820, vy: Math.sin(a + o) * 820, raw: (.9 + r * .35) * (e ? 1 : .4) / 3, type: 'turret', src: 'flak', r: 5, life: 2.2, home: e ? 9 : 2, target: t, botsOnly: !!e, depth: 1, proc: .3, kind: 'bolt' }); } } });
+  fam({ id: 'emp', name: 'EMP Pulse', cat: 'hunter', tags: ['shock', 'bots'], syn: ['timing', 'flak', 'chain'], needs: botsSoon,
+    text: 'Every few paddle rebounds a pulse stuns every bot. Stunned bots take 50% more damage.',
+    desc: r => `Every ${Math.max(2, 6 - (r >> 1))} paddle rebounds a pulse stuns all bots for ${(1.4 + r * .2).toFixed(1)}s and deals them ${(.6 + r * .25).toFixed(1)}× ball damage. It stops repairs and drops shields. It also strips an armor plate from 5 bricks.`,
+    milestones: { 5: 'Perfect rebounds count double.' },
+    hooks: { paddle(R, r, ev) { const c = R.counters; c.emp = (c.emp || 0) + (r >= 5 && ev.perfect ? 2 : 1); if (c.emp < Math.max(2, 6 - (r >> 1))) return; c.emp = 0; const p = R.paddle; IB.Bus.emit('emp', { x: p.x, y: p.y });
+      for (const e of bots(R)) { IB.Enemies.stun(R, e, 1.4 + r * .2); S.damage(R, e, .6 + r * .25, { type: 'shock', src: 'emp', depth: 1, proc: .3 }); }
+      R.bricks.filter(t => t.alive && t.armor > 0).slice(0, 5).forEach(t => { t.armor--; }); S.run(R, 'empPulse', { ball: ev.ball }); } } });
+  fam({ id: 'hacker', name: 'Hacker', cat: 'hunter', tags: ['summon', 'bots'], syn: ['conversion', 'emp', 'sabotage'], needs: botsSoon,
+    text: 'Hacks a bot now and then: it bombs the wall for you until the hack ends.',
+    desc: r => `Every ${Math.max(6, 15 - r)}s one bot works for you for ${(5 + r * .5).toFixed(1)}s, shooting bricks every 0.7s for ${(1 + r * .3).toFixed(1)}× ball damage. When the hack ends it is stunned.`,
+    milestones: { 5: 'Hacks two bots at once.' },
+    hooks: { tick(R, r, dt) { const c = R.counters; c.hak = (c.hak ?? Math.max(6, 15 - r) - 3) + dt; if (c.hak < Math.max(6, 15 - r)) return; const L = bots(R).filter(e => !(e.hackT > 0) && !e.hook); if (!L.length) return; c.hak = 0; for (const e of IB.U.shuffle(L, R.rng).slice(0, r >= 5 ? 2 : 1)) { IB.Enemies.hack(R, e, 5 + r * .5, 1 + r * .3); IB.Bus.emit('pickupText', { x: cx(e), y: e.y - 12, text: 'Hacked!', good: true }); } } } });
+  fam({ id: 'sabotage', name: 'Sabotage', cat: 'hunter', tags: ['blast', 'bots'], syn: ['charges', 'hacker', 'mines'], needs: botsSoon,
+    text: 'Bricks that bots repair or shield are rigged: the next hit blows them up.',
+    desc: r => `Repairs heal half as much and rig the brick: its next hit explodes for ${(2 + r * .6).toFixed(1)}× ball damage. You also rig one brick yourself every ${Math.max(2, 6 - r * .3).toFixed(1)}s.`,
+    hooks: { repair(R, r, ev) { const t = ev.t; t.hp -= t.maxHp * IB.Enemies.FIX[Math.min(2, (t.fix || 1) - 1)] * .5 * (1 - (R.M.botRust || 0)); rig(R, t); },
+      tick(R, r, dt) { const c = R.counters; c.rig = (c.rig || 0) + dt; for (const e of R.enemies) if (e.alive && e.shielding) rig(R, e.shielding); if (c.rig < Math.max(2, 6 - r * .3)) return; c.rig = 0; const L = R.bricks.filter(t => t.alive && !t.indestructible && !t.rigged && !t.boss); if (L.length) rig(R, IB.U.pick(L, R.rng)); },
+      hit(R, r, ev) { const t = ev.t; if (!t.rigged) return; t.rigged = false; S.later(R, .04, () => S.areaDamage(R, cx(t), cy(t), 95, (2 + r * .6) * (ev.ball ? ev.ball.power : 1), { type: 'explosion', src: 'sabotage', depth: 1, proc: .4, max: 9 })); S.run(R, 'rigged', { t }); } } });
+  fam({ id: 'scrapyard', name: 'Scrapyard', cat: 'hunter', tags: ['economy', 'bots'], syn: ['conversion', 'forge', 'flak'], needs: botsSoon,
+    text: 'Every bot you destroy makes you stronger for the rest of the run.',
+    desc: r => `+${(1.2 + r * .3).toFixed(1)}% damage for every bot destroyed this run (up to +${Math.min(200, 40 + r * 10)}%), and +2 scrap each.`,
+    hooks: { mods(R, r, m) { m.dmg *= 1 + Math.min(Math.min(2, .4 + r * .1), (R.stats.bots || 0) * (.012 + r * .003)); }, kill(R, r, ev) { if (ev.t.enemy) R.scrap += 2; } } });
+  fam({ id: 'harpoon', name: 'Harpoon', cat: 'hunter', tags: ['impact', 'bots'], syn: ['tether', 'magnet', 'flak'], needs: botsSoon,
+    text: 'The paddle spears a bot and drags it down, right into the path of your ball.',
+    desc: r => `Every ${Math.max(3.5, 9 - r * .4).toFixed(1)}s a harpoon hits the nearest bot for ${(1.5 + r * .5).toFixed(1)}× ball damage and holds it just above your paddle for 2.5s. It cannot act and takes 50% more damage there.`,
+    hooks: { tick(R, r, dt) { const c = R.counters; c.harp = (c.harp || 0) + dt; if (c.harp < Math.max(3.5, 9 - r * .4)) return; const p = R.paddle, e = nearBot(R, p.x, p.y); if (!e || e.hook) return; c.harp = 0; IB.Enemies.stun(R, e, .01); e.hook = { t: 2.5 }; S.run(R, 'harpoon', { e }); S.damage(R, e, 1.5 + r * .5, { type: 'impact', src: 'harpoon', depth: 1, proc: .5, canCrit: true }); } } });
+
   fam({ id: 'combo', name: 'Combo Investment', cat: 'resource', tags: ['blast', 'economy'], syn: ['replication', 'chain'],
     text: 'Combo streaks pay out in bursts of force and scrap.',
     desc: r => `Every ${Math.max(4, 12 - r)} combo releases a burst (${(.5 + r * .15).toFixed(2)}× × √combo, radius 1 brick width) and +0.5 scrap. Combo's point bonus doubles (to +2% per step, up to +100%).`,
@@ -387,7 +423,7 @@ IB.Upgrades = (() => {
       paddle(R, r, ev) { if (ev.perfect && R.M.cross.perfTurret) turretFire(R, r, 3); } } });
   fam({ id: 'drone', name: 'Interceptor Drone', cat: 'automation', tags: ['summon', 'defense'], syn: ['net', 'turret'],
     text: 'A drone shoots down hostile projectiles and strikes bricks between interceptions.',
-    desc: r => `Intercepts a projectile every ${Math.max(.35, 1.2 - r * .08).toFixed(2)}s withwithin 2.5 brick widths; otherwise strikes a brick for ${(.8 + r * .25).toFixed(2)}× every 2.5s.${r >= 3 ? ' Rebuilds a safety-net charge every 30 real seconds.' : ''}`,
+    desc: r => `Intercepts a projectile every ${Math.max(.35, 1.2 - r * .08).toFixed(2)}s within 2.5 brick widths; otherwise strikes a brick for ${(.8 + r * .25).toFixed(2)}× every 2.5s.${r >= 3 ? ' Rebuilds a safety-net charge every 30 real seconds.' : ''}`,
     milestones: { 3: 'Rebuilds a safety-net charge every 30 real seconds.' },
     hooks: { tick(R, r, dt) { const d = R.droneS ||= { cd: 0, atk: 0, net: 0 }; const odt = dt * (R.ocf || 1); d.cd -= odt; d.atk += odt; d.net += R.rdt || 0;
       const p = R.paddle, dx = p.x + Math.cos(R.realT * 2) * 80, dy = p.y - 90; R.droneXY = [dx, dy];
@@ -398,7 +434,7 @@ IB.Upgrades = (() => {
     text: 'Periodic shells target the densest cluster after a short telegraph.',
     desc: r => `Every ${Math.max(2.5, 8 - r * .45).toFixed(1)}s a shell lands on the densest cluster: ${(1 + r * .4).toFixed(1)}× within ${IB.U.bw(85 + r * 4)}.`,
     hooks: { tick(R, r, dt) { R.counters.art = (R.counters.art || 0) + dt * (R.evo.siegeworks ? 1.4 : 1) * (R.ocf || 1); if (R.counters.art < Math.max(2.5, 8 - r * .45)) return; R.counters.art = 0;
-      const alive = R.bricks.filter(t => t.alive); if (!alive.length) return; let best = null, bn = -1;
+      const alive = R.bricks.concat(R.enemies).filter(t => t.alive); if (!alive.length) return; let best = null, bn = -1;
       const marked = alive.filter(t => t.siegeMark);
       for (let i = 0; i < 16; i++) { const t = marked.length && i < 4 ? IB.U.pick(marked, R.rng) : IB.U.pick(alive, R.rng); const n = S.near(R, cx(t), cy(t), 80).length; if (n > bn) { bn = n; best = t; } }
       const x = cx(best), y = cy(best); R.zones.push({ kind: 'target', x, y, rad: 85 + r * 4, t: .6 });
@@ -612,12 +648,15 @@ IB.Upgrades = (() => {
       const b = ev.ball, sp = Math.hypot(b.vx, b.vy), a0 = Math.atan2(b.vx, -b.vy);
       for (const d of [-.44, .44]) { const g = S.spawnBall(R, b.x, b.y, { power: b.power * (.5 + r * .05), src: 'splitter', ghost: true, life: 2.5 + r * .2 }); if (g) { g.vx = Math.sin(a0 + d) * sp; g.vy = -Math.cos(a0 + d) * sp; } } } } });
   fam({ id: 'anchor', name: 'Temporal Anchor', cat: 'time', tags: ['time', 'defense'], syn: ['emergency', 'lastball', 'timebank'],
-    text: 'When your last ball falls, rewind it two seconds instead of losing a life.',
-    desc: r => `${Math.min(4, 1 + Math.floor(r / 3))} rewind${r >= 3 ? 's' : ''} per level: the last ball returns to where it was 2 game-seconds ago.${r > 9 ? ` Rewinds also strike for ${(1 + (r - 9) * .4).toFixed(1)}×.` : ''}`,
+    text: 'Your last ball falls? It jumps back in time instead. Safety nets are always used up first.',
+    desc: r => `${Math.min(4, 1 + Math.floor(r / 3))} rewind${r >= 3 ? 's' : ''} per level. It only triggers when your last ball would cost a life: the ball travels back 2 seconds, time stops for 0.6s, then it flies up again.${r > 9 ? ` Rewinds also strike for ${(1 + (r - 9) * .4).toFixed(1)}×.` : ''}`,
     hooks: { levelStart(R, r) { R.anchor = Math.min(4, 1 + Math.floor(r / 3)); },
-      ballOut(R, r, ev) { const b = ev.ball; if (ev.saved || !(R.anchor > 0) || R.balls.filter(x => x.alive && x !== b).length) return; const h = b.anchorHist; if (!h || h.length < 2) return;
-        const [x, y] = h[0]; R.anchor--; b.x = x; b.y = Math.min(y, C.H * .6); const sp = Math.hypot(b.vx, b.vy); b.vx = (R.rng() - .5) * sp * .6; b.vy = -Math.sqrt(sp * sp - b.vx * b.vx); ev.saved = true;
-        if (R.M.cross.anchorTime) S.relieve(R, 5); if (r > 9) S.areaDamage(R, x, y, 150, 1 + (r - 9) * .4, { type: 'shock', src: 'anchor', depth: 1, proc: .3, max: 12 }); S.run(R, 'rewind', { ball: b }); IB.Bus.emit('rewind', { x, y }); } } });
+      ballOut(R, r, ev) { const b = ev.ball; if (ev.saved || b.ghost || !(R.anchor > 0) || R.net.charges > 0 || R.floorT > 0 || R.balls.some(x => x.alive && x !== b && !x.ghost)) return;
+        const h = b.anchorHist, from = [b.x, C.H - 20], [x, y0] = h && h.length ? h[0] : [b.x, C.H * .5], low = Math.max(120, ...R.bricks.filter(t => t.alive && !t.indestructible).map(t => t.y + t.h));
+        // never inside or behind the wall: a clear spot between the bricks and the paddle
+        const y = clamp(Math.max(y0, low + 40), 120, C.paddle.y - 140), sp = S.ballSpeed(R) * (b.spdMult || 1), a = (R.rng() - .5) * .9;
+        R.anchor--; ev.saved = true; b.serve = false; b.x = clamp(x, 30, C.W - 30); b.y = y; b.vx = Math.sin(a) * sp; b.vy = -Math.cos(a) * sp; b.path = []; b.anchorHist = []; R.time.slow = .02; R.time.slowT = Math.max(R.time.slowT, .6);
+        if (R.M.cross.anchorTime) S.relieve(R, 5); if (r > 9) S.areaDamage(R, b.x, b.y, 150, 1 + (r - 9) * .4, { type: 'shock', src: 'anchor', depth: 1, proc: .3, max: 12 }); S.run(R, 'rewind', { ball: b }); IB.Bus.emit('rewind', { x: b.x, y: b.y, fx: from[0], fy: from[1], left: R.anchor }); } } });
   fam({ id: 'capnet', name: 'Capacitor Network', cat: 'destruction', tags: ['shock', 'status'], syn: ['chain', 'tether', 'conductor', 'catalyst'],
     text: 'Electric damage charges bricks; a fully charged brick discharges into its neighbours.',
     desc: r => `Shock damage adds charge. At ${Math.max(2, 5 - (r >> 2))} charge a brick discharges: arcs to ${R0().evo?.tesla ? 6 : 3} neighbours for ${(.6 + r * .2).toFixed(1)}× each.`,
@@ -903,7 +942,7 @@ IB.Upgrades = (() => {
     S.addUpgrade(R, c.id, c.ranks || 1);
   }
   return { list: L, byId, evos: EVO, evoById, draft, cardInfo, take, release, useBank, detonate, debris, arc, eligibleEvos, pickEvos, evoPower, defineEvos, interacts,
-    CAT_NAMES: { ball: 'Ball physics', destruction: 'Destruction', status: 'Status', paddle: 'Paddle', resource: 'Resource', active: 'Actives', automation: 'Automation', time: 'Time', defense: 'Defense', economy: 'Economy', build: 'Build-defining', evolution: 'Evolution' } };
+    CAT_NAMES: { ball: 'Ball physics', destruction: 'Destruction', status: 'Status', paddle: 'Paddle', resource: 'Resource', active: 'Actives', hunter: 'Bot hunting', automation: 'Automation', time: 'Time', defense: 'Defense', economy: 'Economy', build: 'Build-defining', evolution: 'Evolution' } };
 })();
 
 /* segment–rectangle intersection used by tethers and beams */

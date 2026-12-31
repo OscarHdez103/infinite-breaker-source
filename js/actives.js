@@ -11,7 +11,8 @@
 IB.Abilities = (() => {
   const S = IB.Sim, C = IB.CFG, St = IB.Status, { clamp, fmt } = IB.U, add = IB.Ents.add, kit = IB.Evolutions.kit;
   const cx = t => t.x + t.w / 2, cy = t => t.y + t.h / 2, has = (R, f) => (R.upg[f] || 0) > 0;
-  const live = R => R.bricks.filter(t => t.alive && !t.indestructible);
+  const wall = R => R.bricks.filter(t => t.alive && !t.indestructible);
+  const live = R => R.enemies.length ? wall(R).concat(R.enemies.filter(e => e.alive)) : wall(R);   // bots included
   const hit = (R, id, t, raw, o) => S.damage(R, t, raw, Object.assign({ type: 'ability', src: id, depth: 1, proc: .5, canCrit: true }, o));
   const area = (R, id, x, y, rad, raw, max = 24) => S.areaDamage(R, x, y, rad, raw, { type: 'ability', src: id, depth: 1, proc: .4, max });
   const fly = R => R.balls.filter(b => b.alive && !b.stuck && !b.held && !b.grabbed);
@@ -100,12 +101,12 @@ IB.Abilities = (() => {
       text: 'The 4 toughest bricks switch sides. They shoot their neighbours, then blow themselves up.', stat: c => `${(5 * c.dur).toFixed(1)}s of fire`,
       twist: ['infection', 'each explosion turns one more brick'],
       mastery: ['turns 6 bricks instead of 4', 'they shoot twice as fast', 'their final explosions are three times as strong'],
-      use(R, c) { const ts = live(R).filter(t => !t.boss && !t.traitor).sort((a, b) => b.hp - a.hp).slice(0, Math.round((ma(R, 'hijack', 3) ? 6 : 4) * c.size)); for (const t of ts) turn(R, c, t, 0); return ts.length > 0; } },
+      use(R, c) { const ts = wall(R).filter(t => !t.boss && !t.traitor).sort((a, b) => b.hp - a.hp).slice(0, Math.round((ma(R, 'hijack', 3) ? 6 : 4) * c.size)); for (const t of ts) turn(R, c, t, 0); return ts.length > 0; } },
     { id: 'quarry', name: 'Brickthrower', energy: 40, cd: 9, cost: 2400, partners: ['debris', 'collapse', 'magma', 'overkill'],
       text: 'Rips bricks out of the back row, where your ball rarely gets, and hurls them down through the wall.', stat: (c, r = 0) => `${Math.round((r >= 3 ? 8 : 5) * c.size)} boulders`,
       twist: ['magma', 'boulders leave burning pools'],
       mastery: ['throws 8 boulders instead of 5', 'torn-out bricks are destroyed', 'a second rain of boulders follows'],
-      use(R, c) { const L = live(R).filter(t => !t.boss); if (!L.length) return kit.boulder(R, 'quarry', C.W / 2, 60, 2 * c.K), true; const ts = L.sort((a, b) => a.y - b.y || R.rng() - .5).slice(0, 14);
+      use(R, c) { const L = wall(R).filter(t => !t.boss); if (!L.length) return kit.boulder(R, 'quarry', C.W / 2, 60, 2 * c.K), true; const ts = L.sort((a, b) => a.y - b.y || R.rng() - .5).slice(0, 14);
         const n = Math.round((ma(R, 'quarry', 3) ? 8 : 5) * c.size), rip = ma(R, 'quarry', 6) ? 1.01 : .5, throwAll = (list, d0) => list.forEach((t, i) => S.later(R, d0 + i * .12, () => { if (t.alive) S.damage(R, t, t.hp * rip, { type: 'ability', src: 'quarry', final: true, depth: 2 }); kit.boulder(R, 'quarry', cx(t), cy(t), 1.3 * c.K, { cap: 16 }); if (has(R, 'magma')) kit.pool(R, 'quarry', cx(t), cy(t) + 60, 3, 70, .5 * c.K, 'fire'); }));
         IB.U.shuffle(ts, R.rng); throwAll(ts.slice(0, n), 0); if (ma(R, 'quarry', 10)) throwAll(ts.slice(0, n), 1.4); } },
     { id: 'transmute', name: 'Alchemy', energy: 55, cd: 11, cost: 4500, partners: ['catalyst', 'chaos', 'poison', 'corrosion'],
@@ -199,7 +200,7 @@ IB.Abilities = (() => {
     return { k: m * pow, K: m * pow * R.M.abilityPower, m, dur: 1 + .15 * amp, size: Math.min(3, 1 + .1 * amp) };
   }
   const make = (R, id) => ({ id, cd: 0 });
-  const quick = R => { const q = R.upg.quickcharge || 0; return { cost: Math.max(.35, .94 ** q), cd: Math.max(.3, .91 ** q) }; };
+  const quick = R => { const q = R.upg.quickcharge || 0; return { cost: Math.max(.35, .94 ** q), cd: Math.max(.3, .91 ** q) * (R.M.fastActives || 1) }; };
   const costOf = (R, id) => Math.round(byId[id].energy * (R.M.overload ? .75 : 1) * quick(R).cost * (R.M.abilityCost || 1));
   const cdOf = (R, id) => Math.max(1, byId[id].cd * (1 - Math.min(.4, R.M.cdr)) * quick(R).cd);
   const usable = (R, a) => { const d = byId[a.id]; if (d.again && R.act && R.act.sticky) return true; return a.cd <= 0 && R.energy >= costOf(R, a.id) && !(a.id === 'pact' && (R.lives < 2 || (R.act && R.act.pact))); };

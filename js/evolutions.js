@@ -31,7 +31,8 @@ IB.Evolutions = (() => {
   const BR = 120;   // one brick width
   const cx = t => t.x + t.w / 2, cy = t => t.y + t.h / 2, d2 = IB.U.dist2, pick = IB.U.pick, emit = (n, o) => IB.Bus.emit(n, o);
   /* ── toolbox ── */
-  const live = R => R.bricks.filter(t => t.alive && !t.indestructible);
+  const wall = R => R.bricks.filter(t => t.alive && !t.indestructible);
+  const live = R => R.enemies.length ? wall(R).concat(R.enemies.filter(e => e.alive)) : wall(R);   // everything worth hitting, bots included
   const tough = (R, n) => live(R).sort((a, b) => b.hp - a.hp).slice(0, n);
   const some = (R, n) => IB.U.shuffle(live(R), R.rng).slice(0, n);
   const mainBall = R => R.balls.find(b => b.main && b.alive && !b.stuck) || R.balls.find(b => b.alive && !b.stuck);
@@ -60,7 +61,7 @@ IB.Evolutions = (() => {
   const freeze = (R, t) => St.apply(R, t, 'chill', 400), ignite = (R, t) => St.apply(R, t, 'heat', 400);
   const gild = (R, t) => { if (t.gilded || t.enemy || t.indestructible) return; t.gilded = true; t.reward *= 4; emit('gild', t); };
   const weak = (R, t, m = 4) => { if (t.boss || t.weak) return; t.weak = 1; t.weakMult = m; t.dirty = true; };
-  const midBricks = R => { const L = live(R); return L.length ? [L.reduce((a, t) => a + cx(t), 0) / L.length, L.reduce((a, t) => a + cy(t), 0) / L.length] : [C.W / 2, 220]; };
+  const midBricks = R => { const L = wall(R); return L.length ? [L.reduce((a, t) => a + cx(t), 0) / L.length, L.reduce((a, t) => a + cy(t), 0) / L.length] : [C.W / 2, 220]; };
   const dense = R => { let b = null, bn = -1; for (const t of some(R, 14)) { const n = S.near(R, cx(t), cy(t), 150).length; if (n > bn) { bn = n; b = t; } } return b; };
   const kick = (b, ang) => { const sp = Math.hypot(b.vx, b.vy); b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp; };
   const chill = (R, t, n) => St.apply(R, t, 'chill', n), heat = (R, t, n) => St.apply(R, t, 'heat', n);
@@ -405,7 +406,7 @@ IB.Evolutions = (() => {
   ev('vengeance', 'Vengeful Spirits', 'bloodpact', 'compensation', 'Every life you have lost this run haunts the wall as a spirit that attacks bricks on its own, in every level (up to 5).',
     { levelStart(R, r) { spirits(R, r); }, lifeLost(R, r) { spirits(R, r); } });
   ev('vampire', 'Vampire', 'bloodpact', 'executioner', 'Your paddle feeds: every rebound drains 6% health from the 8 toughest bricks, and every 40 kills the blood grows a safety-net charge.',
-    { paddle(R, r) { for (const t of tough(R, 8)) { emit('arc', { x1: cx(t), y1: cy(t), x2: R.paddle.x, y2: R.paddle.y, col: 'rgba(168,67,58,.55)' }); drain(R, t, .06, 'vampire'); dmg(R, t, .4 * r, 'vampire'); } }, kill(R) { if (cnt(R, 'vmp', 40)) R.net.charges = Math.min(8, R.net.charges + 1); } });
+    { paddle(R, r) { let i = 0; for (const t of tough(R, 8)) { if (i++ < 3) emit('arc', { x1: cx(t), y1: cy(t), x2: R.paddle.x, y2: R.paddle.y, col: 'rgba(168,67,58,.4)' }); drain(R, t, .06, 'vampire'); dmg(R, t, .4 * r, 'vampire'); } }, kill(R) { if (cnt(R, 'vmp', 40)) R.net.charges = Math.min(8, R.net.charges + 1); } });
   ev('phoenix', 'Phoenix', 'streak', 'reconstruct', 'When you lose a life, the ball rises from the ashes instead: the life is kept and a wave of fire sweeps the wall (once every 4 levels).',
     { lifeLost(R, r) { if (R.level < (R.stats.phx || 0)) return; R.stats.phx = R.level + 4; R.lives++; emit('eventResult', { text: 'Phoenix: life kept!' }); for (const t of live(R)) { dmg(R, t, 2 * r, 'phoenix', { type: 'fire' }); if (t.alive) ignite(R, t); } add(R, 'slam', { src: 'phoenix', side: 'all', life: .8, col: '#d9622a', r: 0 }); } });
   ev('champion', 'Champion’s Spirit', 'streak', 'flawless', 'Your unbroken record takes shape: a champion fights beside the ball and grows with every flawless level and every streak.',
@@ -441,6 +442,34 @@ IB.Evolutions = (() => {
     { paddle(R, r, e) { if (!e.perfect || !cnt(R, 'hal3', 3)) return; const n = (R.ents || []).filter(x => x.src === 'halo').length; if (n < 5) add(R, 'halo', { src: 'halo', life: 1e9, r: 42 + n * 17, cap: 5, every: .2, move(R, h) { const b = mainBall(R); if (b) { h.x = b.x; h.y = b.y; } else h.y = -300; }, pulse(R, h) { for (const t of S.near(R, h.x, h.y, h.r + 30).slice(0, 5)) dmg(R, t, .3 * r, 'halo'); } }); } });
   ev('judgement', 'Judgement', 'ascension', 'conductor', 'Each Perfect rebound calls a pillar of light onto the toughest brick. The more Ascension stacks, the harder it falls.',
     { paddle(R, r, e) { if (!e.perfect) return; const t = tough(R, 1)[0], k = 2 + .12 * (R.asc || 0) + .25 * (R.counters.jdg = (R.counters.jdg || 0) + 1); if (t) { beam(R, cx(t), 0, cx(t), t.y + t.h, 50, .6 * r * e.ball.power, 'judgement', { col: '#f4ead0', life: .5 }); dmg(R, t, Math.min(12, k) * r * e.ball.power, 'judgement', { ignoreArmor: true }); } } });
+
+  /* ================= BOT HUNTING ================= */
+  const bots = R => R.enemies.filter(e => e.alive);
+  ev('skysweeper', 'Skysweeper', 'flak', 'turret', 'Flak that hits a bot bursts into 4 rockets that dive into the wall.',
+    { projHit(R, r, e) { if (e.p.src !== 'flak' || !e.t.enemy || !ready(R, 'sky', .3)) return; for (let i = 0; i < 4; i++) S.shoot(R, { x: e.p.x, y: e.p.y, vx: (i - 1.5) * 170, vy: 260, raw: 1.1 * r * pow(R), type: 'missile', src: 'skysweeper', r: 6, life: 2.4, home: 6, target: some(R, 1)[0], depth: 2, proc: .25, kind: 'missile' }); } });
+  ev('reddot', 'Red Dot', 'flak', 'weakpoint', 'Every 5 seconds a laser sight settles on the toughest thing on screen. One second later a single shot goes straight through it.',
+    { tick(R, r, dt) { if (!every(R, 'reddot', dt, 5)) return; const t = bots(R)[0] || tough(R, 1)[0]; if (!t) return; add(R, 'reticle', { src: 'reddot', x: cx(t), y: cy(t), r: 24, life: 1, col: '#e2675b', move(R2, e) { if (t.alive) { e.x = cx(t); e.y = cy(t); } }, end(R2, e) { beam(R2, R2.paddle.x, R2.paddle.y, e.x + (e.x - R2.paddle.x) * .4, e.y + (e.y - R2.paddle.y) * .4, 16, 7 * r * pow(R2), 'reddot', { col: '#e2675b' }); } }); } });
+  ev('shortcircuit', 'Short Circuit', 'emp', 'chain', 'Stunned bots leak power: lightning jumps from each of them into 3 nearby bricks, again and again.',
+    { tick(R, r, dt) { if (!every(R, 'shc', dt, .4)) return; for (const e of bots(R)) if (e.stunT > 0 || e.hook) for (const t of some(R, 3)) if (t !== e) zap(R, cx(e), cy(e), t, .9 * r * pow(R), 'shortcircuit'); } });
+  ev('coldboot', 'Cold Boot', 'emp', 'frost', 'The pulse is ice cold: bots freeze solid, and so do the 8 bricks closest to each of them.',
+    { empPulse(R, r) { for (const e of bots(R)) { freeze(R, e); for (const t of S.near(R, cx(e), cy(e), 420, e).filter(t => !t.enemy).slice(0, 8)) { freeze(R, t); dmg(R, t, .8 * r * pow(R), 'coldboot'); } } if (!bots(R).length) for (const t of some(R, 5)) freeze(R, t); } });
+  ev('botnet', 'Botnet', 'hacker', 'swarm', 'Hacks never end. Every hacked bot is yours until the level is over.',
+    { hackEnd(R, r, { e }) { e.hackT = 1e6; }, tick(R, r) { for (const e of bots(R)) if (e.hackT > 0) e.hackDmg = Math.max(e.hackDmg, (1.3 + (R.upg.hacker || 0) * .3) * r); } });
+  ev('trojan', 'Trojan Horse', 'hacker', 'infection', 'When a hack ends the bot self-destructs in the middle of the wall, and the virus jumps to the next bot.',
+    { hackEnd(R, r, { e }) { blast(R, cx(e), cy(e) - 30, 190, 4 * r * pow(R), 'trojan'); const n = bots(R).find(o => o !== e && !(o.hackT > 0)); if (n) IB.Enemies.hack(R, n, 5, 1.5 * r * pow(R)); S.kill(R, e, { src: 'trojan', depth: 2 }); } });
+  ev('insidejob', 'Inside Job', 'hacker', 'sabotage', 'Bots weld the wrong way round: every repair tears 40% off the brick instead of healing it.',
+    { repair(R, r, { t }) { if (t.alive) { t.hp = Math.max(1e-9, t.hp - t.maxHp * .2); drain(R, t, .4, 'insidejob'); } } });
+  ev('boobytrap', 'Booby Trap', 'sabotage', 'charges', 'A rigged brick that blows up rigs its 2 nearest neighbours, so one hit keeps the traps coming.',
+    { rigged(R, r, { t }) { for (const n of S.near(R, cx(t), cy(t), 170, t).filter(n => !n.enemy && !n.rigged && !n.boss && !n.indestructible).slice(0, 2)) { n.rigged = true; n.dirty = true; } } });
+  ev('trophywall', 'Trophy Wall', 'scrapyard', 'turret', 'The heads of the last 6 bots you destroyed hang on the side walls and shoot for you, for the whole run.',
+    { levelStart(R, r) { const n = Math.min(6, R.stats.bots || 0); for (let i = 0; i < n; i++) trophy(R, i, r); }, kill(R, r, e) { if (e.t.enemy && (R.stats.bots || 0) <= 6) trophy(R, R.stats.bots - 1, r); } });
+  const trophy = (R, i, r) => gun(R, 'trophy', 'trophywall', i % 2 ? C.W - 20 : 20, 150 + (i >> 1) * 90, 1e9, 1.1, 1 * r, { cap: 6 });
+  ev('recycler', 'Recycler', 'scrapyard', 'forge', 'Every destroyed bot is melted on the spot into 8 homing missiles.',
+    { kill(R, r, e) { if (!e.t.enemy) return; for (let i = 0; i < 8; i++) S.later(R, .05 * i, () => bolt(R, e.x, e.y, 1.6 * r * pow(R), 'recycler', { kind: 'missile', vx: Math.cos(i * .785) * 420, vy: Math.sin(i * .785) * 420 })); } });
+  ev('botflail', 'Bot on a Chain', 'harpoon', 'tether', 'A harpooned bot is swung around your main ball like a flail and smashes everything it touches.',
+    { harpoon(R, r, { e }) { add(R, 'flail', { src: 'botflail', x: cx(e), y: cy(e), r: 26, life: 5, every: .12, cap: 2, a: 0, move(R2, f, dt) { const b = mainBall(R2); if (!b) return; f.a += dt * 7; f.bx = b.x; f.by = b.y; f.x = b.x + Math.cos(f.a) * 105; f.y = b.y + Math.sin(f.a) * 105; }, pulse(R2, f) { for (const t of S.query(R2, f.x - 26, f.y - 26, f.x + 26, f.y + 26, []).slice(0, 5)) dmg(R2, t, .8 * r * pow(R2), 'botflail'); } }); } });
+  ev('whaler', 'Whaler', 'harpoon', 'pierce', 'The harpoon goes through everything on its way: a line of 5× damage from your paddle to the bot, and back.',
+    { harpoon(R, r, { e }) { const p = R.paddle, x = cx(e), y = cy(e); for (const d of [0, .35]) S.later(R, d, () => beam(R, p.x, p.y, x, y - 40, 34, 2.5 * r * pow(R), 'whaler', { col: '#cfe0e6' })); } });
 
   /* ================= ACTIVES ================= */
   const lateFree = (R, k) => IB.Abilities.free(R, null, k);

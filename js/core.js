@@ -84,7 +84,7 @@ IB.CFG = {
     { name: 'Dangerous', at: 1.6, col: '#e07b3c' }, { name: 'Overdrive', at: 2.2, col: '#d8492f' },
     { name: 'Critical', at: 3.2, col: '#b32626' }] },
   // Endless scaling (tuned by tests/balance.js)
-  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0017, evoHp: .8, rewardBase: 1.2, rewardGrowth: 1.038, rewardQuad: .00003, bossEvery: 10 },
+  scale: { hpGrowth: 1.30, hpLinear: .04, hpQuad: .0017, evoHp: .8, rewardBase: .95, rewardGrowth: 1.034, rewardQuad: .00003, bossEvery: 10 },
 };
 
 /* OPTIONAL SYSTEMS ── one switch each, so they can be judged, turned off or removed without touching anything else.

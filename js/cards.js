@@ -16,15 +16,69 @@ IB.Cards = (() => {
   const brick = (x, y, w = 10, h = 6) => rc(x, y, w, h);
   const paddle = (y = 19) => rc(4, y, 16, 3);
   const I = {
+    homing: ['M4 21C4 12 9 11 14 9', pg(12, 5, 21, 3, 18, 12), '*' + c(4, 21, 1.6)],
+    orbitals: ['*' + c(12, 12, 4.5), 'M3.5 16C6 21 22 11 20.5 8C19 4 2 13 3.5 16Z', '*' + c(20, 5, 1.6)],
+    weakpoint: ['M2 12C6 5 18 5 22 12C18 19 6 19 2 12Z', '*' + c(12, 12, 3), l(12, 2, 12, 4), l(5, 3.5, 6.5, 6), l(19, 3.5, 17.5, 6)],
+    bounty: [rc(5, 3, 14, 18), c(12, 10, 3.2), l(8, 17, 16, 17), '*' + c(12, 5.5, 1)],
+    engine: [star(12, 12, 10, 8), '*' + c(12, 12, 3)],
+    phase: ['M5 21V10a7 7 0 0 1 14 0V21L16.5 18.5L14.3 21L12 18.5L9.700 21L7.500 18.500Z', '*' + c(9.5, 10.5, 1.4), '*' + c(14.5, 10.5, 1.4)],
+    shockwave: ['*' + ar(12, 20, 3, 180, 360), ar(12, 20, 7, 180, 360), ar(12, 20, 11, 200, 340), l(2, 20.5, 22, 20.5)],
+    recursion: [rc(3, 3, 18, 18), rc(7, 7, 10, 10), '*' + rc(10.5, 10.5, 3, 3)],
+    resonance: ['M8 3V10a4 4 0 0 0 8 0V3', l(12, 14, 12, 22), ar(8, 7, 5, 140, 220), ar(16, 7, 5, -40, 40)],
+    timing: ['*' + star(12, 8, 6.5), paddle(18)],
+    race: [l(5, 3, 5, 22), rc(5, 4, 15, 10), '*' + rc(5, 4, 5, 5), '*' + rc(15, 4, 5, 5), '*' + rc(10, 9, 5, 5)],
+    borrowed: [rc(4, 5, 16, 15), l(4, 10, 20, 10), l(8, 3, 8, 7), l(16, 3, 16, 7), '*' + c(15.5, 15.5, 2)],
+    delayed: [c(11, 14, 7), l(11, 10, 11, 14, 14, 15.5), l(16, 9, 18.5, 6.5), '*' + star(20, 5, 2.8, 4)],
+    kinetic: [l(3, 6, 8, 12, 3, 18), l(9.5, 6, 14.5, 12, 9.5, 18), l(16, 6, 21, 12, 16, 18)],
+    absorption: ['M19 6A9 9 0 1 0 19 18L11 12Z', '*' + c(20, 12, 1.8), '*' + c(11, 7, 1.2)],
+    reflect: [rc(3, 18, 18, 3), l(4, 4, 11, 17, 19, 5), l(14, 4, 19.5, 4, 19.5, 9.5)],
+    plating: [pg(4, 8, 12, 4, 20, 8, 12, 12), l(4, 12, 12, 16, 20, 12), l(4, 16, 12, 20, 20, 16)],
+    parry: [pg(9, 12, 18, 3, 21, 3, 21, 6, 12, 15), l(6, 12, 12, 18), l(9, 15, 4, 20)],
+    polarity: [c(7.5, 9, 5.5), l(5, 9, 10, 9), l(7.5, 6.5, 7.5, 11.5), '*' + c(16.5, 16, 5)],
+    amplifier: [pg(3, 9, 8, 9, 14, 4, 14, 20, 8, 15, 3, 15), ar(14, 12, 4.5, -50, 50), ar(14, 12, 8, -45, 45)],
+    fragmentation: ['*' + c(12, 12, 3), pg(12, 1.5, 14.5, 7, 9.5, 7), pg(22.5, 12, 17, 14.5, 17, 9.5), pg(12, 22.5, 9.5, 17, 14.5, 17), pg(1.5, 12, 7, 9.5, 7, 14.5)],
+    lastball: [pg(7, 12, 5, 22, 12, 18.5, 19, 22, 17, 12), c(12, 9, 6.5), '*' + c(12, 9, 2.5)],
+    conductor: [l(12, 21, 12, 7), '*' + c(12, 5, 2.8), l(6, 21, 18, 21), l(3, 3, 7, 5), l(21, 3, 17, 5), l(8, 15, 16, 15)],
+    // bot hunting
+    flak: [rc(3, 17, 9, 4), l(6, 17, 13, 8), l(9.500, 17, 16.500, 10), '*' + star(19, 5, 3.6, 4)],
+    emp: [bolt(12, 12, .75), ar(12, 12, 9.5, -55, 55), ar(12, 12, 9.5, 125, 235)],
+    hacker: [rc(3, 4, 18, 13), l(6, 8, 9, 10.5, 6, 13), l(11, 13, 16, 13), l(8, 21, 16, 21)],
+    sabotage: [rc(4, 10, 4.5, 11), rc(9.75, 10, 4.5, 11), rc(15.5, 10, 4.5, 11), 'M12 10C12 4 17 7 18 2.500'],
+    scrapyard: [rc(5, 8, 14, 11), '*' + c(9, 13.5, 1.7), l(13.500, 12, 16.500, 15), l(16.500, 12, 13.500, 15), l(12, 8, 10, 4), l(3, 21.500, 21, 21.500)],
+    harpoon: [l(4, 20, 16, 8), pg(13, 4, 21, 3, 20, 11), 'M4 20C2 16 5 12 9 13', '*' + c(4, 20, 1.6)],
+    robot: [rc(5, 8, 14, 11), '*' + c(9, 13, 1.7), '*' + c(15, 13, 1.7), l(12, 8, 12, 4), '*' + c(12, 3.500, 1.500), l(2, 11, 2, 16), l(22, 11, 22, 16)],
+    // rooms on the map (route.js)
+    rm_dragon: ['M3 20C3 10 9 8 12 3C13 8 21 9 21 14C21 17 18 17 16 16C15 20 10 21 3 20Z', '*' + c(14, 11, 1.4), l(18, 13, 21, 12)],
+    rm_jackpot: [rc(2, 6, 20, 12), l(8.7, 6, 8.7, 18), l(15.3, 6, 15.3, 18), l(4, 9.5, 7, 9.5, 5, 15), l(10.5, 9.5, 13.5, 9.5, 11.5, 15), l(17, 9.5, 20, 9.5, 18, 15)],
+    rm_coins: [c(7, 6, 3), c(16, 5, 3), c(12, 12, 3), l(7, 1, 7, 2), l(12, 7, 12, 8), 'M3 16h18l-3 5H6Z'],
+    rm_relics: [pg(12, 2, 17, 6, 15, 12, 9, 12, 7, 6), rc(6, 15, 12, 3), rc(4, 18, 16, 3), l(12, 12, 12, 15)],
+    rm_black: ['M12 2C6 2 4 8 4 13V21H20V13C20 8 18 2 12 2Z', 'M8 12C8 8 16 8 16 12C16 17 8 17 8 12Z', '*' + c(10.300, 12, 1), '*' + c(13.700, 12, 1)],
+    rm_pawn: [l(12, 3, 12, 20), l(5, 6, 19, 6), 'M2 13L5 6L8 13Z', 'M16 13L19 6L22 13Z', l(8, 21, 16, 21)],
+    rm_crate: [rc(4, 6, 16, 15), l(4, 11, 20, 11), l(12, 13, 12, 13.500), 'M10 3.500C10 1 14.500 1 14 4C13.700 5 12 5 12 7', '*' + c(12, 16, 2)],
+    rm_spring: ['M3 15C3 21 21 21 21 15Z', 'M8 12C6 9 10 8 8 4', 'M12.500 12C10.500 9 14.500 8 12.500 4', 'M17 12C15 9 19 8 17 4'],
+    rm_shrine: [l(2, 5, 22, 5), l(4, 9, 20, 9), l(7, 5, 7, 21), l(17, 5, 17, 21), l(2, 3, 2, 5), l(22, 3, 22, 5)],
+    rm_bunker: ['M2 20C2 10 7 7 12 7C17 7 22 10 22 20Z', rc(7, 13, 10, 3), l(12, 3, 12, 7)],
+    rm_evolab: ['M7 2C7 8 17 8 17 12C17 16 7 16 7 22', 'M17 2C17 8 7 8 7 12C7 16 17 16 17 22', l(8.500, 5, 15.500, 5), l(8.500, 19, 15.500, 19)],
+    rm_clone: [c(8, 9, 4), c(17, 9, 3.2), 'M2 21C2 15 14 15 14 21Z', 'M15 21C16 16 22 17 22 21Z'],
+    rm_chaos: ['M12 12C12 9 16 9 16 13C16 18 8 18 7 12C6 5 16 3 20 9', '*' + c(12, 12, 1.4), rc(3, 17, 4, 4), rc(17, 17, 4, 4)],
+    rm_gauntlet: [rc(3, 3, 5, 4), rc(9.5, 3, 5, 4), rc(16, 3, 5, 4), rc(3, 9, 5, 4), rc(9.5, 9, 5, 4), rc(16, 9, 5, 4), l(7, 17, 12, 21, 17, 17)],
+    rm_factory: ['M2 21V11L8 14V11L14 14V5H20V21Z', '*' + rc(6, 17, 2.500, 2.500), '*' + rc(11, 17, 2.500, 2.500), l(17, 2, 17, 5)],
+    rm_giant: [rc(3, 3, 18, 12), 'M9 3L11 8L8 11L10 15', c(12, 20, 2)],
+    rm_well: [l(4, 4, 12, 1, 20, 4), l(6, 4, 6, 12), l(18, 4, 18, 12), rc(4, 12, 16, 9), l(12, 3, 12, 9), '*' + c(12, 9.500, 1.600)],
+    rm_capsule: ['M8 3H16V21H8Z', l(8, 8, 16, 8), l(8, 16, 16, 16), l(12, 10.500, 12, 12.500, 13.500, 13.500), l(5, 3, 19, 3), l(5, 21, 19, 21)],
+    rm_mirror: ['M12 2C7 2 6 7 6 10C6 14 8 17 12 17C16 17 18 14 18 10C18 7 17 2 12 2Z', l(12, 17, 12, 22), l(8, 22, 16, 22), l(9, 9, 12, 6)],
+    rm_double: [l(4, 6, 9, 11), l(9, 6, 4, 11), 'M13 8C13 4 20 4 20 8C20 11 13 13 13 17H21', l(3, 21, 21, 21)],
+    rm_cards: ['M5 5L13 3L16 17L8 19Z', 'M13 5L20 7L17 20L10 19', '*' + star(10.500, 11, 2.600, 4)],
+    rm_slot: [rc(3, 4, 14, 16), l(3, 9, 17, 9), l(3, 15, 17, 15), l(21, 5, 21, 13, 17, 13), '*' + c(21, 4.500, 2)],
     // ball physics
     replication: [c(7, 14, 3.5), c(17, 14, 3.5), c(12, 7, 3.5), l(9.5, 11.5, 10.5, 10), l(14.5, 11.5, 13.5, 10)],
     pierce: [c(7, 12, 3.5), l(10, 12, 21, 12), l(18, 9, 21, 12, 18, 15), rc(13, 6, 3, 12)],
     elastic: [c(12, 16, 3), l(3, 4, 8, 12, 12, 4, 16, 12, 21, 4)],
-    homing: [c(12, 12, 8), c(12, 12, 4), '*' + c(12, 12, 1.5), l(12, 2, 12, 6), l(12, 18, 12, 22), l(2, 12, 6, 12), l(18, 12, 22, 12)],
-    orbitals: [c(12, 12, 3.5), ar(12, 12, 8, 200, 340), ar(12, 12, 8, 20, 160), '*' + c(20, 12, 2), '*' + c(4, 12, 2)],
+
+
     fusion: [c(7, 12, 3), c(17, 12, 3), l(10, 12, 14, 12), c(12, 12, 6.5)],
-    fragmentation: [c(12, 12, 4), l(12, 2, 12, 5), l(12, 19, 12, 22), l(2, 12, 5, 12), l(19, 12, 22, 12), l(5, 5, 7, 7), l(17, 17, 19, 19), l(19, 5, 17, 7), l(5, 19, 7, 17)],
-    phase: [ar(12, 12, 7, 0, 120), ar(12, 12, 7, 180, 300), c(12, 12, 3)],
+
+
     mass: [c(12, 13, 7), c(5, 6, 2), l(7, 8, 9, 9.5)],
     memory: [c(18, 7, 3), 'M15 8C10 10 6 14 4 20', 'M12 6C8 7 5 11 3 15'],
     steering: [c(12, 6, 3), 'M12 9C12 15 16 15 18 20', l(15, 19, 18, 20, 18, 17), paddle(21)],
@@ -39,39 +93,39 @@ IB.Cards = (() => {
     overkill: [c(6, 12, 3), l(9, 12, 15, 12), l(12, 9, 15, 12, 12, 15), brick(16, 8, 5, 8)],
     fracture: [brick(3, 6, 18, 12), 'M10 6L12 11L9 13L12 18', 'M14 11L18 9'],
     charges: [rc(5, 9, 14, 10), '*' + c(9, 14, 2), '*' + c(15, 14, 2), 'M12 9C12 5 15 5 16 3'],
-    shockwave: [c(12, 12, 2.5), ar(12, 12, 6, 0, 360), ar(12, 12, 10, 200, 340), ar(12, 12, 10, 20, 160)],
+
     debris: [pg(4, 6, 9, 4, 10, 9), pg(14, 3, 19, 6, 16, 10), pg(7, 14, 12, 13, 10, 19), pg(16, 14, 20, 17, 15, 20)],
     reservoir: [rc(6, 5, 12, 15), l(6, 12, 18, 12), '*' + rc(6, 12, 12, 8), l(9, 3, 15, 3)],
     cleave: [brick(3, 8, 6, 8), brick(15, 8, 6, 8), l(2, 20, 22, 4)],
-    resonance: [brick(8, 9, 8, 6), ar(12, 12, 7, 200, 340), ar(12, 12, 7, 20, 160), ar(12, 12, 10.5, 210, 330), ar(12, 12, 10.5, 30, 150)],
+
     mark: [pg(12, 3, 20, 12, 12, 21, 4, 12), '*' + c(12, 12, 2.5)],
     capnet: [rc(4, 6, 6, 12), rc(14, 6, 6, 12), l(7, 3, 7, 6), l(17, 3, 17, 6), bolt(12, 12, .5)],
-    conductor: [l(12, 2, 12, 6), bolt(12, 13, .9), brick(6, 20, 12, 2)],
+
     executioner: [pg(5, 19, 15, 9, 18, 6, 15, 3, 12, 6, 9, 9), l(5, 19, 3, 21)],
     // status
     combustion: [flame(12, 13, 1)],
     frost: [snow(12, 12, 8), l(10, 5, 12, 7, 14, 5), l(10, 19, 12, 17, 14, 19)],
     poison: [drop(12, 12, 1), c(12, 15, 1.5)],
     corrosion: [drop(8, 10, .6), drop(16, 14, .6), 'M3 21h18', l(6, 21, 7, 18, 9, 21)],
-    weakpoint: [c(12, 12, 7), l(12, 2, 12, 8), l(12, 16, 12, 22), l(2, 12, 8, 12), l(16, 12, 22, 12)],
+
     catalyst: [pg(9, 3, 15, 3, 15, 9, 20, 20, 4, 20, 9, 9), l(7, 15, 17, 15)],
     chaos: [flame(7, 11, .45), snow(17, 7, 3), drop(17, 17, .45), bolt(7, 18, .4)],
     prism: [pg(12, 3, 20, 10, 16, 21, 8, 21, 4, 10), l(12, 3, 12, 21), l(4, 10, 20, 10)],
     infection: [c(12, 12, 4), l(12, 3, 12, 8), l(12, 16, 12, 21), l(3, 12, 8, 12), l(16, 12, 21, 12), '*' + c(12, 3, 1.4), '*' + c(12, 21, 1.4), '*' + c(3, 12, 1.4), '*' + c(21, 12, 1.4)],
     // paddle
     charge: [paddle(18), bolt(12, 9, .7)],
-    timing: [paddle(18), l(12, 15, 12, 22), c(12, 8, 4), '*' + c(12, 8, 1.5)],
+
     magnet: ['M6 4v8a6 6 0 0 0 12 0V4', l(3, 4, 9, 4), l(15, 4, 21, 4), rc(6, 4, 3, 4), rc(15, 4, 3, 4)],
-    kinetic: [paddle(18), l(3, 12, 9, 12), l(6, 9, 9, 12, 6, 15), c(15, 10, 3)],
+
     dash: [paddle(14), l(2, 10, 6, 10), l(1, 14, 5, 14), l(2, 18, 6, 18)],
     echo: [paddle(12), 'M4 18h16', l(4, 18, 4, 21), l(20, 18, 20, 21)],
-    parry: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), l(9, 15, 15, 9), l(12, 9, 15, 9, 15, 12)],
+
     bulwark: [rc(4, 16, 16, 4), rc(2, 14, 4, 8), rc(18, 14, 4, 8), l(12, 3, 12, 11), l(9, 8, 12, 11, 15, 8)],
     barrage: [paddle(19), l(12, 17, 12, 4), l(9, 17, 5, 6), l(15, 17, 19, 6)],
     // resource
     battery: [rc(4, 7, 15, 10), rc(19, 10, 2, 4), '*' + rc(6, 9, 6, 6)],
-    engine: [c(12, 12, 6), c(12, 12, 2), l(12, 3, 12, 6), l(12, 18, 12, 21), l(3, 12, 6, 12), l(18, 12, 21, 12)],
-    echocast: [c(9, 12, 5), ar(12, 12, 8, -55, 55), ar(12, 12, 11, -45, 45)], autocast: [ar(12, 12, 8, 30, 320), pg(10, 8, 16, 12, 10, 16)], amplifier: [c(12, 12, 3), l(12, 6, 12, 2), l(12, 18, 12, 22), l(6, 12, 2, 12), l(18, 12, 22, 12), l(8, 8, 5, 5), l(16, 16, 19, 19), l(16, 8, 19, 5), l(8, 16, 5, 19)], quickcharge: [bolt(9, 12, .8), l(16, 7, 21, 7), l(15, 12, 21, 12), l(16, 17, 21, 17)], allin: [rc(4, 9, 16, 11), l(8, 5, 16, 5), pg(12, 11, 16, 16, 8, 16)],
+
+    echocast: [c(9, 12, 5), ar(12, 12, 8, -55, 55), ar(12, 12, 11, -45, 45)], autocast: [ar(12, 12, 8, 30, 320), pg(10, 8, 16, 12, 10, 16)],  quickcharge: [bolt(9, 12, .8), l(16, 7, 21, 7), l(15, 12, 21, 12), l(16, 17, 21, 17)], allin: [rc(4, 9, 16, 11), l(8, 5, 16, 5), pg(12, 11, 16, 16, 8, 16)],
     excess: [rc(6, 9, 12, 12), bolt(12, 6, .55), l(4, 4, 6, 6), l(20, 4, 18, 6)],
     combo: [l(3, 18, 9, 12, 13, 15, 21, 6), l(16, 6, 21, 6, 21, 11)],
     heatsink: [rc(6, 9, 12, 12), flame(12, 9, .5), l(9, 13, 9, 18), l(12, 13, 12, 18), l(15, 13, 15, 18)],
@@ -86,28 +140,28 @@ IB.Cards = (() => {
     timebank: [l(6, 3, 18, 3), l(6, 21, 18, 21), 'M7 3c0 6 10 6 10 9s-10 3-10 9', 'M17 3c0 6-10 6-10 9s10 3 10 9'],
     overdrive: [ar(12, 15, 8, 180, 360), l(12, 15, 18, 9), l(4, 15, 6, 15), l(18, 15, 20, 15)],
     emergency: [pg(12, 3, 21, 20, 3, 20), l(12, 9, 12, 14), c(12, 17, .6)],
-    delayed: [c(12, 13, 7), l(12, 13, 12, 9), l(12, 13, 15, 15), l(10, 3, 14, 3)],
-    borrowed: [c(12, 12, 8), l(12, 12, 12, 7), 'M8 20l-4 1 1-4'],
-    race: [c(12, 13, 7), l(12, 13, 16, 9), l(10, 3, 14, 3), l(12, 3, 12, 6)],
-    plating: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), ar(12, 12, 4, 180, 360)],
+
+
+
+
     overpressure: [ar(12, 14, 8, 180, 360), l(12, 14, 17, 8), c(12, 14, 1), ar(12, 14, 11, 200, 340)],
     anchor: [c(12, 5, 2), l(12, 7, 12, 21), 'M5 14a7 7 0 0 0 14 0', l(8, 11, 16, 11)],
     // defense
     net: [l(2, 18, 6, 22, 10, 18, 14, 22, 18, 18, 22, 22), l(2, 14, 6, 18, 10, 14, 14, 18, 18, 14, 22, 18), c(12, 8, 3)],
-    lastball: [c(12, 12, 6), '*' + c(12, 12, 3), star(12, 12, 10, 8)],
+
     compensation: [c(7, 8, 3), c(15, 15, 5), l(9, 10, 12, 13), l(12, 10, 12, 13, 9, 13)],
     streak: [l(4, 20, 4, 14), l(9, 20, 9, 10), l(14, 20, 14, 7), l(19, 20, 19, 3)],
     reconstruct: ['M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', l(10, 11, 12, 13, 15, 9)],
-    absorption: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), c(12, 11, 2.5)],
-    reflect: [pg(12, 3, 19, 6, 19, 12, 12, 21, 5, 12, 5, 6), l(9, 9, 12, 13, 15, 9)],
+
+
     // economy
-    bounty: [c(12, 12, 7), c(12, 12, 3.5), '*' + c(12, 12, 1.2)],
+
     flawless: [star(12, 12, 8)],
     treasure: [rc(4, 9, 16, 11), l(4, 13, 20, 13), 'M6 9l2-5h8l2 5', rc(10, 12, 4, 3)],
     dividend: [c(9, 14, 5), c(15, 10, 5)],
     // build-defining
     ascension: [l(4, 20, 12, 4, 20, 20), l(8, 14, 16, 14), l(12, 4, 12, 1)],
-    recursion: ['M12 4a8 8 0 1 0 8 8', l(17, 4, 20, 7, 23, 4), c(12, 12, 3)],
+
     adaptive: [c(12, 12, 7), 'M8 12a4 4 0 0 1 8 0', '*' + c(12, 12, 1.5), l(12, 3, 12, 5)],
     evo: [c(9, 12, 5.5), c(15, 12, 5.5)],
   };
@@ -188,6 +242,7 @@ IB.Cards = (() => {
     magnet: 'Catch the ball (hold Space) and aim it.', kinetic: 'Moving the paddle fast adds hit power.', dash: 'Shift to dash; dash rebounds hit harder.',
     echo: 'A ghost paddle saves a few misses.', parry: 'Move fast into shots to bat them back.', bulwark: 'Paddle ends deflect shots, rebound harder.',
     barrage: 'Rebounds fire a fan of bolts upward.', battery: 'Ball travel charges a big blast.', engine: 'Kills give energy and cut cooldowns.',
+    flak: 'A paddle gun that shoots down bots.', emp: 'Rebounds send a pulse that stuns all bots.', hacker: 'Turns a bot against the wall for a while.', sabotage: 'Repaired bricks explode when hit.', scrapyard: 'Destroyed bots add damage all run.', harpoon: 'Drags a bot down to your paddle.',
     echocast: 'Actives fire a second time by themselves.', autocast: 'Rebounds fire your actives for free.', amplifier: 'Actives are bigger and last longer.', quickcharge: 'Actives cost less and recharge faster.', allin: 'Actives spend all energy to hit harder.',
     excess: 'Energy beyond the cap fires bolts.', combo: 'Combos pay out damage bursts.', heatsink: 'Heat you apply builds a firestorm.',
     turret: 'A turret on the paddle fires at bricks.', drone: 'A drone shoots down enemy shots.', artillery: 'Shells the densest group of bricks.',
@@ -334,6 +389,40 @@ IB.Cards = (() => {
     'workshop': ['Workshop', 'Permanent upgrades bought with points between runs. They apply to every future run.'],
     'secondary': ['Secondary ball', 'Any extra ball besides your main ball. Losing one costs nothing.'],
     'catch bonus': ['Catch bonus', 'An extra effect some upgrades give whenever you catch a GOOD pickup with the paddle. The Workshop’s Quick Hands makes them happen twice.'],
+    'relic resonance': ['Relic resonance', 'Every relic is paired with 2 upgrades. If you own the relic and one of its pair, that upgrade works as if it had 1 rank more (2 with Resonance Chamber). The relic text names its pair.'],
+    'paired upgrade': ['Paired upgrade', 'One of the 2 upgrades that a relic makes stronger (relic resonance).'],
+    'status reaction': ['Status reaction', 'Two different statuses on the same brick that set each other off, for example heat and chill.'],
+    'thermal shock': ['Thermal shock', 'Heat + chill on one brick: a burst of damage that also strips armor.'],
+    'toxic flare': ['Toxic flare', 'Poison on a burning brick: it explodes.'],
+    'rot': ['Rot', 'Poison + corrosion on one brick: the poison works faster.'],
+    'brittle current': ['Brittle current', 'Lightning on a frozen brick: extra damage and more arcs.'],
+    'shatter': ['Shatter', 'A frozen brick that is hit breaks open and damages the bricks around it.'],
+    'trigger chance': ['Trigger chance', 'How likely an effect is to set off your other effects. It drops with every link of a chain.'],
+    'link': ['Link', 'One step of a chain reaction: hit → explosion → lightning is 3 links.'],
+    'normal band': ['Normal band', 'The calmest game speed, at the start of a level. See: speed band.'],
+    'speed band': ['Speed band', 'The steps of game speed: Normal, Accelerated, Dangerous, Critical and up. The bar at the top shows the current one.'],
+    'accelerated': ['Accelerated', 'The second speed band. The game runs faster than normal.'],
+    'magnet strength': ['Magnet strength', 'How fast good pickups drift towards your paddle. 3 is the strongest from the Workshop.'],
+    'keystone': ['Keystone', 'A rare Workshop unlock that changes how you play. Each needs a certain best level first.'],
+    'main ball power': ['Main ball power', 'The damage of your main ball. Many effects use it as their base: 2× means twice a normal hit.'],
+    'extra rank': ['Extra rank', 'The upgrade counts as one rank higher than what you picked.'],
+    'volley': ['Volley', 'Several shots fired at once.'],
+    'bot': ['Bot', 'A flying machine that helps the wall. Tinkers repair, Wardens shield, Bombers attack. They appear from level 8.'],
+    'tinker': ['Tinker', 'A bot that flies to a damaged brick and welds it. Hit it while it welds and the repair fails. A brick can be repaired 3 times at most.'],
+    'warden': ['Warden', 'A bot that shields one brick at a time: 85% less damage. Destroy or stun it and the shield drops.'],
+    'bomber': ['Bomber', 'A bot that drops bombs. A dotted line shows where they will fall.'],
+    'repair': ['Repair', 'A Tinker heals a brick: 25% the first time, then 15%, then 8%, then never again.'],
+    'angry': ['Angry bots', 'When few bricks are left, bots stop helping the wall, fly low and shoot at you. They take 50% more damage then.'],
+    'rigged': ['Rigged', 'A brick with a small bomb on it. The next hit makes it explode.'],
+    'hacked': ['Hacked', 'A bot with green eyes works for you and shoots the wall.'],
+    'harpooned': ['Harpooned', 'A bot held just above your paddle. It cannot act and takes 50% more damage.'],
+    'elite formation': ['Elite', 'A tougher level: bricks with +80% health and more armor, but more points.'],
+    'room': ['Room', 'A named place on the map between levels. Workshop unlocks add groups of rooms.'],
+    'star': ['Star', 'Earned at each prestige and kept forever. You spend all your stars again on perks every time.'],
+    'spare life': ['Spare life', 'A life you can lose without ending the run.'],
+    'efficiency': ['Efficiency', 'Extra points for clearing a level while the game is still slow.'],
+    'bomb': ['Bomb', 'Falls straight down. If it hits the paddle, the paddle is stunned for a moment.'],
+    'splits off': ['Split off', 'Creates a second ball from yours. Losing it does not cost a life.'],
     'resonance': ['Resonance', 'Each relic pairs with two upgrades. While you own the relic and the upgrade, that upgrade works as if it had +1 more rank (more with the Workshop’s Resonance Chamber).'],
     'trialchip': ['Time Trial (this level)', 'Clear this level before game speed reaches Dangerous (×1.6) to earn +150% of its points.'],
     'huntchip': ['Hunt (this level)', 'Clear this elite level without losing a life to win the promised relic and +15 scrap.'],
@@ -366,7 +455,7 @@ IB.Cards = (() => {
     'fusion': ['Fusion', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
     'fuse': ['Fuse', 'Two balls merging into one bigger ball that keeps most of both balls’ power.'],
   });
-  const ALIAS = { targets: 'target', kills: 'kill', killed: 'kill', shots: 'shot', columns: 'column', plates: 'plate', stunned: 'stun', stuns: 'stun', weapons: 'weapon', 'automated weapons': 'weapon', infected: 'infection', drones: 'drone', 'gravity well': 'gravity', 'densest cluster': 'cluster', beams: 'beam', catches: 'catch', caught: 'catch', 'secondary balls': 'secondary', 'extra balls': 'secondary', 'extra ball': 'secondary', 'lost balls': 'lost ball', 'balls lost': 'lost ball', 'ball lost': 'lost ball', clears: 'clear', cleared: 'clear', clearing: 'clear', 'full charge': 'fully charged', 'full charges': 'fully charged', rewinds: 'rewind', rewound: 'rewind', lives: 'life', hazards: 'hazard', fusing: 'fusion', fused: 'fusion', fuses: 'fusion', 'difficult clears': 'difficult', 'gold bricks': 'gold brick', strongboxes: 'strongbox', 'fuse bricks': 'fuse brick', 'level timer': 'level timer', releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
+  const ALIAS = { bots: 'bot', tinkers: 'tinker', wardens: 'warden', bombers: 'bomber', repairs: 'repair', repaired: 'repair', repairing: 'repair', rigs: 'rigged', hacks: 'hacked', hack: 'hacked', harpoon: 'harpooned', rooms: 'room', stars: 'star', keystones: 'keystone', bombs: 'bomb', links: 'link', 'extra ranks': 'extra rank', 'speed bands': 'speed band', 'status reactions': 'status reaction', 'paired upgrades': 'paired upgrade', shatters: 'shatter', 'elite formations': 'elite formation', targets: 'target', kills: 'kill', killed: 'kill', shots: 'shot', columns: 'column', plates: 'plate', stunned: 'stun', stuns: 'stun', weapons: 'weapon', 'automated weapons': 'weapon', infected: 'infection', drones: 'drone', 'gravity well': 'gravity', 'densest cluster': 'cluster', beams: 'beam', catches: 'catch', caught: 'catch', 'secondary balls': 'secondary', 'extra balls': 'secondary', 'extra ball': 'secondary', 'lost balls': 'lost ball', 'balls lost': 'lost ball', 'ball lost': 'lost ball', clears: 'clear', cleared: 'clear', clearing: 'clear', 'full charge': 'fully charged', 'full charges': 'fully charged', rewinds: 'rewind', rewound: 'rewind', lives: 'life', hazards: 'hazard', fusing: 'fusion', fused: 'fusion', fuses: 'fusion', 'difficult clears': 'difficult', 'gold bricks': 'gold brick', strongboxes: 'strongbox', 'fuse bricks': 'fuse brick', 'level timer': 'level timer', releasing: 'release', energizing: 'energize', empowering: 'empower', empowerment: 'empower', criticals: 'critical', crits: 'crit', partners: 'partner',
     neighbor: 'neighbour', neighbors: 'neighbour', neighbours: 'neighbour', absorbed: 'absorb', absorbs: 'absorb', absorbing: 'absorb', drafts: 'draft', rings: 'ring',
     'game-seconds': 'game-second', 'game seconds': 'game-second', 'game-s': 'game-second', 'real seconds': 'real second', satellites: 'satellite', storeys: 'storey', escalates: 'escalation',
     telegraphed: 'telegraph', formations: 'formation', phased: 'phase', phasing: 'phase', fragments: 'fragment', statuses: 'status', bolts: 'bolt', projectiles: 'projectile', missiles: 'missile', enemies: 'enemy' };
@@ -420,7 +509,7 @@ IB.Cards = (() => {
     'catalyst+permafrost': 'Frozen bricks take more from every reaction.', 'combustion+comet': 'Comet trail adds heat as it passes.',
   };
   function synText(a, b) { const k = [a, b].sort().join('+'); return SYNTEXT[k] || null; }
-  for (const [k, v] of [['p_recharge', 'cdr'], ['p_wide', 'width'], ['p_cache', 'cog'], ['p_golden', 'coin'], ['a_transmute', 'flask'], ['magnetp', 'magnet'], ['gear', 'engine'], ['cog', 'engine']]) if (!I[k] || !I[k].length) I[k] = I[v];
+  for (const [k, v] of [['p_recharge', 'cdr'], ['p_wide', 'width'], ['p_cache', 'cog'], ['p_golden', 'coin'], ['p_coin', 'coin'], ['a_transmute', 'flask'], ['magnetp', 'magnet'], ['gear', 'engine'], ['cog', 'engine']]) if (!I[k] || !I[k].length) I[k] = I[v];
   for (const k in I) if (!I[k]) delete I[k];
   /* ---- stat lines: [label, value]. Cards show changed values as "now → next". ---- */
   const S = {
@@ -474,6 +563,12 @@ IB.Cards = (() => {
     barrage: r => [['Bolts', mn(7, 2 + Math.floor(r / 3))], ['Bolt damage', pct((.25 + r * .08) * (r > 15 ? 1 + (r - 15) * .05 : 1))]],
     battery: r => [['Charge rate', pct(1 + r * .15)], ['Discharge', f1(2 + r * .8) + '×']],
     engine: r => [['Energy per kill', '+' + f1(.5 * r)], ['Every 15 kills', '−' + f1(.5 + r * .1) + ' s cooldowns']],
+    flak: r => [['Fires every', f2(mx(.45, 1.6 - r * .08)) + 's'], ['Damage to bots', f1(.9 + r * .35) + '×'], ['No bots left: bricks', pct(.4) + ' of that']],
+    emp: r => [['Every', mx(2, 6 - (r >> 1)) + ' rebounds'], ['Stun', f1(1.4 + r * .2) + 's'], ['Damage to bots', f1(.6 + r * .25) + '×']],
+    hacker: r => [['Every', mx(6, 15 - r) + 's'], ['Works for you', f1(5 + r * .5) + 's'], ['Its shots', f1(1 + r * .3) + '×']],
+    sabotage: r => [['Blast', f1(2 + r * .6) + '×'], ['Bots repair', '−50%'], ['Rigs one itself every', f1(mx(2, 6 - r * .3)) + 's']],
+    scrapyard: r => [['Damage per bot', '+' + f1(1.2 + r * .3) + '%'], ['Maximum', '+' + mn(200, 40 + r * 10) + '%'], ['Scrap per bot', '+2']],
+    harpoon: r => [['Every', f1(mx(3.5, 9 - r * .4)) + 's'], ['Hit', f1(1.5 + r * .5) + '×'], ['Holds it', '2.5s']],
     echocast: r => [['Extra casts', r >= 5 ? 2 : 1], ['Their strength', pct(IB.Abilities.echoPow(r))]],
     autocast: r => [['Every', mx(5, 15 - r) + ' rebounds'], ['Strength', pct(mn(1.5, .5 + r * .06))]],
     amplifier: r => [['Lasts', '+' + pct(r * .15)], ['Size', '+' + pct(mn(2, r * .1))]],
@@ -542,6 +637,7 @@ IB.Cards = (() => {
     chaos: 'Ball cycles through elements.', prism: 'Crystal splits your projectiles.', infection: 'Infected bricks burst into spores.', charge: 'Hold to charge the next rebound.',
     timing: 'Perfect rebounds explode.', magnet: 'Catch and aim the ball.', kinetic: 'Paddle speed adds power.', dash: 'Shift to dash; dash hits energize.', echo: 'A ghost paddle saves misses.',
     parry: 'Bat shots back by moving fast.', bulwark: 'Armoured paddle ends.', barrage: 'Rebounds fire a fan of bolts.', battery: 'Travel charges a blast.', engine: 'Kills fuel abilities.',
+    flak: 'Shoots down bots.', emp: 'Rebounds stun all bots.', hacker: 'Bots fight for you.', sabotage: 'Repaired bricks explode.', scrapyard: 'Dead bots = more damage.', harpoon: 'Drags bots to the paddle.',
     echocast: 'Actives fire twice.', autocast: 'Rebounds fire your actives.', amplifier: 'Bigger, longer actives.', quickcharge: 'Cheaper, faster actives.', allin: 'All your energy in one cast.',
     excess: 'Overflow energy fires bolts.', combo: 'Combos pay out bursts.', heatsink: 'Heat erupts as a firestorm.', turret: 'Paddle turret.', drone: 'Drone shoots down shots.',
     artillery: 'Shells the densest cluster.', mines: 'Kills leave mines.', forge: 'Kills forge missiles.', conversion: 'Dead enemies become allies.', timebank: 'Fast kills bank time (T).',
@@ -555,11 +651,11 @@ IB.Cards = (() => {
     permafrost: 'Frozen bricks break easier.', keen: 'More crits; crits slash a neighbour.', livewire: 'Full energy bar = more damage.', comet: 'Main ball scorches what it passes.',
   };
   // Workshop node presentation: icon + stats + stacking rule
-  const NI = { imp_dmg: 'hammer', imp_crit: 'crosshair', imp_critdmg: 'critdmg', imp_boss: 'crown', imp_armor: 'armorcrack', man_balls: 'balls3', man_secondary: 'alloy', pad_width: 'width', pad_agility: 'drive',
+  const NI = { bt_dmg: 'crosshair', bt_rust: 'corrosion', bt_nap: 'hourglass', bt_open: 'cog', bt_crash: 'artillery', bt_loot: 'scrapyard', bt_cross: 'capnet', imp_dmg: 'hammer', imp_crit: 'crosshair', imp_critdmg: 'critdmg', imp_boss: 'crown', imp_armor: 'armorcrack', man_balls: 'balls3', man_secondary: 'alloy', pad_width: 'width', pad_agility: 'drive',
     pad_perfect: 'perfect', dem_blast: 'blast', dem_chain: 'chainb', dem_volatile: 'keg', el_fire: 'combustion', el_frost: 'frost', el_poison: 'poison', el_corrode: 'corrosion', el_shock: 'chain', el_primer: 'flask',
     el_react: 'atom', au_power: 'gear', def_lives: 'hull', def_net: 'net', def_shield: 'shield', tm_damp: 'gauge', tm_grace: 'hourglass', tm_eff: 'stopwatch', en_gain: 'bolt', en_cap: 'battery2', en_power: 'power',
     en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
-    rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
+    rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_arena: 'rm_gauntlet', ex_wonder: 'rm_well', ex_casino: 'rm_slot', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
     pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', pk_cache: 'relic', pad_serve: 'perfect', ec_combo: 'combo', ks_vault: 'potion', ks_relic: 'relic', ks_twin: 'balls3', ks_carto: 'signpost', ks_heirloom: 'crown', ks_overload: 'battery2',
     ks_evolab: 'evo', ks_momentum: 'overdrive', ks_bossbreak: 'armorcrack', ks_insight: 'cards', def_second: 'second', cr_pinball: 'bumpers', ks_resonance: 'relic', pk_reflex: 'hand', en_overflow: 'excess', rs_ledger: 'cards', def_comeback: 'bloodpact', en_start: 'battery2', pk_potency: 'potion' };
   const starterFam = n => n.kind === 'unlock' && n.name.startsWith('Starter: ') ? Object.keys(IB.Upgrades.byId).find(k => n.name.slice(9) === IB.Upgrades.byId[k].name) : null;
@@ -580,6 +676,7 @@ IB.Cards = (() => {
   /* Workshop nodes: one-line summary, headline value at rank r, and the rank where a capped node hits its limit. */
   const x2 = v => '×' + f2(v), pp = v => '+' + Math.round(v * 100) + '%';
   const NODE = {
+    bt_dmg: ['Damage to bots', r => '×' + f2(1.12 ** r)], bt_rust: ['Bot repairs', r => '−' + r * 12 + '%'], bt_nap: ['Bots asleep', r => r * 5 + 's'], bt_open: ['Stunned bots take', r => '+' + (50 + r * 15) + '%'], bt_crash: ['Crash blast', r => f1(2.5 * r) + '×'], bt_loot: ['Scrap per bot', r => '+' + r], bt_cross: ['Ball hits a bot', r => r ? 'others stunned 0.8s' : '—'],
     imp_dmg: ['All damage', r => '×' + IB.U.fmtL(r * Math.log(1.08))], imp_crit: ['Crit chance', r => pct(mn(r, 20) * .025) + (r > 20 ? ` · +${(r - 20) * 6}% crit dmg` : ''), 20],
     imp_critdmg: ['Crit damage', r => x2(2 + r * .15)], imp_boss: ['Boss & elite damage', r => x2(1.1 ** r)], imp_armor: ['Armor stripped per hit', r => `${1 + r} plates`],
     man_balls: ['Balls per serve', r => `${1 + mn(r, 3)}` + (r > 3 ? ` · +${(r - 3) * 8}% ball dmg` : ''), 3], man_secondary: ['Extra-ball damage', r => pct(.5 + r * .06)],
@@ -597,7 +694,7 @@ IB.Cards = (() => {
     rs_choices: ['Cards per draft', r => `${3 + mn(r, 2)}` + (r > 2 ? ` · ${mn(60, (r - 2) * 4)}% double` : ''), 2], rs_reroll: ['Rerolls / run', r => `${mn(r, 5)}` + (r > 5 ? ` · +${(r - 5) * 3} scrap` : ''), 5],
     rs_banish: ['Banishes / run', r => `${r || 1}`], rs_reserve: ['Reserve a card', () => 'Unlocked'], rs_focus: ['Fitting cards', r => `+${mn(r, 10) * 20}%` + (r > 10 ? ` · evo +${(r - 10) * 2}%` : ''), 10],
     rs_pick: ['Starter choice', () => 'Pick 1 of 3'], rs_evo: ['Second evolution card', r => pct(mn(r, 5) * .12) + (r > 5 ? ` · +${r - 5} ranks` : ''), 5],
-    ex_merchant: ['Route', () => 'Merchants'], ex_treasure: ['Route', () => 'Treasure'], ex_recovery: ['Route', () => 'Recovery'], ex_vault: ['Route', () => 'Research vaults'],
+    ex_merchant: ['New rooms', () => '4'], ex_treasure: ['New rooms', () => '5'], ex_recovery: ['New rooms', () => '4'], ex_vault: ['New rooms', () => '4'], ex_arena: ['New rooms', () => '3'], ex_wonder: ['New rooms', () => '3'], ex_casino: ['New rooms', () => '3'],
     ex_start: ['Start up to level', r => `${1 + r * 5}`], ex_mut: ['Bosses', () => 'Mutate, +60% pts'], ex_risk: ['Curse points', r => `+${r * 10}%`],
     imp_first: ['First hit each level', r => `×${3 + r}`], ec_record: ['Points past your best', r => `+${r * 20}%`], def_second: ['Last Stand: bricks lose', r => `${[50, 50, 65, 80][Math.min(3, r || 1)]}% health`, 3],
     en_start: ['Energy at level start', r => `+${mn(r, 10) * 10}` + (r > 10 ? ` · +${(r - 10) * 2}% power` : ''), 10], pk_potency: ['Pickup duration', r => `+${r * 8}%`],

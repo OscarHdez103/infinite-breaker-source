@@ -20,7 +20,7 @@ index.html (layout + CSS)      js/*.js (classic scripts, one global namespace: I
   A presentation error can never stop the simulation (bus listeners are isolated).
 
 ### Load order (build.py and index.html use the same list)
-core → theme → meta → sim → status → upgrades → evolutions → levels → bosses → abilities → actives → relics → route → dares → prestige → flow →
+core → theme → meta → sim → status → upgrades → evolutions → levels → bosses → abilities → actives → relics → route → rooms → dares → prestige → flow →
 challenges → cheats → cards → render → audio → ui → previews → dares_ui → prestige_ui → main. A file may only use files above it at load
 time (relics.js reads `IB.Upgrades` at load, so it must stay below upgrades.js).
 
@@ -180,3 +180,16 @@ it prints how much faster a tough wall falls than without an active. Trade-off a
 ## Screen height on phones
 All layouts use `var(--vh, 100dvh)`. `fitScreen` in main.js sets `--vh` to what can really be seen: the browser's smallest reported height minus the part an IntersectionObserver says a host app covers.
 Never write `100dvh` directly. The `phone paddle bar` browser tests cover it.
+
+## Rooms (js/rooms.js)
+A route card is `{ kind: group, room: id }`. Exploration unlocks open a group; `IB.Rooms.assign` picks the room you have not seen for longest. Level rooms set `R.room` until that level is cleared (`build`, `hooks`, `picks`, `x` = points multiplier); stop rooms return options in the effect vocabulary of route.js.
+
+## Bots (IB.Enemies in levels.js)
+Tinkers fly to a brick and weld (interrupted by a direct hit), each brick can be repaired 3 times only, and when few bricks are left `R.rage` starts: bots attack instead of helping. `stun`, `hack`, `e.hook` are the states the "Bot hunting" upgrades use; hooks: `repair`, `hackEnd`, `empPulse`, `rigged`, `harpoon`.
+`node tests/bot_balance.js` measures time spent on the last 3 bricks and lives lost.
+
+## Screens
+`G.showCurrent()` (main.js) is the only place that decides which screen belongs on top. Back, Resume, Escape and the Build button all use it.
+
+## No flashing
+Effects must never light up a large part of the arena. `python3 tests/flash_check.py` plays every evolution and active and prints the share of the screen that changed brightness suddenly (keep it under .3).

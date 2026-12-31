@@ -38,7 +38,9 @@
     if (off) { G.save.settings.tips = false; tipQ.length = 0; G.persist(); }
     const nx = tipQ.shift(); if (nx) G.tip(nx); else if (G.mode === 'play' && !G.paused) lockMouse();
   };
-  G.openBuild = () => { if (!G.R || G.mode === 'menu' || G.fullOpen) return; if (G.mode === 'play' && !G.paused) pause(); UI.setBack(UI.curOv()); UI.showOverlay('build'); };
+  /** The one place that knows which screen belongs on top right now. Every "Back", "Resume" and Escape ends up here, so you can never get stuck. */
+  G.showCurrent = () => { const R = G.R; if (G.mode === 'menu' || !R) return UI.showOverlay('menu'); if (G.mode === 'summary') return UI.showOverlay('summary', G.lastSummary); if (G.mode === 'between') return UI.showOverlay(R.phase); if (G.paused) return UI.showOverlay('pause'); UI.showOverlay(null); lockMouse(); };
+  G.openBuild = () => { if (!G.R || G.mode === 'menu' || G.fullOpen) return; if (UI.curOv() === 'build') return G.showCurrent(); if (G.mode === 'play' && !G.paused) pause(); UI.showOverlay('build'); };   // pressing Build again closes it
   G.openHelp = () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('help'); };
   G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { shape: G.shapeForNewRun(), startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.applyShape(G.R.shape); G.paused = false; enterPhase(); lockMouse(); };
   G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); G.applyShape(G.R.shape); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
@@ -76,7 +78,7 @@
 
   /* ---------- pause ---------- */
   function pause() { if (G.mode !== 'play' || G.paused) return; G.paused = true; keys.clear(); inp.dir = 0; inp.hold = false; unlockMouse(); UI.showOverlay('pause'); G.saveRun(); }
-  G.resume = () => { if (!G.paused) return; G.paused = false; UI.showOverlay(null); last = performance.now(); lockMouse(); };
+  G.resume = () => { if (!G.paused || G.mode !== 'play') { G.paused = false; return G.showCurrent(); } G.paused = false; UI.showOverlay(null); last = performance.now(); lockMouse(); };
   G.togglePause = () => { if (G.paused) G.resume(); else pause(); };
   G.pause = pause;
 
@@ -105,7 +107,7 @@
     if (e.target.closest && e.target.closest('textarea, input')) return;
     const k = e.code;
     if (G.tipOpen) { if (k === 'Enter' || k === 'Space' || k === 'Escape') { e.preventDefault(); G.closeTip(); } return; }
-    if (k === 'Escape' || k === 'KeyP') { if (G.fullOpen) { UI.closeFull(); return; } if (UI.curOv() === 'build' && G.mode !== 'play') { UI.showOverlay(G.R.phase === 'starter' ? 'starter' : G.R.phase); return; } if (G.mode === 'play') { G.paused ? G.resume() : pause(); } return; }
+    if (k === 'Escape' || k === 'KeyP') { if (G.fullOpen) { UI.closeFull(); return; } if (UI.curOv() === 'build' || UI.curOv() === 'inspect') { G.showCurrent(); return; } if (G.mode === 'play') { G.paused ? G.resume() : pause(); } return; }
     if (k === 'Backquote' && IB.Cheats.unlocked(G.save)) { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('cheats'); return; }
     if (k === 'KeyB' && !G.fullOpen) { if (UI.curOv() === 'build') { if (G.mode === 'play') UI.showOverlay('pause'); else UI.showOverlay(G.R.phase === 'starter' ? 'starter' : G.R.phase); } else G.openBuild(); return; }
     if (G.mode !== 'play' || G.paused) { if ((k === 'Enter' || k === 'Space') && e.target.matches && e.target.matches('.card[role=button]')) { e.preventDefault(); e.target.click(); } return; }

@@ -30,12 +30,13 @@ IB.Flow = (() => {
     const info = R.levelInfo;
     // challenge goals are recorded the moment you reach them (so they count even if the run is abandoned later)
     if (R.challenge && R.save && IB.Challenges) { const won = IB.Challenges.record(R.save, R); if (won.length) { R.tiersWon = (R.tiersWon || []).concat(won); IB.Bus.emit('challengeTier', { id: R.challenge, tiers: won, level: R.level }); } }
-    let n = info.treasure ? 0 : 1;
+    const room = R.room && IB.Rooms.byId[R.room]; let n = info.treasure ? 0 : 1; if (room && room.level) n = room.picks; R.room = null;
     if (R.dare && R.dare.timeout) n = 0;
     if (info.kind === 'boss') { n = 2; for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }
     if (R.M.insight && R.level % 5 === 0 && n > 0) n++;
     if (R.bonusDraft && info.kind === 'siege') { n += R.bonusDraft; R.bonusDraft = 0; }
     if (R.hunt) { if (!R.lifeLostThisLevel && info.elite) { IB.Relics.add(R, R.hunt); R.scrap += 15; R.lastClear && (R.lastClear.hunt = true); IB.Bus.emit('eventResult', { text: 'Hunt complete: relic and +15 scrap.' }); } else IB.Bus.emit('eventResult', { text: 'Hunt failed: a life was lost.' }); R.hunt = null; }
+    if (R.skipPick) { R.skipPick = 0; if (info.kind !== 'boss') n = 0; }
     if (R.prizePicks) { n += R.prizePicks; R.prizePicks = 0; }
     R.pickBonus = R.rankBonus || 0; if (n > 0) R.rankBonus = 0;
     R.extraChoice = info.elite ? 1 : 0;
@@ -45,7 +46,9 @@ IB.Flow = (() => {
   }
   function pickCard(R, i) {
     const c = R.cards && R.cards[i]; if (!c || R.phase !== 'draft' && R.phase !== 'starter') return false;
-    U.take(R, c); R.draftsLeft--;
+    U.take(R, c);
+    if (R.M.pickTwo && !R.pickedOne && c.kind !== 'active' && R.phase === 'draft' && R.cards.length > 1) { R.pickedOne = true; R.cards.splice(i, 1); R.stats.picks = (R.stats.picks || 0) + 1; return true; }   // Card Shark: a second card from the same hand
+    R.pickedOne = false; R.draftsLeft--;
     R.stats.picks = (R.stats.picks || 0) + 1;
     if (R.draftsLeft > 0) { if (R.normalCards) { R.cards = R.normalCards; R.normalCards = null; } else { R.pickBonus = 0; R.cards = deal(R, R.M.choices + (R.extraChoice || 0)); } return true; }
     R.cards = null;
@@ -65,17 +68,19 @@ IB.Flow = (() => {
     R.cards.splice(i, 1, ...(repl ? [repl] : [])); return true;
   }
   function reserve(R, i) {
-    const c = R.cards && R.cards[i]; if (!c || (c.kind !== 'new' && c.kind !== 'rank') || !R.M.reserve || R.reserved || c.reserved) return false;
-    R.reserved = c; R.cards.splice(i, 1); return true;
+    const c = R.cards && R.cards[i]; if (!c || (c.kind !== 'new' && c.kind !== 'rank') || !R.M.reserve || R.reserved) return false;   // a card that was already reserved can be kept again, as often as you like
+    R.cards.splice(i, 1); delete c.reserved; R.reserved = c;
+    if (!R.cards.length) { const d = deal(R, R.M.choices).filter(x => !x.reserved); R.cards = d; R.reserved = c; }
+    return true;
   }
-  function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); IB.Dares.deal(R); if (R.M.routeExtra) for (const o of R.routes) if (o.kind === 'event') o.event = Rt.rollEvent(R).id; }
+  function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); IB.Dares.deal(R); IB.Rooms.assign(R); if (R.M.routeExtra) for (const o of R.routes) if (o.kind === 'event') o.event = Rt.rollEvent(R).id; }
   function chooseRoute(R, i) {
     const o = R.routes && R.routes[i]; if (!o || R.phase !== 'route') return false;
-    R.pendingAlts = R.routes.filter((x, j) => j !== i).map(x => x.event ? [x.kind, x.event] : [x.kind]); R.pendingVia = o.kind;
+    R.pendingAlts = R.routes.filter((x, j) => j !== i).map(x => x.event ? [x.kind, x.event] : [x.room || x.kind]); R.pendingVia = o.room || o.kind; R.room = o.room && IB.Rooms.byId[o.room].level ? o.room : null;
     R.routes = null; IB.Dares.choose(R, o);
     if (o.skip) { IB.Dares.skip(R, o.skip); R.phase = 'draft'; R.draftsLeft = o.skip; R.afterDraft = 'level'; R.cards = deal(R, R.M.choices); return true; }
-    if (['battle', 'elite', 'treasure', 'boss'].includes(o.kind)) { startNext(R, R.nextLevel.kind !== 'battle' && o.kind === 'battle' ? R.nextLevel.kind : o.kind); return true; }
-    R.phase = 'stop'; R.stop = { kind: o.kind, then: o.then || 'battle' };
+    if (['battle', 'elite', 'treasure', 'arena', 'boss'].includes(o.kind)) { startNext(R, R.nextLevel.kind !== 'battle' && o.kind === 'battle' ? R.nextLevel.kind : o.kind); return true; }
+    R.phase = 'stop'; R.stop = { kind: o.kind, room: o.room || null, then: o.then || 'battle' }; const ro = IB.Rooms.opts(R, o.room); if (ro) { R.stop.opts = ro; return true; }
     if (o.kind === 'merchant') R.stop.items = Rt.merchant(R);
     if (o.kind === 'recovery') R.stop.opts = Rt.recovery(R);
     if (o.kind === 'vault') R.stop.opts = Rt.vault(R);
@@ -89,7 +94,7 @@ IB.Flow = (() => {
     R.lastEvent = null; R.pendingPick = (st.event ? Rt.EVENTS.find(e => e.id === st.event).name + ': ' : '') + o.label; o.apply(R); st.chosen = true; if (R.lastEvent) IB.Bus.emit('eventResult', { text: R.lastEvent }); return leaveStop(R);
   }
   function leaveStop(R) { const then = R.stop.then; R.stop = null; startNext(R, R.nextLevel.kind && R.nextLevel.kind !== 'battle' ? R.nextLevel.kind : then); return true; }
-  function startNext(R, kind) { R.nextLevel = { kind: 'battle' }; R.phase = 'level'; S.startLevel(R, R.level + 1, kind); }
+  function startNext(R, kind) { if (kind !== 'treasure' && kind !== 'arena') R.room = null; R.nextLevel = { kind: 'battle' }; R.phase = 'level'; S.startLevel(R, R.level + 1, kind); }
   /** Move the run's points into the permanent bank. Idempotent: a run can only pay out once. */
   function finish(save, R) {
     if (R.paid) return 0;
@@ -168,7 +173,7 @@ IB.Save = (() => {
   /** Leave cheat mode: progress is reset too (so no cheated save survives without cheats); only preferences are kept. */
   function cheatReset(old) { const s = wipe(); if (old && old.settings) s.settings = Object.assign(s.settings, old.settings); if (old && old.tips) s.tips = old.tips; return s; }
   /* ---------- run snapshots (resume) ---------- */
-  const BKEYS = ['hp', 'alive', 'armor', 'bounty', 'weak', 'weakMult', 'scrapVal', 'pol', 'gilded', 'reward'];
+  const BKEYS = ['hp', 'alive', 'armor', 'bounty', 'weak', 'weakMult', 'scrapVal', 'pol', 'gilded', 'reward', 'fix', 'grown', 'rigged'];
   function snapshot(R) {
     if (!R || R.runOver) return null;
     const snap = { seed: R.seed, level: R.level, lives: R.lives, points: R.points, scrap: R.scrap, energy: R.energy, upg: R.upg, evo: R.evo, curses: R.curses,
@@ -176,12 +181,12 @@ IB.Save = (() => {
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, hunt: R.hunt || null, noLevelEnergy: !!R.noLevelEnergy, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
       shape: R.shape || 'wide', path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
-      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog, dare: R.dare || null, lastDare: R.lastDare || 0, rankBonus: R.rankBonus || 0, pickBonus: R.pickBonus || 0, prizePicks: R.prizePicks || 0, playT: R.playT || 0, glass: R.glass || 0, phoenix: !!R.phoenix, found: R.M.abilities, activeOffered: !!R.activeOffered, normalCards: R.normalCards || null };
+      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog, dare: R.dare || null, lastDare: R.lastDare || 0, rankBonus: R.rankBonus || 0, pickBonus: R.pickBonus || 0, prizePicks: R.prizePicks || 0, playT: R.playT || 0, room: R.room || null, bunker: R.bunker || 0, capsules: R.capsules || null, dbl: !!R.dbl, skipPick: R.skipPick || 0, lastTreasure: R.lastTreasure || 0, pickTwo: !!R.pickedOne, glass: R.glass || 0, phoenix: !!R.phoenix, found: R.M.abilities, activeOffered: !!R.activeOffered, normalCards: R.normalCards || null };
     if (R.phase === 'level' && R.levelInfo) {
       snap.kind = R.levelInfo.kind; snap.time = R.time.t; snap.levelPoints = R.levelPoints; snap.lifeLost = R.lifeLostThisLevel;
       snap.bricks = R.bricks.map(b => { const o = {}; for (const k of BKEYS) o[k] = b[k]; if (b.st) o.st = Object.assign({}, b.st); return o; });
     }
-    if (R.phase === 'stop' && R.stop) snap.stop = { kind: R.stop.kind, then: R.stop.then, items: R.stop.items || null };
+    if (R.phase === 'stop' && R.stop) snap.stop = { kind: R.stop.kind, room: R.stop.room || null, then: R.stop.then, items: R.stop.items || null };
     return JSON.parse(JSON.stringify(snap));
   }
   function restore(save, snap) {
@@ -192,6 +197,7 @@ IB.Save = (() => {
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
       path: snap.path || [], pendingVia: snap.pendingVia || null, pendingAlts: snap.pendingAlts || null, pendingPick: snap.pendingPick || null, pendingMarks: snap.pendingMarks || null, bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, hunt: snap.hunt || null, noLevelEnergy: !!snap.noLevelEnergy, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
       cards: snap.cards, routes: snap.routes, draftsLeft: snap.draftsLeft, afterDraft: snap.afterDraft, extraChoice: snap.extraChoice,
+      room: snap.room || null, bunker: snap.bunker || 0, capsules: snap.capsules || null, dbl: !!snap.dbl, skipPick: snap.skipPick || 0, lastTreasure: snap.lastTreasure || 0, pickedOne: !!snap.pickTwo,
       dare: snap.dare || null, lastDare: snap.lastDare || 0, rankBonus: snap.rankBonus || 0, pickBonus: snap.pickBonus || 0, prizePicks: snap.prizePicks || 0, glass: snap.glass || 0, phoenix: !!snap.phoenix, activeOffered: !!snap.activeOffered, normalCards: snap.normalCards || null, secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
     if (R.curses.includes('adapt')) R.curseAdapt = true;
     IB.Sim.rebuildHooks(R);
@@ -204,7 +210,8 @@ IB.Save = (() => {
       for (let i = 0; i < n; i++) { const b = R.bricks[i], o = snap.bricks[i]; for (const k of BKEYS) if (o[k] !== undefined) b[k] = o[k]; if (o.st) { IB.Status.ensure(b); Object.assign(b.st, o.st); } }
       R.time.t = snap.time || 0; R.playT = snap.playT || 0; R.levelPoints = snap.levelPoints || 0; R.lifeLostThisLevel = !!snap.lifeLost;
     } else if (snap.phase === 'stop' && snap.stop) {
-      R.stop = { kind: snap.stop.kind, then: snap.stop.then, items: snap.stop.items };
+      R.stop = { room: snap.stop.room || null, kind: snap.stop.kind, then: snap.stop.then, items: snap.stop.items };
+      const ro = IB.Rooms.opts(R, snap.stop.room); if (ro) { R.stop.opts = ro; return R; }
       if (snap.stop.kind === 'recovery') R.stop.opts = IB.Route.recovery(R);
       if (snap.stop.kind === 'vault') R.stop.opts = IB.Route.vault(R);
       if (snap.stop.kind === 'event') { const e = IB.Route.rollEvent(R); R.stop.event = e.id; R.stop.opts = IB.Flow.withRelic(R, e); }

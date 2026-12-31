@@ -11,7 +11,7 @@ IB.Bricks = (() => {
     powder: { name: 'Powder keg', mat: 'keg', hp: .8, reward: 1.2, text: 'Explodes when destroyed: 2.5× ball damage to everything nearby.',
       onDeath(R, t) { const k = R.M.volatile ? 2 : 1; S.later(R, .08, () => S.areaDamage(R, cx(t), cy(t), 90, 2.5 * k, { type: 'explosion', src: 'keg', depth: 1, proc: .3, exclude: t, max: 14 })); } },
     coil: { name: 'Shield coil', mat: 'copper', hp: 1.4, reward: 1.8, text: 'Projects a field: bricks it covers take only 15% damage until the coil falls.' },
-    moss: { name: 'Living stone', mat: 'moss', hp: 1.1, reward: 1.3, text: 'Regrows 5% of its health per game-second when left alone for 2 seconds.' },
+    moss: { name: 'Living stone', mat: 'moss', hp: 1.1, reward: 1.3, text: 'Regrows 5% of its health per second when left alone for 2 seconds. It can regrow 60% in total, then it dries out.' },
     cannon: { name: 'Bombard', mat: 'cannon', hp: 1.2, reward: 2, text: 'Fires telegraphed shells at the paddle. A hit stuns the paddle briefly.' },
     gold: { name: 'Gold ingot', mat: 'gold', hp: 1, reward: 6, scrap: 1.5, text: 'Worth six times the points and extra scrap.' },
     crystal: { name: 'Refractor', mat: 'crystal', hp: .9, reward: 1.3, reflect: true, text: 'Bends balls off at unpredictable angles half the time.' },
@@ -30,7 +30,7 @@ IB.Bricks = (() => {
       if (t.hitT > 0) t.hitT -= dt;
       if (t.mover) { t.mover.p += dt * t.mover.s; t.x = t.mover.x0 + Math.sin(t.mover.p) * t.mover.a; }
       switch (t.type) {
-        case 'moss': t.idle = (t.idle || 0) + dt; if (t.hitT > 0) t.idle = 0; if (t.idle > 2 && t.hp < t.maxHp) { t.hp = Math.min(t.maxHp, t.hp + t.maxHp * .05 * dt); t.dirty = true; } break;
+        case 'moss': t.idle = (t.idle || 0) + dt; if (t.hitT > 0) t.idle = 0; if (t.idle > 2 && t.hp < t.maxHp && (t.grown || 0) < .6) { t.grown = (t.grown || 0) + .05 * dt; t.hp = Math.min(t.maxHp, t.hp + t.maxHp * .05 * dt); t.dirty = true; } break;
         case 'cannon': t.cd = (t.cd ?? 3 + R.rng() * 3) - dt; if (t.cd <= 0) { t.cd = Math.max(3, 6.5 - R.level * .03) + R.rng() * 2; fireShell(R, cx(t), t.y + t.h, R.paddle.x); } break;
         case 'phase': t.ph = (t.ph || 0) + dt; t.phaseOff = (t.ph % 5) > 2.5; t.phase = true; break;
         case 'fuse': if (!t.lit && t.hp < t.maxHp) { t.lit = true; t.fuse = 3; } if (t.lit) { t.fuse -= dt; if (t.fuse <= 0) S.damage(R, t, t.hp + 1, { type: 'explosion', src: 'fuse', final: true, depth: 2, noProc: true }); } break;
@@ -52,34 +52,74 @@ IB.Bricks = (() => {
 })();
 
 IB.Enemies = (() => {
-  const S = IB.Sim, C = IB.CFG;
+  const S = IB.Sim, C = IB.CFG, { clamp } = IB.U;
   const cx = t => t.x + t.w / 2, cy = t => t.y + t.h / 2;
+  /* BOTS. The rules that keep them a threat without ever locking a level:
+       · a Tinker must FLY to a brick and weld for a moment. Hit it while it welds and the repair fails.
+       · each brick can be repaired 3 times only (25%, 15%, 8%), so healing always runs out.
+       · when only a few bricks are left, every bot gives up repairing and shielding, flies low and attacks the paddle (`R.rage`).
+     Counters: the "Bot hunting" upgrades (upgrades.js) and the Bot Hunting branch of the Workshop (meta.js). */
+  const FIX = [.25, .15, .08], LAST = R => Math.max(3, Math.round(R.bricks.length * .08));
   const kinds = {
-    tinker: { name: 'Tinker drone', text: 'Repairs the most damaged brick every few seconds.', hp: 3, w: 34, h: 22 },
-    warden: { name: 'Warden drone', text: 'Projects a shield onto a brick; destroy the warden to drop it.', hp: 4, w: 36, h: 24 },
-    bomber: { name: 'Bomber', text: 'Crosses the arena dropping telegraphed bombs.', hp: 3.5, w: 44, h: 22 },
+    tinker: { name: 'Tinker', text: 'Flies to a damaged brick and welds it (3 repairs per brick at most). Hit it while it welds and the repair fails. When few bricks are left it throws wrenches at you instead.', hp: 2.4, w: 42, h: 27 },
+    warden: { name: 'Warden', text: 'Shields one brick at a time: it takes 85% less damage. Destroy or stun the Warden to drop the shield. When few bricks are left it fires volleys at you instead.', hp: 3, w: 44, h: 28 },
+    bomber: { name: 'Bomber', text: 'Drops bombs with a warning line. Bombs faster when few bricks are left.', hp: 2.7, w: 52, h: 26 },
   };
   function make(R, kind, u, reward) {
     const k = kinds[kind];
     return { id: 'e' + Math.random().toString(36).slice(2, 8), enemy: true, kind, type: null, x: 100 + R.rng() * (C.W - 200), y: 30 + R.rng() * 40, w: k.w, h: k.h,
-      hp: u * k.hp, maxHp: u * k.hp, alive: true, armor: 0, reward: reward * 3, scrapVal: 1, vx: (R.rng() < .5 ? -1 : 1) * (70 + R.rng() * 50), t: 0, cd: 2 + R.rng() * 2 };
+      hp: u * k.hp, maxHp: u * k.hp, alive: true, armor: 0, reward: reward * 3, scrapVal: 1 + (R.M.botLoot || 0), vx: (R.rng() < .5 ? -1 : 1) * (70 + R.rng() * 50), t: 0, cd: 2 + R.rng() * 2, stunT: R.M.botNap || 0, onHit: hurt };
   }
+  /** Stun a bot: it stops, drops its shield and any repair fails. */
+  function stun(R, e, sec) { if (!e.alive || !(sec > 0)) return; e.stunT = Math.max(e.stunT || 0, sec); e.job = null; e.work = 0; if (e.shielding) { e.shielding.shieldedBy = null; e.shielding = null; } }
+  function hurt(R, e, ev) { if (!ev.direct) return; if (e.work > 0) { stun(R, e, 1.5); IB.Bus.emit('pickupText', { x: cx(e), y: e.y - 14, text: 'Repair stopped!', good: true }); }
+    if (R.M.botCross) for (const o of R.enemies) if (o !== e && o.alive) stun(R, o, .8); }
+  const repairable = b => b.alive && !b.indestructible && !b.boss && b.hp < b.maxHp * .92 && (b.fix || 0) < FIX.length;
+  const busy = e => e.stunT > 0 || e.hook || e.hackT > 0;
+  /** Fly towards a point; true once there. */
+  function flyTo(e, x, y, sp, d) { const dx = x - cx(e), dy = y - cy(e), l = Math.hypot(dx, dy); if (l < 8) return true; const m = Math.min(l, sp * d); e.x += dx / l * m; e.y += dy / l * m; return false; }
   function tick(R, dt) {
+    if (!R.enemies.length) return;
+    let left = 0; for (const b of R.bricks) if (b.alive && !b.indestructible) left++;
+    const alive = R.enemies.some(e => e.alive);
+    if (alive && !R.boss && left <= LAST(R)) { if (!R.rage) { R.rage = .001; for (const e of R.enemies) if (e.alive) { e.job = null; e.work = 0; e.cd = 1 + R.rng() * 1.5; if (e.shielding) { e.shielding.shieldedBy = null; e.shielding = null; } } IB.Bus.emit('botRage', {}); } R.rage += dt; }
+    const hurry = R.rage ? Math.min(2.2, 1 + R.rage / 30) : 1;
     for (const e of R.enemies) {
       if (!e.alive) continue;
-      const f = e.st && e.st.frozen > 0 ? .5 : 1, d = dt * f;
-      e.t += d; e.cd -= d; if (e.stunT > 0) { e.stunT -= d; continue; }
-      e.x += e.vx * d; if (e.x < 20 || e.x + e.w > C.W - 20) e.vx *= -1;
-      e.y = (e.baseY ??= e.y) + Math.sin(e.t * 1.7) * 12;
+      const f = e.st && e.st.frozen > 0 ? .5 : 1, d = dt * f; e.t += d;
+      if (e.hook) { e.hook.t -= dt; flyTo(e, clamp(R.paddle.x, 60, C.W - 60), C.paddle.y - 150, 900, dt); if (e.hook.t <= 0) { e.hook = null; stun(R, e, .5); } continue; }
+      if (e.hackT > 0) { hacked(R, e, d); continue; }
+      if (e.stunT > 0) { e.stunT -= d; continue; }
+      e.cd -= d * hurry;
+      const lane = R.rage ? C.paddle.y - 330 + (e.kind === 'tinker' ? 40 : 0) : (e.baseY ??= e.y);
+      if (e.job) {   // a Tinker on its way to a repair
+        const b = e.job; if (!repairable(b)) { e.job = null; e.work = 0; e.cd = 1; continue; }
+        if (!flyTo(e, cx(b), b.y + b.h + 12, 300, d)) continue;
+        e.work += d; if (e.work < 1.3) continue;
+        const amt = b.maxHp * FIX[b.fix || 0] * (1 - (R.M.botRust || 0)); b.fix = (b.fix || 0) + 1; b.hp = Math.min(b.maxHp, b.hp + amt); b.dirty = true; e.job = null; e.work = 0; e.cd = 3;
+        IB.Bus.emit('repair', { x1: cx(e), y1: cy(e), x2: cx(b), y2: cy(b) }); S.run(R, 'repair', { e, t: b }); continue;
+      }
+      e.x += e.vx * d * (R.rage ? 1.5 : 1); if (e.x < 20) { e.x = 20; e.vx = Math.abs(e.vx); } else if (e.x + e.w > C.W - 20) { e.x = C.W - 20 - e.w; e.vx = -Math.abs(e.vx); }
+      const ty = lane + Math.sin(e.t * 1.7) * 12; e.y += clamp(ty - e.y, -260 * d, 260 * d);
       if (e.cd > 0) continue;
-      if (e.kind === 'tinker') { e.cd = 3.2; const t = R.bricks.filter(b => b.alive && b.hp < b.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-        if (t) { t.hp = Math.min(t.maxHp, t.hp + t.maxHp * .12); t.dirty = true; IB.Bus.emit('repair', { x1: cx(e), y1: cy(e), x2: cx(t), y2: cy(t) }); } }
-      else if (e.kind === 'warden') { e.cd = 5; if (e.shielding) e.shielding.shieldedBy = null; const c = R.bricks.filter(b => b.alive && !b.shieldedBy && !b.boss); if (c.length) { e.shielding = IB.U.pick(c, R.rng); e.shielding.shieldedBy = e; } }
-      else if (e.kind === 'bomber') { e.cd = Math.max(3, 5.5 - R.level * .02); S.hostile(R, { x: cx(e), y: e.y + e.h, vx: 0, vy: 260, warn: .6, tx: cx(e), kind: 'bomb', r: 9 }); }
+      const p = R.paddle;
+      if (e.kind === 'bomber') { e.cd = Math.max(3, 5.5 - R.level * .02); S.hostile(R, { x: cx(e), y: e.y + e.h, vx: 0, vy: 260, warn: .6, tx: cx(e), kind: 'bomb', r: 9 }); }
+      else if (R.rage) { const n = e.kind === 'warden' ? 3 : 1, a0 = Math.atan2(p.y - e.y, p.x - cx(e)); e.cd = e.kind === 'warden' ? 4.2 : 2.8;
+        for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .3; S.hostile(R, { x: cx(e), y: e.y + e.h, vx: Math.cos(a) * 290, vy: Math.sin(a) * 290, warn: .6, tx: p.x, kind: 'shell' }); } }
+      else if (e.kind === 'tinker') { e.cd = 1; const taken = new Set(R.enemies.map(o => o.alive && o.job)); const t = R.bricks.filter(b => repairable(b) && !taken.has(b)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; if (t) { e.job = t; e.work = 0; } }
+      else if (e.kind === 'warden') { e.cd = 5; const old = e.shielding; if (old) old.shieldedBy = null; const c = R.bricks.filter(b => b.alive && !b.shieldedBy && !b.boss && b !== old); e.shielding = c.length ? IB.U.pick(c, R.rng) : null; if (e.shielding) e.shielding.shieldedBy = e; }
     }
   }
-  function onDeath(R, e) { if (e.shielding) e.shielding.shieldedBy = null; IB.Bus.emit('enemyDown', e); }
-  return { kinds, make, tick, onDeath };
+  /** A bot working for you (Hacker, Pied Piper): it flies over the wall and bombs it. */
+  function hacked(R, e, d) {
+    e.hackT -= d; e.cd -= d; if (!e.goal || !e.goal.alive) e.goal = IB.U.pick(R.bricks.filter(b => b.alive && !b.indestructible), R.rng) || null;
+    if (!e.goal) return; const near = flyTo(e, cx(e.goal), e.goal.y + e.goal.h + 30, 260, d);
+    if (near && e.cd <= 0) { e.cd = .7; const t = e.goal; IB.Bus.emit('arc', { x1: cx(e), y1: cy(e), x2: cx(t), y2: cy(t), kind: 'laser' }); S.damage(R, t, e.hackDmg || 1, { type: 'ally', src: 'hacker', depth: 1, proc: .4 }); if (R.rng() < .3) e.goal = null; }
+    if (e.hackT <= 0) { S.run(R, 'hackEnd', { e }); if (e.alive && !(e.hackT > 0)) stun(R, e, 1.2); }
+  }
+  function hack(R, e, sec, raw) { stun(R, e, .001); e.stunT = 0; e.hackT = sec; e.hackDmg = raw; e.goal = null; e.cd = .3; }
+  function onDeath(R, e) { if (e.shielding) e.shielding.shieldedBy = null; R.stats.bots = (R.stats.bots || 0) + 1; if (R.M.botCrash) S.later(R, .12, () => S.areaDamage(R, cx(e), cy(e) + 20, 130, 2.5 * R.M.botCrash, { type: 'explosion', src: 'botcrash', depth: 1, proc: .3, max: 10 })); IB.Bus.emit('enemyDown', e); }
+  return { kinds, make, tick, onDeath, stun, hack, busy, FIX };
 })();
 
 IB.Levels = (() => {

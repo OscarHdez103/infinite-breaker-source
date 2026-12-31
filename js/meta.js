@@ -13,6 +13,7 @@ IB.Meta = (() => {
     { id: 'demolition', name: 'Demolition', blurb: 'Localised destruction becomes controlled cascades.' },
     { id: 'elements', name: 'Elemental Research', blurb: 'Distinct statuses and the reactions between them.' },
     { id: 'automation', name: 'Automation', blurb: 'Machines that fight alongside the ball.' },
+    { id: 'bots', name: 'Bot Hunting', blurb: 'Tools against the machines that repair, shield and bomb.' },
     { id: 'defense', name: 'Defensive Infrastructure', blurb: 'Survive what used to end runs.' },
     { id: 'time', name: 'Time & Momentum', blurb: 'Control level pressure without removing it.' },
     { id: 'energy', name: 'Energy & Abilities', blurb: 'Power, capacity and recovery for active abilities.' },
@@ -97,6 +98,18 @@ IB.Meta = (() => {
     desc: r => `Turret, drone, artillery, missile and mine damage ×${fmt(1.08 ** r, 2)}.`, apply: (M, r) => { M.summonDmg *= 1.08 ** r; } });
   starter('au_drone', 'automation', 'drone', 'Starter: Interceptor Drone', 900, 3, { au_turret: 1 });
 
+  // ---------- Bot hunting ----------
+  node({ id: 'bt_dmg', branch: 'bots', name: 'Bot Hunter', base: 45, growth: 1.22, desc: r => `Everything you do deals ×${fmt(1.12 ** r, 2)} damage to bots.`, apply: (M, r) => { M.botDmg *= 1.12 ** r; } });
+  node({ id: 'bt_rust', branch: 'bots', kind: 'unlock', name: 'Rusty Welders', max: 5, base: 110, growth: 1.7, desc: r => `Bot repairs heal ${r * 12}% less.`, apply: (M, r) => { M.botRust = Math.min(.6, r * .12); } });
+  node({ id: 'bt_nap', branch: 'bots', kind: 'unlock', name: 'Slow Boot', max: 4, base: 160, growth: 1.8, req: { bt_dmg: 2 }, desc: r => `Bots are switched off for the first ${r * 5} seconds of every level.`, apply: (M, r) => { M.botNap = r * 5; } });
+  node({ id: 'bt_open', branch: 'bots', name: 'Loose Screws', base: 130, growth: 1.26, req: { bt_dmg: 3 }, desc: r => `Bots that are stunned, harpooned or angry take +${50 + r * 15}% damage (normally +50%).`, apply: (M, r) => { M.botOpen += r * .15; } });
+  node({ id: 'bt_crash', branch: 'bots', kind: 'unlock', name: 'Crash Landing', max: 3, base: 300, growth: 2.2, req: { bt_dmg: 4 }, desc: r => `A destroyed bot crashes into the wall: ${(2.5 * r).toFixed(1)}× ball damage around it.`, apply: (M, r) => { M.botCrash = r; } });
+  node({ id: 'bt_loot', branch: 'bots', kind: 'unlock', name: 'Spare Parts Dealer', max: 4, base: 120, growth: 1.7, req: { bt_rust: 1 }, desc: r => `Every destroyed bot drops +${r} scrap.`, apply: (M, r) => { M.botLoot = r; } });
+  node({ id: 'bt_cross', branch: 'bots', kind: 'unlock', name: 'Crossed Wires', max: 1, base: 1300, growth: 2, req: { bt_nap: 2, bt_open: 2 }, desc: () => 'When your ball hits one bot, all the others are stunned for 0.8 seconds.', apply: M => { M.botCross = true; } });
+  starter('bt_flak', 'bots', 'flak', 'Starter: Flak Gun', 340, 5, { bt_dmg: 3 });
+  starter('bt_emp', 'bots', 'emp', 'Starter: EMP Pulse', 420, 5, { bt_nap: 1 });
+  starter('bt_harpoon', 'bots', 'harpoon', 'Starter: Harpoon', 520, 4, { bt_open: 1 });
+
   // ---------- Defense ----------
   node({ id: 'def_lives', branch: 'defense', kind: 'cap', name: 'Reserve Hulls', base: 200, growth: 2.4,
     desc: r => r <= 3 ? `Start with ${3 + r} lives (cap 6).` : `6 lives (capped). Extra ranks: start with +${r - 3} absorption charge${r > 4 ? 's' : ''}.`,
@@ -167,10 +180,14 @@ IB.Meta = (() => {
   // ---------- Exploration ----------
   const route = (id, name, key, base, text, req) => node({ id, branch: 'exploration', kind: 'unlock', name, max: 1, base, growth: 2, req,
     desc: () => text, apply: (M, r) => { if (r) M.routes[key] = true; } });
-  route('ex_merchant', 'Merchant Routes', 'merchant', 150, 'Merchants appear on the route map: spend scrap on ranks, new upgrades and curse removal.');
-  route('ex_treasure', 'Treasure Routes', 'treasure', 350, 'Treasure vaults appear: formations of gold bricks worth far more points.');
-  route('ex_recovery', 'Recovery Stations', 'recovery', 450, 'Recovery stations appear: restore a life, lift a curse, rebuild nets or recharge.');
-  route('ex_vault', 'Research Vaults', 'vault', 1100, 'Research vaults appear: a new family, two ranks of an owned one, or an evolution.', { ex_merchant: 1 });
+  // Each unlock opens a whole group of rooms (js/rooms.js). Every room has its own name on the map.
+  route('ex_merchant', 'Trade Routes', 'merchant', 150, 'Opens 4 rooms on the map: Merchant (spend scrap), Black Market (pay with a life or curse), Pawn Shop (upgrades into scrap) and Mystery Crates.');
+  route('ex_treasure', 'Treasure Routes', 'treasure', 350, 'Opens 5 rooms on the map: Gold Vault (×7 points on a wall of gold), Dragon’s Hoard (×16, guarded), Jackpot, Coin Rain and Relic Chamber. None of them gives an upgrade pick.');
+  route('ex_recovery', 'Recovery Routes', 'recovery', 450, 'Opens 4 rooms on the map: Recovery Station, Hot Spring (+2 lives), Shrine (a life for 6 ranks) and Bunker (nets for 4 levels).');
+  route('ex_arena', 'Arena Routes', 'arena', 650, 'Opens 3 special fights on the map: Gauntlet (3 upgrade picks), Bot Factory (scrap and a relic) and The Colossus (one giant brick, +4 ranks).');
+  route('ex_wonder', 'Wonder Routes', 'wonder', 800, 'Opens 3 strange places on the map: Wishing Well, Time Capsule (an upgrade returns doubled) and Hall of Mirrors (repeat a pick twice).', { ex_merchant: 1 });
+  route('ex_casino', 'Casino Routes', 'casino', 950, 'Opens 3 gambles on the map: Double or Nothing (6× points), Card Table and Slot Machine.', { ex_treasure: 1 });
+  route('ex_vault', 'Research Routes', 'vault', 1100, 'Opens 4 rooms on the map: Research Vault, Gene Lab (both upgrades of an evolution), Cloning Lab (double an upgrade) and Chaos Lab.', { ex_merchant: 1 });
   node({ id: 'ex_start', branch: 'exploration', kind: 'scale', name: 'Forward Camps', base: 500, growth: 1.9,
     desc: r => `Start runs as deep as level ${1 + r * 5} (up to 60% of your best level). Skipped levels pay no points; you get one free draft per 3 skipped.`,
     apply: (M, r) => { M.startLevelMax = 1 + r * 5; } });
@@ -239,7 +256,7 @@ IB.Meta = (() => {
   ks({ id: 'ks_momentum', name: 'Momentum Core', minBest: 25, base: 80000, max: 3, growth: 2.2,
     desc: r => `All damage +${r || 1}% for every level reached this run, up to +200% (reached at level ${Math.ceil(200 / (r || 1))}).`, apply: (M, r) => { M.momentum = .01 * r; } });
   ks({ id: 'ks_bossbreak', name: 'Boss Breaker', minBest: 30, base: 60000, max: 5, desc: r => `Bosses and elites take +${40 * (r || 1)}% damage.`, apply: (M, r) => { M.bossDmg *= 1 + .4 * r; } });
-  ks({ id: 'ks_resonance', name: 'Resonance Chamber', minBest: 15, base: 20000, max: 2, growth: 4, desc: r => `Relic resonance gives +${1 + (r || 1)} ranks instead of +1 to each paired upgrade.`, apply: (M, r) => { M.resonance = r; } });
+  ks({ id: 'ks_resonance', name: 'Resonance Chamber', minBest: 15, base: 20000, max: 2, growth: 4, desc: r => `Relic resonance: every relic is paired with 2 upgrades, and while you own both the relic and the upgrade, that upgrade counts as 1 rank higher. With this it counts as ${1 + (r || 1)} ranks higher.`, apply: (M, r) => { M.resonance = r; } });
   ks({ id: 'ks_insight', name: 'Deep Insight', minBest: 40, base: 200000, desc: () => 'Every 5th level grants an extra upgrade pick.', apply: (M, r) => { M.insight = r > 0; } });
   cross('x_netshock', 'Shield Shockwaves', 1000, { def_net: 2, dem_blast: 5 }, 'Safety-net bounces release a shockwave into the wall.', 'netShock');
   cross('x_critelem', 'Elemental Criticals', 1500, { imp_crit: 5, el_fire: 3 }, 'Critical hits apply one of your owned statuses to the target.', 'critElem');
@@ -272,7 +289,7 @@ IB.Meta = (() => {
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, abilityCost: 1, rankMul: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: 0,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
-      cross: {}, abilities: [], mastery: {}, resonance: 0, catchTwice: false, bumpers: 0, bumpPow: 0, overflowCap: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
+      cross: {}, abilities: [], mastery: {}, resonance: 0, catchTwice: false, bumpers: 0, bumpPow: 0, overflowCap: 0, botDmg: 1, botRust: 0, botNap: 0, botCrash: 0, botLoot: 0, botCross: false, botOpen: 0, ledger: 0, comeback: 0, lastStand: 0, luck: 0, pickupDur: 0, pickupMagnet: 0, hazardRare: 0, hazardDur: 0, hazardEnergy: 0, opening: 0, record: 0, secondChance: false, levelEnergy: 0, comboTime: 0, servePerfect: false, relicCache: 0, relicFind: 0, bossRelics: 0, insight: false, pickupVault: false, twinCore: false, momentum: 0, evoRank: 3, heirloom: 0, routeExtra: 0, bossBreaker: 1, overload: false };
   }
   /* Extension points for optional modules (prestige.js). The defaults do nothing. */
   const ext = { cost: () => 1, closed: () => false, rank: (n, r) => r, post() {} };

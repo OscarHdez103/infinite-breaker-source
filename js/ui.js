@@ -8,17 +8,19 @@ IB.UI = (() => {
   const CAT = U.CAT_NAMES;
   /* ---------- icons ---------- */
   function svg(key, sz = 22) {
-    const ps = CD.icon(key).map(d => d[0] === '*' ? `<path d="${d.slice(1)}" fill="currentColor" stroke="none"/>` : `<path d="${d}"/>`).join('');
+    const ps = CD.icon(key).map(d => d[0] === '*' ? `<path d="${d.slice(1)}" fill="currentColor" stroke="none"/>` : `<path d="${d}"${/Z/.test(d) || /a[\d.]+ [\d.]+ 0 1 0/.test(d) ? ' fill="currentColor" fill-opacity=".24"' : ''}/>`).join('');
     return `<svg class="svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ps}</svg>`;
   }
   const disc = (key, col, sz = 34, extra = '', cls = '') => `<span class="ic ${cls}" style="--c:${col};--s:${sz}px">${svg(key, Math.round(sz * .6))}${extra}</span>`;
   const rk = r => `<span class="rk">${r}</span>`;
-  const famIc = (id, sz = 34, r) => disc(id, TH.CAT[U.byId[id].cat], sz, r != null ? rk(r) : '');
+  /* Every upgrade gets its own look: the badge SHAPE tells the category, the exact colour and the plate (dark, bright or split) are its own. */
+  const famLook = {}; { const n = {}; for (const u of U.list) { const i = n[u.cat] = (n[u.cat] ?? -1) + 1; famLook[u.id] = { c: `hsl(from ${TH.CAT[u.cat]} calc(h + ${[0, 34, -34, 62, -62, 18, -18, 48, -48][i % 9]}) calc(s + 8) calc(l + ${[2, 10, -4][i % 3]}))`, cls: `k-${u.cat} pl${i % 3}` }; } }
+  const famIc = (id, sz = 34, r) => disc(id, TH.CAT[U.byId[id].cat] + ';--h:' + famLook[id].c, sz, r != null ? rk(r) : '', 'fam ' + famLook[id].cls);
   const evoIc = (id, sz = 34) => { const e = U.evoById[id]; return `<span class="ic evo" style="--c:${TH.CAT.evolution};--s:${sz}px">${svg(e.needs[0], Math.round(sz * .55))}<span class="sub">${svg(e.needs[1], 11)}</span></span>`; };
   const curseIc = (sz = 34) => disc('skull', TH.CAT.curse, sz, '', 'curse');
   const pickIc = (id, sz = 34) => { const p = IB.Pickups.byId[id]; return disc('p_' + id, p.relic ? 'var(--warn)' : p.good ? TH.CAT.good : TH.CAT.bad, sz, '', p.relic ? 'relic sq' : p.good ? 'good' : 'bad sq'); };
   const abIc = (id, sz = 34) => disc('a_' + id, 'var(--acc)', sz, '', 'sq');
-  const BR_ICON = { impact: 'hammer', manufacturing: 'balls3', paddle: 'width', demolition: 'blast', elements: 'atom', automation: 'turret', defense: 'shield', time: 'hourglass', energy: 'battery2',
+  const BR_ICON = { impact: 'hammer', manufacturing: 'balls3', paddle: 'width', demolition: 'blast', elements: 'atom', automation: 'turret', bots: 'robot', defense: 'shield', time: 'hourglass', energy: 'battery2',
     abilities: 'power', economy: 'coin', research: 'cards', exploration: 'signpost', pickups: 'clover', keystones: 'keystones', cross: 'evo' };
   const nodeIc = (n, sz = 34) => disc(CD.nodeIcon(n), n.ability ? 'var(--acc)' : CD.starterFam(n) ? TH.CAT[U.byId[CD.starterFam(n)].cat] : TH.CAT.workshop, sz, '', n.ability ? 'sq' : '');
   const UX = { tt: {}, act: {}, chips: [], menu: [], summary: [], shopHead: [], cheats: [], levelTag: null };   // slots optional modules fill in (dares_ui.js, prestige_ui.js, previews.js)
@@ -87,8 +89,8 @@ IB.UI = (() => {
       case 'ctab': codexTab = id; showFull('codex', NEWTAB); break;
       case 'resume': G.resume(); break;
       case 'abandon': if (el.dataset.sure) G.abandon(); else { el.dataset.sure = 1; el.textContent = 'Click again to end the run (points are kept)'; } break;
-      case 'build': ovBack = curOv; showOverlay('build'); break;
-      case 'back': showOverlay(ovBack && ovBack !== 'build' ? ovBack : 'pause'); break;
+      case 'build': G.openBuild(); break;
+      case 'back': G.showCurrent(); break;
       case 'popOk': popQ.shift(); showPop(); break;
       case 'cardInfo': if (cardOpen.has(id)) cardOpen.delete(id); else cardOpen.add(id); showOverlay(curOv, null, true); break;
       case 'pick': if (performance.now() - ovShownAt < 350 || (e.detail && pickDown !== el)) break; if (banishMode) { banishMode = false; if (IB.Flow.banish(R, i)) G.saveRun(); showOverlay('draft', null, true); } else G.pickCard(i); break;
@@ -243,6 +245,13 @@ IB.UI = (() => {
     return `<div class="sts">${b.map(([k, v], i) => { const o = a && a[i] ? String(a[i][1]) : null, ch = o != null && o !== String(v);
       return `<div class="st"><span>${gl(k)}</span><b class="${ch ? 'up' : ''}">${ch ? `<s>${esc(o)} → </s>` : ''}${esc(v)}</b></div>`; }).join('')}</div>`;
   }
+  /** The build bar never scrolls: icons shrink and wrap into rows until every single one fits. */
+  function stripFit(R) {
+    const el = $('strip'), W = el.clientWidth - 12, H = el.clientHeight - 4, N = Object.keys(R.upg).length + Object.keys(R.evo).length + R.curses.length + Object.keys(R.relics || {}).length;
+    $('strip').parentElement.classList.toggle('dense', N > 26);   // a big build: the numbers on the right become small pills to make room
+    let sz = 34; const fits = s => Math.floor((W + 5) / (s + 5)) * Math.max(1, Math.floor((H + 3) / (s + 3))) >= N; while (sz > 15 && !fits(sz)) sz--;
+    return `<div class="sfit${sz < 24 ? ' tiny' : ''}">${buildStrip(R, sz)}</div>`;
+  }
   function buildStrip(R, sz = 30) {
     const own = Object.entries(R.upg).sort((a, b) => b[1] - a[1]);
     return own.map(([id, r]) => `<span data-tt="u:${id}">${famIc(id, sz, r)}</span>`).join('')
@@ -272,9 +281,10 @@ IB.UI = (() => {
     const act = navigator.userActivation; if (!act || act.hasBeenActive) { const f = p.querySelector('.primary, .card, button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
   /* ---------------- run map: left = start of the run, right = now ---------------- */
-  const KCOL = { battle: '#8d949c', elite: '#c4553f', siege: '#c4553f', treasure: '#d9b35a', merchant: '#7fb069', event: '#a98bd6', recovery: '#5fb0a0', vault: '#6f9fd6', boss: '#e0703a' };
-  const KNAME = k => (IB.Route.NODES[k] || { name: k === 'siege' ? 'Siege' : 'Level' }).name;
-  const KICON = k => (IB.Route.NODES[k] || IB.Route.NODES.battle).icon;
+  const KCOL = { battle: '#8d949c', elite: '#c4553f', siege: '#c4553f', treasure: '#d9b35a', merchant: '#7fb069', event: '#a98bd6', recovery: '#5fb0a0', vault: '#6f9fd6', arena: '#d08a4a', wonder: '#58b3c4', casino: '#d77a9b', boss: '#e0703a' };
+  const KC = k => KCOL[k] || KCOL[(IB.Rooms.byId[k] || {}).g] || KCOL.battle, ROOM = k => IB.Rooms.byId[k];
+  const KNAME = k => (ROOM(k) || IB.Route.NODES[k] || { name: k === 'siege' ? 'Siege' : 'Level' }).name;
+  const KICON = k => (ROOM(k) || IB.Route.NODES[k] || IB.Route.NODES.battle).icon;
   const MARK = { dare: ['✦', '#e39a4a', 'Dare won'], daref: ['✧', 'var(--mute)', 'Dare lost'], skip: ['»', 'var(--accL)', 'Shortcut: levels skipped'], active: ['◆', 'var(--acc)', 'Active'], life: ['♥', 'var(--danger)', 'Lost a life'], relic: ['⬡', '#d9b35a', 'Relic'], curse: ['☠', '#b07ad0', 'Curse'], evo: ['★', 'var(--accL)', 'Evolution'], upg: ['+', 'var(--good)', 'Upgrade'] };
   let mapR = null;
   function mapHTML(R, withOptions) {
@@ -284,12 +294,12 @@ IB.UI = (() => {
     const W = (opts.length ? ox + 150 : lastX + 60);
     let lines = '', nodes = '';
     P.forEach((st, i) => {
-      const x = xs[i], px = i ? xs[i - 1] : null, col = KCOL[st.k] || KCOL.battle;
+      const x = xs[i], px = i ? xs[i - 1] : null, col = KC(st.k);
       if (px != null) lines += `<line x1="${px}" y1="${mid}" x2="${x}" y2="${mid}" class="ml"/>`;
       st.alts.slice(0, 2).forEach((a, j) => { const ay = mid + (j ? 56 : -56), ax = x - 6;
         if (px != null) lines += `<line x1="${px}" y1="${mid}" x2="${ax}" y2="${ay}" class="ml alt"/>`;
-        nodes += `<span class="rn alt" style="left:${ax}px;top:${ay}px;--c:${KCOL[a[0]] || KCOL.battle}" data-tt="malt:${i}:${j}">${svg(KICON(a[0]), 11)}</span>`; });
-      if (st.via && !['battle', 'elite', 'treasure', 'boss'].includes(st.via)) nodes += `<span class="rn stop" style="left:${x - step / 2}px;top:${mid}px;--c:${KCOL[st.via]}" data-tt="m:${i}">${svg(KICON(st.via), 10)}</span>`;
+        nodes += `<span class="rn alt" style="left:${ax}px;top:${ay}px;--c:${KC(a[0])}" data-tt="malt:${i}:${j}">${svg(KICON(a[0]), 11)}</span>`; });
+      if (st.via && !IB.Rooms.isLevel(st.via)) nodes += `<span class="rn stop" style="left:${x - step / 2}px;top:${mid}px;--c:${KC(st.via)}" data-tt="m:${i}">${svg(KICON(st.via), 10)}</span>`;
       const ups = st.m.filter(m => m[0] === 'upg').length, other = st.m.filter(m => m[0] !== 'upg');
       const mk = other.slice(0, 4).map(m => `<i style="color:${MARK[m[0]][1]}">${MARK[m[0]][0]}</i>`).join('') + (ups ? `<i style="color:var(--good)">+${ups}</i>` : '');
       nodes += `<span class="rn${st.end ? ' end' : ''}${i === P.length - 1 ? ' cur' : ''}" style="left:${x}px;top:${mid}px;--c:${col}" data-tt="m:${i}">${svg(KICON(st.k), 15)}<b>${st.lvl}</b></span>`;
@@ -297,16 +307,16 @@ IB.UI = (() => {
     });
     opts.forEach((o, i) => { const y = oy[i], col = o.dare ? UX.dareCol(o.dare) : KCOL[o.kind] || KCOL.battle;
       lines += `<path d="M${lastX} ${mid} C ${lastX + 60} ${mid}, ${ox - 60} ${y}, ${ox} ${y}" class="ml opt" style="stroke:${col}"/>`;
-      nodes += `<button class="rn opt" style="left:${ox}px;top:${y}px;--c:${col}" data-act="route" data-i="${i}" aria-label="${esc(KNAME(o.kind))}">${svg(o.dare ? IB.Dares.byId[o.dare].icon : o.skip ? 'dash' : KICON(o.kind), 20)}</button>
-        <span class="rlab" style="left:${ox + 40}px;top:${y}px;color:${col}">${'ABCD'[i]} · ${esc(o.dare ? IB.Dares.byId[o.dare].name : o.skip ? `Skip ${o.skip}` : KNAME(o.kind))}${o.dare ? `<small>${'▲'.repeat(IB.Dares.byId[o.dare].flames)} dare</small>` : ''}${o.event ? `<small>${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</small>` : ''}</span>`; });
+      nodes += `<button class="rn opt" style="left:${ox}px;top:${y}px;--c:${col}" data-act="route" data-i="${i}" aria-label="${esc(KNAME(o.kind))}">${svg(o.dare ? IB.Dares.byId[o.dare].icon : o.skip ? 'dash' : KICON(o.room || o.kind), 20)}</button>
+        <span class="rlab" style="left:${ox + 40}px;top:${y}px;color:${col}">${'ABCD'[i]} · ${esc(o.dare ? IB.Dares.byId[o.dare].name : o.skip ? `Skip ${o.skip}` : KNAME(o.room || o.kind))}${o.dare ? `<small>${'▲'.repeat(IB.Dares.byId[o.dare].flames)} dare</small>` : ''}${o.event ? `<small>${esc(IB.Route.EVENTS.find(e => e.id === o.event).name)}</small>` : ''}</span>`; });
     if (!P.length && !opts.length) return '';
     return `<div class="rmap" id="rmap"><div class="rtrack" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true">${lines}</svg>${nodes}</div></div>
-      <div class="rleg">${Object.entries(MARK).filter(([k]) => P.some(st => st.m.some(m => m[0] === k))).map(([k, [g, c, n]]) => `<span><i style="color:${c}">${g}</i>${n}</span>`).join('')}${P.length > 1 ? '<span><i class="dot alt"></i>Option not taken</span>' : ''}${P.some(st => st.via && !['battle', 'elite', 'treasure', 'boss'].includes(st.via)) ? '<span><i class="dot stop"></i>Stop before the level</span>' : ''}</div>`;
+      <div class="rleg">${Object.entries(MARK).filter(([k]) => P.some(st => st.m.some(m => m[0] === k))).map(([k, [g, c, n]]) => `<span><i style="color:${c}">${g}</i>${n}</span>`).join('')}${P.length > 1 ? '<span><i class="dot alt"></i>Option not taken</span>' : ''}${P.some(st => st.via && !IB.Rooms.isLevel(st.via)) ? '<span><i class="dot stop"></i>Stop before the level</span>' : ''}</div>`;
   }
   function mapTT(t, id) {
     const R = mapR; if (!R || !R.path) return '';
     if (t === 'malt') { const [i, j] = id.split(':').map(Number), st = R.path[i], a = st && st.alts[j]; if (!a) return '';
-      return `<b>Not taken: ${esc(KNAME(a[0]))}</b><span>${a[1] ? esc(IB.Route.EVENTS.find(e => e.id === a[1]).name) + ' · ' : ''}${esc((IB.Route.NODES[a[0]] || {}).text || '')}</span><span class="k">Offered before level ${st.lvl}</span>`; }
+      return `<b>Not taken: ${esc(KNAME(a[0]))}</b><span>${a[1] ? esc(IB.Route.EVENTS.find(e => e.id === a[1]).name) + ' · ' : ''}${esc((ROOM(a[0]) || IB.Route.NODES[a[0]] || {}).text || '')}</span><span class="k">Offered before level ${st.lvl}</span>`; }
     const st = R.path[+id]; if (!st) return '';
     const nm = m => m[0] === 'dare' || m[0] === 'daref' ? IB.Dares.byId[m[1]]?.name || '' : m[0] === 'skip' ? m[1] : m[0] === 'active' ? IB.Abilities.byId[m[1]]?.name || '' : m[0] === 'upg' ? (U.byId[m[1]] ? U.byId[m[1]].name : m[1]) : m[0] === 'evo' ? (U.evoById[m[1]] ? U.evoById[m[1]].name : m[1]) : m[0] === 'relic' ? (IB.Relics.byId[m[1]] ? IB.Relics.byId[m[1]].name : m[1]) : m[0] === 'curse' ? (IB.Curses.byId[m[1]] ? IB.Curses.byId[m[1]].name : m[1]) : '';
     const rows = st.m.map(m => `<span><i style="color:${MARK[m[0]][1]};font-style:normal">${MARK[m[0]][0]}</i> ${esc(MARK[m[0]][2])}${nm(m) ? ': ' + esc(nm(m)) : ''}</span>`).join('');
@@ -348,9 +358,9 @@ IB.UI = (() => {
       const R = G.R, N = IB.Route.NODES, nx = R.level + 1;
       return `<h2>Next: level ${nx}</h2><p class="lead">${nx % IB.CFG.scale.bossEvery === 0 ? 'A boss guards the next level.' : 'Pick one.'} Scrap: ${Math.floor(R.scrap)}</p>
         ${mapHTML(R, true)}
-        <div class="cards opts">${R.routes.map((o, i) => { if (o.dare) return UX.dareCard(R, o, i); if (o.skip) return UX.skipCard(R, o, i); const d = N[o.kind], col = KCOL[o.kind] || KCOL.battle, evn = o.event && IB.Route.EVENTS.find(e => e.id === o.event);
+        <div class="cards opts">${R.routes.map((o, i) => { if (o.dare) return UX.dareCard(R, o, i); if (o.skip) return UX.skipCard(R, o, i); const d = ROOM(o.room) || N[o.kind], col = KCOL[o.kind] || KCOL.battle, evn = o.event && IB.Route.EVENTS.find(e => e.id === o.event);
           const row = (x, g) => `<div class="eff ${g ? 'g' : 'b'}"><div class="effrow plain"><span class="et"><b>${g ? '+' : '−'} ${gl(x)}</b></span></div></div>`;
-          return `<div class="opt" style="border-top:4px solid ${col}"><div class="row" style="gap:8px">${disc(d.icon, col, 38)}<div><span class="cat">${'ABCD'[i]} · ${o.then ? 'stop, then the boss' : ['merchant', 'event', 'recovery', 'vault'].includes(o.kind) ? 'stop, then a normal level' : 'level'}</span><h3>${esc(d.name)}</h3></div></div>
+          return `<div class="opt" style="border-top:4px solid ${col}"><div class="row" style="gap:8px">${disc(d.icon, col, 38)}<div><span class="cat">${'ABCD'[i]} · ${o.then ? 'stop, then the boss' : (o.kind === 'event' || (o.room && !d.level)) ? 'stop, then a normal level' : 'level'}</span><h3>${esc(d.name)}</h3></div></div>
             <span class="lead" style="margin:0">${esc(d.text)}${evn ? ` <b>${esc(evn.name)}</b>: ${esc(evn.text)}` : ''}</span>
             ${d.give.map(x => row(x, true)).join('')}${d.take.map(x => row(x, false)).join('')}
             <button class="primary choose" data-act="route" data-i="${i}">Go</button></div>`; }).join('')}</div>
@@ -358,12 +368,12 @@ IB.UI = (() => {
     },
     stop() {
       const R = G.R, st = R.stop;
-      if (st.kind === 'merchant') return `<h2>Merchant</h2><p class="lead">You have <b>${Math.floor(R.scrap)} scrap</b>. Buy as many as you like, then continue.</p>
+      if (st.kind === 'merchant' && st.items) return `<h2>Merchant</h2><p class="lead">You have <b>${Math.floor(R.scrap)} scrap</b>. Buy as many as you like, then continue.</p>
         <div class="cards opts">${st.items.map((it, i) => optCard(R, Object.assign({ label: it.kind === 'sell' ? 'Sell' : it.kind === 'relic' ? 'Relic for sale' : it.kind === 'rank' ? 'More ranks' : it.kind === 'new' ? 'New upgrade' : it.kind === 'life' ? 'Medical kit' : 'Purge' }, it,
           { can: R => it.kind === 'sell' ? !!R.upg[it.id] : R.scrap >= it.cost }), i, 'buyItem', it.kind === 'sell' ? 'Sell' : 'Buy', 'merch' + i)).join('')}</div>
         <div class="row sb">${miniBuild(R)}<button class="primary" data-act="leave">Continue to the level</button></div>`;
       const ev = st.kind === 'event' ? IB.Route.EVENTS.find(e => e.id === st.event) : null;
-      const title = ev || { name: st.kind === 'recovery' ? 'Recovery station' : 'Research vault', text: 'Choose one.' };
+      const title = ev || ROOM(st.room) || { name: st.kind === 'recovery' ? 'Recovery station' : 'Research vault', text: 'Choose one.' };
       return `<h2>${esc(title.name)}</h2><p class="lead">${esc(title.text)} <span class="dim">Tap a row for details.</span></p>
         <div class="cards opts">${st.opts.map((o, i) => optCard(R, o, i, 'stop', 'Choose', 'stop' + i)).join('')}</div>
         <div class="row sb">${miniBuild(R)}${st.opts.length ? '' : '<button class="primary" data-act="leave">Continue</button>'}</div>`;
@@ -491,7 +501,7 @@ IB.UI = (() => {
   function buildScreen(R) {
     const own = Object.entries(R.upg).sort((a, b) => b[1] - a[1]), ranks = own.reduce((a, [, r]) => a + r, 0), syn = synPairs(R);
     const need = R.M.evoRank || 3, relN = Object.values(R.relics || {}).reduce((a, b) => a + b, 0);
-    const back = ovBack && ovBack !== 'build' && ovBack !== 'pause' ? `<button class="primary" data-act="back">Back</button>` : G.paused ? `<button data-act="back">Back</button><button class="primary" data-act="resume">Resume</button>` : `<button class="primary" data-act="back">Back</button>`;
+    const back = G.paused ? `<button data-act="back">Back</button><button class="primary" data-act="resume">Resume</button>` : `<button class="primary" data-act="back">Back</button>`;
     const tabs = [['upgrades', `Upgrades (${own.length})`, 'cards'], ['synergy', `Synergies (${syn.length})`, 'chainb'], ['relics', `Relics & pickups (${relN})`, 'relic'], ['abilities', `Actives (${R.abilities.length})`, 'power'], ['curses', `Curses (${R.curses.length})`, 'skull'], ['perm', 'Workshop bonuses', 'hammer']];
     let body = '';
     if (buildTab === 'upgrades') {
@@ -560,6 +570,8 @@ IB.UI = (() => {
         <button data-act="banish" ${R.banishes > 0 ? '' : 'disabled'}>${svg('banish', 18)} ${banishMode ? 'Cancel' : `Banish (${R.banishes})`}</button>
         <button data-act="skip">Skip (+3 scrap)</button></div>`}</div>`;
   }
+  /** The first thing to read on an upgrade card: the rank you have, the rank you get, and how many ranks that is. */
+  const rankBar = (from, to) => `<div class="rankup"><span class="rnum${from ? '' : ' zero'}">${from}</span><i>➜</i><span class="rnum to">${to}</span><span class="rgain">+${to - from} rank${to - from === 1 ? '' : 's'}</span></div>`;
   function card(R, c, i, starter) {
     const info = U.cardInfo(R, c);
     if (c.kind === 'evo') { const e = U.evoById[c.id];
@@ -571,7 +583,8 @@ IB.UI = (() => {
         ${UX.preview ? UX.preview('active', c.id) : ''}<span class="sh">${gl(d.text)}</span>${activeStats(R, c.id)}${out ? `<span class="ms">Replaces ${esc(out.name)} (you can swap back in the Build screen)</span>` : ''}${partnersHTML(R, d)}</div>`; }
     const u = U.byId[c.id], col = TH.CAT[u.cat], syn = synList(u.id, R), evo = evoList(u.id, R, info.to), next = Object.entries(u.milestones).find(([k]) => +k > info.rank);
     return `<div class="card${c.reserved ? ' res' : ''}" role="button" tabindex="0" data-act="${starter ? 'starter' : 'pick'}" data-i="${i}" style="--c:${col}">
-      <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${c.reserved ? ' · reserved' : ''}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : `<span class="badge">Rank ${info.rank} → ${info.to}</span>`}</div>
+      <div class="top">${famIc(u.id, 44)}<div><span class="cat">${esc(CAT[u.cat])}${R.mastery && R.mastery[u.id] ? ` · <span data-tt="g:mastery" style="color:var(--warn)">Mastery ${R.mastery[u.id]}</span>` : ''}</span><h3>${esc(u.name)}</h3></div>${c.kind === 'new' ? '<span class="badge new">New</span>' : ''}</div>
+      ${c.reserved ? '<div class="resline">⚑ You reserved this card</div>' : ''}${rankBar(info.rank, info.to)}
       <span class="sh">${gl(CD.famShort(u.id))}</span>
       ${c.ledger ? '<span class="ms" data-tt="n:rs_ledger">✦ Stamped by Draft Ledger: +1 extra rank</span>' : ''}
       ${R.reso && R.reso[u.id] ? `<span class="ms reso">◈ +${R.reso[u.id]} ranks from relic resonance</span>` : (() => { const rs = IB.Relics.list.filter(x => R.relics[x.id] && (x.pairs || []).includes(u.id)); return rs.length ? `<span class="ms reso">◈ Your ${esc(rs[0].name)} gives it +${IB.Relics.resoBonus(R.M)} rank</span>` : ''; })()}
@@ -597,7 +610,7 @@ IB.UI = (() => {
       : gl(U.byId[c.id].desc(Math.max(1, info.to))) + Object.entries(U.byId[c.id].milestones).map(([k, v]) => `<br><span class="ms">${+k <= info.to ? '★' : '☆'} Rank ${k}: ${gl(v)}</span>`).join('') + fitHTML(c.id, R, Math.max(1, info.to));
     return `<div class="cardw">${card(R, c, i, starter)}
       <div class="cardbar"><button class="small" data-act="cardInfo" data-id="${c.kind}:${c.id}" aria-expanded="${open}">${open ? '▴ Hide details' : 'ⓘ Exact effect'}</button>
-        ${!starter && R.M.reserve && !R.reserved && !c.reserved && (c.kind === 'new' || c.kind === 'rank') ? `<button class="small" data-act="reserve" data-i="${i}">Reserve for later</button>` : ''}</div>
+        ${!starter && R.M.reserve && !R.reserved && (c.kind === 'new' || c.kind === 'rank') ? `<button class="small" data-act="reserve" data-i="${i}">${c.reserved ? 'Keep reserved' : 'Reserve for later'}</button>` : ''}</div>
       ${open ? `<div class="cardx">${exact}</div>` : ''}</div>`;
   }
   /* ---------------- full screens ---------------- */
@@ -616,9 +629,9 @@ IB.UI = (() => {
   function nodeTile(s, n) {
     const r = s.ranks[n.id] || 0, av = M.available(n, s.ranks, s.stats.bestLevel || 0), mx = r >= n.max, c = mx ? 0 : M.cost(n, r), can = av && !mx && s.points >= c, cap = CD.nodeCap(n);
     return `<button class="nd${av ? '' : ' lock'}${can ? ' can' : ''}${mx ? ' max' : ''}${shopSel === n.id ? ' sel' : ''}" data-act="sel" data-id="${n.id}" data-node="${n.id}">
-      ${nodeIc(n, 36)}<span class="nm">${esc(n.name.replace('Starter: ', ''))}</span><span class="vl">${esc(r ? CD.nodeValue(n, r) : CD.NODE[n.id] ? `${CD.nodeShort(n)}: ${CD.nodeValue(n, 1)}` : CD.nodeShort(n))}</span>
+      ${nodeIc(n, 36)}<span class="lv${r ? '' : ' zero'}">${mx && n.max === 1 ? '✓' : r}${n.max === Infinity || n.max === 1 ? '' : `<small>/${n.max}</small>`}</span><span class="nm">${esc(n.name.replace('Starter: ', ''))}</span><span class="vl">${esc(r ? CD.nodeValue(n, r) : CD.NODE[n.id] ? `${CD.nodeShort(n)}: ${CD.nodeValue(n, 1)}` : CD.nodeShort(n))}</span>
       ${cap ? `<span class="cap"><i style="width:${Math.min(100, r / cap * 100)}%"></i></span>` : ''}
-      <span class="pr"><span>${n.max === Infinity ? `Rank ${r} · ∞` : `Rank ${r}/${n.max}`}</span>${mx ? '<span>✓ Owned</span>' : av ? `<b>${fmt(c)}</b>` : '<span>Locked</span>'}</span>
+      <span class="pr"><span>${n.max === Infinity ? '∞ no limit' : mx ? 'Complete' : n.max === 1 ? 'Unlock' : `Max ${n.max}`}</span>${mx ? '<span>✓ Owned</span>' : av ? `<b>${fmt(c)}</b>` : '<span>Locked</span>'}</span>
       ${av ? '' : `<span class="lk">${svg('banish', 14)}</span>`}</button>`;
   }
   function nodeDetail(s, n, Mx) {
@@ -633,7 +646,7 @@ IB.UI = (() => {
     const sf = CD.starterFam(n), eff = k => sf ? starterEff(sf, k) : CD.nodeValue(n, k);
     const buy = mx ? '<span class="gain">Fully owned</span>' : av ? `<div class="row buybar"><button class="primary" data-act="buy" data-id="${n.id}" data-n="1" ${s.points >= c ? '' : 'disabled'}>Buy · ${fmt(c)}</button>
         ${n.max - r >= 10 ? `<button data-act="buy" data-id="${n.id}" data-n="10" ${s.points >= cost10 ? '' : 'disabled'}>+10 · ${fmt(cost10)}</button>` : ''}
-        ${bulk.count > 1 ? `<button data-act="buy" data-id="${n.id}" data-n="max">Max +${bulk.count}</button>` : ''}${s.points < c ? `<span class="cost">Need ${fmt(c - s.points)} more points</span>` : ''}${eq}</div>` : `<div class="row buybar"><span class="cost">${M.ext.closed(n) ? 'Locked: this branch is closed until your next reforge' : 'Locked — buy the requirements below first'}</span></div>`;
+        ${bulk.count > 1 ? `<button data-act="buy" data-id="${n.id}" data-n="max">Max +${bulk.count}</button>` : ''}${s.points < c ? `<span class="cost">Need ${fmt(c - s.points)} more points</span>` : ''}${eq}</div>` : `<div class="row buybar"><span class="cost">${M.ext.closed(n) ? 'Locked: this branch is closed until your next prestige' : 'Locked — buy the requirements below first'}</span></div>`;
     return `<div class="row">${nodeIc(n, 46)}<div><h3>${esc(n.name.replace('Starter: ', ''))}</h3>${kindTag(n)}</div></div>
       ${buy}${mx ? eq : ''}
       <div class="rule">${esc(CD.nodeRule(n))}${cap ? ` Limit reached at rank ${cap}.` : ''}</div>
@@ -915,7 +928,7 @@ IB.UI = (() => {
       const txt = armed ? 'Press to blow up!' : a.id === 'pact' ? (ready ? 'Ready · costs 1 life' : R.act && R.act.pact ? 'Used this level' : a.cd > 0 ? `${a.cd.toFixed(1)}s` : 'Needs 2 lives') : a.cd > 0 ? `${a.cd.toFixed(1)}s` : ready ? `Ready · ${cost} energy` : `Needs ${cost} energy`, c = btn.querySelector('.c'); if (c.textContent !== txt) c.textContent = txt;
       btn.querySelector('.cd').style.width = (a.cd > 0 ? 100 - a.cd / A.cdOf(R, a.id) * 100 : Math.min(100, R.energy / Math.max(1, cost) * 100)) + '%'; });
     const own = Object.keys(R.upg).length;
-    set('strip', own || R.curses.length || Object.keys(R.relics || {}).length ? buildStrip(R, 32) : '<span class="lab">Your upgrades will appear here</span>', 'innerHTML');
+    set('strip', own || R.curses.length || Object.keys(R.relics || {}).length ? stripFit(R) : '<span class="lab">Your upgrades will appear here</span>', 'innerHTML');
     const cap = R.M.energyCap + (R.mod.energyCap || 0);
     const rs = (l, v, bar, tt) => `<div class="rs${bar != null ? ' en' : ''}" data-tt="h:${tt}"><span>${l}</span><b>${v}</b>${bar != null ? `<div class="bar"><i style="width:${Math.min(100, bar * 100)}%"></i></div>` : ''}</div>`;
     const res = [rs('Energy', `${Math.floor(R.energy)}/${cap}`, R.energy / cap, 'energy'), rs('Scrap', Math.floor(R.scrap), null, 'scrap')];

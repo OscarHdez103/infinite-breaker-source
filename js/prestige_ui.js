@@ -5,7 +5,7 @@
   let plan = { perks: [], locked: [] }, playing = false;
   const S = () => X.game().save, br = id => M.BRANCHES.find(b => b.id === id);
   const star = (s = 16, full = true) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.700 7.200.800-5.400 4.900 1.500 7.200L12 18l-6.300 3.600 1.500-7.200L1.800 9.500 9 8.700z" fill="${full ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round"/></svg>`;
-  const stars = (n, s = 16, of = 0) => `<span class="stars">${Array.from({ length: Math.min(10, Math.max(n, of)) }, (_, i) => star(s, i < n)).join('')}${n > 10 ? `<b>×${n}</b>` : ''}</span>`;
+  const stars = (n, s = 16, of = 0) => `<span class="stars">${n > 9 ? `${star(s)}<b style="font-size:${s}px;margin-left:4px">×${n}</b>` : Array.from({ length: Math.min(9, Math.max(n, of)) }, (_, i) => star(s, i < n)).join('')}</span>`;
   const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
   X.menu.push(s => { if (!on()) return ''; F.bind(s); const f = s.prestige, r = F.ready(s); if (!r && !f.times && (s.stats.bestLevel || 0) < 6) return '';
@@ -27,7 +27,7 @@
     const card = m => { const sel = (r ? plan.perks : f.perks).includes(m.id), can = sel || !r || rem >= m.cost;
       const chips = [m.sale ? `<span class="g">${disc(BR_ICON[m.sale[0]], '#8fc488', 18)}${esc(br(m.sale[0]).name)} −${Math.round((1 - m.sale[1]) * 100)}%</span>` : '', m.closes ? m.closes.map(b => `<span class="b">${disc(BR_ICON[b], '#e2675b', 18)}${esc(br(b).name)} locked</span>`).join('') : '', f.used[m.id] ? '<span class="y">✓ +10% forever</span>' : ''].join('');
       return `<button class="perk${sel ? ' on' : ''}${can ? '' : ' no'}" ${r ? '' : 'disabled'} data-act="perk" data-id="${m.id}" aria-pressed="${sel}">${X.preview('perk', m.id)}${sel ? '<span class="pcheck">✓</span>' : ''}
-        <span class="ptop"><b>${esc(m.name)}</b>${stars(m.cost, 15)}</span><span>${esc(m.text)}</span>${chips ? `<span class="pchips">${chips}</span>` : ''}</button>`; };
+        <span class="ptop"><b>${esc(m.name)}</b>${m.cost > 5 ? `<span class="stars"><b>${m.cost}</b>${star(15)}</span>` : stars(m.cost, 15)}</span><span>${esc(m.text)}</span>${chips ? `<span class="pchips">${chips}</span>` : ''}</button>`; };
     const step = (n, t, sub) => `<div class="pstep"><b>${n}</b><h3>${t}</h3><small>${sub}</small></div>`;
     const flow = [[svg('hammer', 30), 'Workshop resets', 'every rank to 0'], [svg('coin', 30), 'All points back', sp.all ? fmt(sp.all) : 'nothing is lost'], [stars(gn, 27), pl(gn, 'new star'), 'yours forever'], [svg('cards', 30), 'Pick perks', 'on in every run']];
     const nu = f.perks.filter(id => !f.used[id]).length, bonus = Object.keys(f.used).length;
@@ -36,7 +36,7 @@
         <div class="pflow">${flow.map(([i, a, b]) => `<div>${i}<b>${a}</b><span class="dim">${b}</span></div>`).join('<i>➜</i>')}</div>
         <div class="pgoal"><i style="width:${Math.min(100, f.since / g * 100)}%"></i><span>${r ? gn > 1 ? 'Ready: 2 stars!' : `Ready! Reach level ${g + 10} first and you get 2 stars` : `Level ${f.since} / ${g}${f.times ? ' since your last prestige' : ''}`}</span></div>
         ${step(1, r ? 'Pick your perks' : 'Perks', r ? 'You choose again at every prestige, with all your stars.' : `You can pick these at level ${g}.`)}
-        <div class="perks">${F.list.map(card).join('')}</div></section>
+        <div class="perks">${[1, 2, 3, 4, 5, 6, 9].map((n, i, L) => { const g = F.list.filter(m => m.cost >= n && m.cost < (L[i + 1] || 99)); return `<h4 class="pgrp">${stars(n, 15)}${n >= 6 ? `<span>${n} to ${n === 6 ? 8 : 15} stars</span>` : ""}</h4>${g.map(card).join("")}`; }).join('')}</div></section>
       <aside class="fside"><div class="fbox"><div class="pwallet">${stars(Math.max(0, rem), 24, Math.min(10, r ? all : f.stars))}</div><b>${pl(Math.max(0, rem), 'star')} to spend</b>${bonus ? `<span class="gain">Perks you have used: +${Math.round(bonus * F.MARK * 100)}% damage and points forever</span>` : `<small>Every perk you use once gives +${Math.round(F.MARK * 100)}% damage and points forever.</small>`}</div>
         ${r ? `<div class="fbox">${step(2, 'Want more stars?', '')}<small>Lock a branch you use a lot: +1 star each. It opens again at your next prestige.</small>
           <div class="locks">${lk.length ? lk.map(b => `<button class="${plan.locked.includes(b) ? 'on' : ''}" data-act="lock" data-id="${b}" aria-pressed="${plan.locked.includes(b)}">${disc(BR_ICON[b], plan.locked.includes(b) ? '#e2675b' : '#d9b35a', 28)}<span>${esc(br(b).name)}</span><em>${plan.locked.includes(b) ? 'Locked' : `+1 ${star(13)}`}</em></button>`).join('') : '<span class="dim">Nothing bought yet.</span>'}</div></div>

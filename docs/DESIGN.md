@@ -57,3 +57,6 @@ Inspiration: The Binding of Isaac (stacking items, actives, endless combinations
 * **Never force a special thing.** A normal level is always on the map. Dares come about every third level; shortcuts are a card you can ignore.
 * **Never take a reward away silently.** A shortcut keeps the skipped levels' points and upgrade picks.
 * **Nothing jumps.** A click never moves the player's scroll position (`keepPlace` in ui.js, tested in the browser suite).
+* **No stalemates.** Anything that heals must run out. If a player is too weak they should lose a life to an attack, not to boredom.
+* **No flashes.** Effects show shapes and movement, never a lit-up screen.
+* **Ranks first.** Upgrade cards and Workshop tiles show the rank as the biggest number on them.

@@ -608,7 +608,7 @@ t('stop options: every route, event, recovery, vault and merchant row has readab
   const R = run(freshSave(), 6); for (const k of ['chain', 'frost']) S.addUpgrade(R, k, 3); R.scrap = 40; R.curses.push('hunger'); S.rebuildHooks(R);
   const all = [...IB.Route.recovery(R), ...IB.Route.vault(R), ...IB.Route.merchant(R)];
   for (const o of all) for (const e of [...(o.give || []), ...(o.take || [])]) { const d = IB.Route.describe(R, e); ok(d.text && !/undefined|NaN/.test(d.text + d.sub) && d.when, 'bad row ' + JSON.stringify(e)); }
-  for (const k in IB.Route.NODES) { const n = IB.Route.NODES[k]; ok(n.give.length + n.take.length >= 1, 'route ' + k); for (const x of [...n.give, ...n.take]) ok(x.length <= 60, `route text too long: ${x}`); }
+  for (const k in IB.Route.NODES) { const n = IB.Route.NODES[k]; ok(n.give.length + n.take.length >= 1 || IB.Rooms.GROUPS.includes(k), 'route ' + k); for (const x of [...n.give, ...n.take]) ok(x.length <= 60, `route text too long: ${x}`); }
   return all.length + ' stop options checked';
 });
 
@@ -685,6 +685,34 @@ t('active mastery: +15% strength per rank and three milestones that each change 
 t('Fusion never changes the direction the ball is flying in', () => {
   for (let s = 1; s <= 6; s++) { const R = run(freshSave({ ab_fusionproto: 1 }), 5, 'battle', { loadout: ['fusionproto'], seed: s }); S.launch(R); for (let i = 0; i < 3; i++) S.spawnBall(R, 300 + i * 90, 400, { power: 1 }); play(R, .3 * s, 1); const m = R.balls.find(b => b.main); if (m.stuck) continue; const a = Math.atan2(m.vy, m.vx); R.energy = 90; R.abilities[0].cd = 0; ok(IB.Abilities.use(R, 0), 'cast'); ok(Math.abs(Math.atan2(m.vy, m.vx) - a) < 1e-9, 'direction changed'); }
 });
+t('bots: repairs always run out, can be interrupted, and stop when few bricks are left', () => {
+  const E = IB.Enemies, mk = n => { const R = run(freshSave(), 12); R.enemies = []; for (let i = 0; i < n; i++) R.enemies.push(E.make(R, 'tinker', 1e6, 1)); R.balls = []; R.state = 'play'; return R; };
+  let R = mk(3); for (const e of R.enemies) e.stunT = 0; const b = R.bricks[4]; for (const x of R.bricks) x.fix = 3; b.fix = 0; b.hp = b.maxHp * .1; for (let i = 0; i < 9000; i++) E.tick(R, 1 / 60); ok(b.fix === 3 && b.hp <= b.maxHp * .6, `healed ${(b.hp / b.maxHp).toFixed(2)}`);
+  R = mk(1); const e = R.enemies[0]; e.stunT = 0; R.bricks[3].hp *= .3; for (let i = 0; i < 3000 && !(e.work > 0); i++) E.tick(R, 1 / 60); ok(e.work > 0, 'never welds'); const h = R.bricks[3].hp; S.damage(R, e, 1, { direct: true }); ok(e.work === 0 && e.stunT > 1, 'not interrupted'); ok(R.bricks[3].hp === h, 'healed anyway');
+  R = mk(2); R.bricks.forEach((x, i) => { if (i > 1) x.alive = false; else x.hp *= .2; }); const h2 = R.bricks[0].hp; for (let i = 0; i < 2400; i++) E.tick(R, 1 / 60); ok(R.rage > 0 && R.bricks[0].hp === h2 && R.hostile.length > 0, 'last bricks: must attack, not heal');
+});
+t('bot hunting: every upgrade and Workshop node does what it says', () => {
+  const E = IB.Enemies, mk = (up, ranks) => { const R = run(freshSave(ranks), 14); R.enemies = ['tinker', 'warden', 'bomber'].map(k => E.make(R, k, 40, 1)); for (const e of R.enemies) e.stunT = 0; if (up) S.addUpgrade(R, up, 5, true); S.launch(R); return R; }, hurt = R => R.enemies.reduce((a, e) => a + e.maxHp - e.hp, 0);
+  let R = mk('flak'); play(R, 6, 1); ok(R.enemies.some(e => e.hp < e.maxHp) && R.stats.dmgL.flak != null, 'flak'); R = mk('emp'); for (let i = 0; i < 6; i++) S.run(R, 'paddle', { ball: R.balls[0], perfect: true }); ok(R.enemies.every(e => e.stunT > 1), 'emp'); R = mk('hacker'); play(R, 8, 1); ok(R.enemies.some(e => e.hackT > 0) || R.stats.dmgL.hacker != null, 'hacker'); R = mk('harpoon'); let hk = false; for (let i = 0; i < 12; i++) { play(R, 1, 1); hk ||= R.enemies.some(e => e.hook); } ok(hk, 'harpoon');
+  R = mk('sabotage'); const t = R.bricks[2]; t.hp *= .5; t.fix = 1; S.run(R, 'repair', { e: R.enemies[0], t }); ok(t.rigged, 'sabotage'); R = mk('scrapyard'); const d0 = R.mod.dmg; S.kill(R, R.enemies[0], {}); S.recomputeMods(R); ok(R.mod.dmg > d0, 'scrapyard');
+  ok(IB.Meta.compute({ bt_dmg: 3 }).botDmg > 1.3 && E.make(mk(null, { bt_dmg: 2, bt_nap: 2 }), 'tinker', 1, 1).stunT === 10, 'nodes'); R = mk(null, { bt_dmg: 2 }); const a = mk(null); S.damage(R, R.enemies[0], 1, {}); S.damage(a, a.enemies[0], 1, {}); ok(hurt(R) > hurt(a) * 1.2, 'bot damage');
+});
+t('rooms: every room has a name, an icon and short texts, and works', () => {
+  const X = IB.Rooms; ok(X.list.length >= 20, 'count'); for (const g of X.GROUPS) ok(X.of(g).length >= 3, g);
+  for (const r of X.list) { ok(r.text.length <= 70 && r.give.length && [...r.give, ...r.take].every(x => x.length <= 60), r.id + ' text'); ok(IB.Cards.icon(r.icon) !== IB.Cards.icon('no_such_icon'), r.id + ' icon');
+    for (let s = 1; s <= 5; s++) { const R = run(freshSave(), 11, 'battle', { seed: s }); for (const k of ['chain', 'mass', 'frost']) S.addUpgrade(R, k, 3, true); R.scrap = 60; R.lives = 4; R.phase = 'route'; R.routes = [{ kind: r.g, room: r.id }]; ok(IB.Flow.chooseRoute(R, 0), r.id + ' choose');
+      if (R.phase === 'stop') { const n = (R.stop.opts || R.stop.items).length; ok(n >= 1, r.id + ' options'); if (R.stop.opts) { for (const o of R.stop.opts) for (const e of [...o.give, ...o.take, ...(o.outcomes || []).flatMap(x => [...x.give, ...x.take])]) ok(IB.Route.describe(R, e).text.length > 3, r.id); const snap = IB.Save.snapshot(R), R2 = IB.Save.restore(R.save, snap); ok(R2.stop.room === r.id && R2.stop.opts.length >= 1, r.id + ' reload'); const i = s % n; if (!R.stop.opts[i].can || R.stop.opts[i].can(R)) IB.Flow.stopChoose(R, i); else IB.Flow.leaveStop(R); } else IB.Flow.leaveStop(R); }
+      ok(R.phase === 'level' && R.level === 12, r.id + ' phase ' + R.phase); S.launch(R); play(R, 4, 1); for (const b of R.bricks) if (b.alive) S.kill(R, b, {}); if (R.state !== 'clear') S.clearLevel(R); finiteRun(R); IB.Flow.onClear(R); ok(R.phase === 'draft' || R.phase === 'route', r.id + ' after'); ok(!R.room, 'room must end with its level'); } }
+  const pts = room => { const R = run(freshSave(), 11); R.phase = 'route'; R.routes = [{ kind: room ? 'treasure' : 'battle', room }]; const p0 = R.points; IB.Flow.chooseRoute(R, 0); S.launch(R); for (const b of R.bricks) S.kill(R, b, {}); S.clearLevel(R); return R.points - p0; }; const x = pts('treasure') / pts(null); ok(x > 10, 'treasure ×' + x); return `Gold Vault pays ${x.toFixed(0)} normal levels`;
+});
+t('reserve: a reserved card can be reserved again, and never gets lost', () => {
+  const R = run(freshSave({ rs_reroll: 2, rs_reserve: 1 }), 5); R.phase = 'draft'; R.draftsLeft = 5; R.afterDraft = 'route'; R.cards = IB.Flow.deal(R); const i = R.cards.findIndex(c => c.kind !== 'evo'), id = R.cards[i].id; ok(IB.Flow.reserve(R, i), 'first');
+  for (let k = 0; k < 4; k++) { R.cards = IB.Flow.deal(R); const j = R.cards.findIndex(c => c.id === id); ok(j >= 0 && R.cards[j].reserved, 'came back ' + k); ok(!R.reserved, 'slot free'); ok(IB.Flow.reserve(R, j), 'again ' + k); ok(R.reserved.id === id, 'kept'); }
+});
+t('Temporal Anchor: safety nets go first, then the ball jumps to a free spot above the paddle', () => {
+  const R = run(freshSave(), 6); S.addUpgrade(R, 'anchor', 3, true); S.run(R, 'levelStart', {}); S.launch(R); play(R, .5, 1); const b = R.balls[0], n0 = R.anchor, L = R.lives; R.balls = [b]; R.net.charges = 1; const drop = () => { b.x = 200; b.y = IB.CFG.H + b.r * 2 + 1; b.vx = 0; b.vy = 300; play(R, .05, 0); };
+  drop(); ok(R.net.charges === 0 && R.anchor === n0, 'the net must go first'); drop(); ok(R.anchor === n0 - 1 && R.lives === L, 'rewind'); ok(b.y < IB.CFG.paddle.y - 100 && b.vy < 0, `spot ${b.y}`); ok(!R.bricks.some(t => t.alive && b.x > t.x && b.x < t.x + t.w && b.y > t.y && b.y < t.y + t.h), 'inside a brick');
+});
 t('your first draft lets you choose an active, and found actives survive a save', () => {
   const s = freshSave(), R = IB.Flow.start(s, { seed: 4 }); ok(!R.abilities.length, 'already has one'); R.state = 'clear'; IB.Flow.onClear(R); ok(R.cards.length === 3 && R.cards.every(c => c.kind === 'active'), 'no choice'); const id = R.cards[1].id; IB.Flow.pickCard(R, 1);
   ok(R.phase === 'draft' && R.cards.some(c => c.kind === 'new'), 'normal draft lost'); ok(R.abilities[0].id === id, 'not equipped'); const Q = IB.Save.restore(s, JSON.parse(JSON.stringify(IB.Save.snapshot(R)))); ok(Q.abilities[0] && Q.abilities[0].id === id, 'lost in save');
@@ -728,7 +756,7 @@ t('prestige: full refund, stars, locked branches, perk bonuses, and nothing else
 });
 t('every perk plays a run and shows it is there', () => {
   const F = IB.Prestige; for (const m of F.list) { const s = freshSave({ imp_dmg: 4 }); s.stats.bestLevel = 30; F.bind(s); s.prestige.perks = [m.id]; s.prestige.last = ['chain', 'frost', 'net']; F.bind(s); const R = IB.Flow.start(s, { seed: 6 }); while (R.phase === 'starter' || R.phase === 'draft') R.phase === 'draft' ? IB.Flow.pickCard(R, 0) : IB.Flow.pickStarter(R, 0);
-    S.launch(R); play(R, 25, .95); if (R.state === 'clear') IB.Flow.onClear(R); finiteRun(R); ok(m.text.length <= 62, m.id + ' text too long'); ok(m.cost >= 1 && m.cost <= 5, 'cost'); if (m.sale) ok(IB.Meta.nodes.some(n => n.branch === m.sale[0]), 'sale branch'); }
+    S.launch(R); play(R, 25, .95); if (R.state === 'clear') IB.Flow.onClear(R); finiteRun(R); ok(m.text.length <= 62, m.id + ' text too long'); ok(m.cost >= 1 && m.cost <= 15, 'cost'); if (m.sale) ok(IB.Meta.nodes.some(n => n.branch === m.sale[0]), 'sale branch'); }
   const all = freshSave(); F.bind(all); all.prestige.perks = F.list.map(m => m.id); F.bind(all); const R = IB.Flow.start(all, { seed: 6 }); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); S.launch(R); play(R, 20, .95); finiteRun(R); F.bind(freshSave());
   return F.list.length + ' perks';
 });
