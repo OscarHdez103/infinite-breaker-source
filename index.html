@@ -398,6 +398,40 @@ html.shape-tall .stage{width:var(--w);justify-self:center}
 @media (min-width:901px) and (pointer:fine){.body>.tabs{max-height:calc(var(--vh,100dvh) - 96px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
 @media (prefers-reduced-motion:reduce){.flames span,.pready{animation:none}}
 @media (min-width:1100px) and (pointer:fine){.lower.dense .res{display:grid;grid-template-rows:1fr 1fr;grid-auto-flow:column;gap:3px}.lower.dense .rs{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:6px;padding:0 8px;min-height:0;height:26px}.lower.dense .rs span{font-size:11px}.lower.dense .rs b{font-size:14px;line-height:1}.lower.dense .rs .bar{display:none}}
+/* ---------- effects as big rows, evolutions of a whole deal ---------- */
+.effrow.big{grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;padding:8px 10px}.effrow.big>.rankup,.effrow.big>.chg,.effrow.big>.fitl,.effrow.big>.efoot{grid-column:1/-1}.effrow.big .et b{font-size:17px}.efoot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tg{display:inline-block;font:700 11px/1.3 "Barlow Semi Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);vertical-align:2px}.tg.new{color:var(--good)}.tg.rel{color:var(--warn)}.tg.bad{color:var(--danger)}
+.rankup.mini2{padding:4px 10px}.rankup.mini2 .rnum{font-size:22px}.rankup.mini2 .rnum.to{font-size:27px}.rankup.mini2 .rgain{font-size:15px}.rankup.bad .rnum.to{color:var(--danger)}.rankup.bad .rgain{background:var(--danger);color:#fff}
+.gone{font-size:12px;line-height:1.15;color:var(--warn);text-align:center;font-weight:700}.chg{font-size:14px;color:var(--mute);line-height:1.35}.chg b{color:var(--ink)}
+.eh.y{color:var(--warn)}.evgain{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:11px;border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 15%,var(--panel2));cursor:help}.evgain b{display:block;font-size:16px;color:var(--warn)}.evgain span{display:flex;align-items:center;gap:5px;font-weight:700;font-size:14px;margin:3px 0}.evgain span i{font-style:normal;color:var(--mute)}.evgain span.ic{display:inline-grid;margin:0}.evgain small{color:var(--mute);line-height:1.3;display:block}
+.evline{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:9px;border:1.500px solid var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--panel));color:var(--warn);font-size:14px}
+.lk{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.3;color:var(--mute)}.lk b{color:var(--accL)}.fitl .lk{display:block;color:var(--accL)}.lk.off{opacity:.6}
+.lkr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:center;font-size:13px;line-height:1.3;color:var(--mute);padding:4px 6px;border-radius:9px;border:1px solid transparent}.lkr:not(.on) .ic{opacity:.5}.lkr b{color:var(--ink)}.lkr.on{border-color:color-mix(in srgb,var(--good) 55%,var(--edge));background:color-mix(in srgb,var(--good) 11%,var(--panel));color:var(--ink)}
+.est{display:flex;align-items:center;gap:6px;color:var(--warn);font-size:15px}.est b{font:700 20px "Fraunces",serif}
+.odds{display:flex;align-items:center;gap:8px}.odds i{position:relative;flex:0 0 84px;height:9px;border-radius:5px;background:var(--edge);overflow:hidden}.odds i::before{content:"";position:absolute;inset:0;width:var(--p);background:var(--warn)}.odds b{font-size:16px}.odds span{color:var(--ink);font-weight:600}
+/* upgrades that are away */
+.away{position:relative;display:inline-grid}.away .ic{filter:grayscale(1);opacity:.45}.away em{position:absolute;inset:auto -4px -4px auto;font:700 10px/14px "Barlow Semi Condensed",sans-serif;background:var(--warn);color:#2a1d06;border-radius:7px;padding:0 3px;white-space:nowrap}.awayl{display:flex;gap:8px;align-items:center}.awayt{border-style:dashed;border-color:var(--warn)}
+/* phones: the numbers that matter, on top of every choice */
+.srow{display:none}.mnews{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:2px 0 8px}.mnews span{display:inline-flex;gap:6px;align-items:center}.mnews i{font-style:normal;color:var(--ink);display:inline-flex;gap:5px;align-items:center}
+@media (pointer:coarse),(max-width:760px){.srow{display:flex;flex-wrap:wrap;gap:4px;position:sticky;top:-8px;z-index:4;margin:-4px -6px 8px;padding:6px;background:var(--bg2);border:1px solid var(--edge2);border-radius:11px}.srow span{display:inline-flex;align-items:center;gap:3px;padding:3px 5px;border-radius:8px;background:var(--panel2);font-size:14px;flex:1 1 auto;justify-content:center}.srow b{font-variant-numeric:tabular-nums}}
+/* run map, second edition */
+.rn.alt{width:27px;height:27px;opacity:.75;cursor:help;z-index:1}.rn.alt:hover,.rn.alt:focus-visible{opacity:1;z-index:3}.rn:not(.opt):not(.alt):not(.stop){width:42px;height:42px}.rn.stop{width:25px;height:25px}.rn b{top:auto;bottom:-9px;right:-9px;min-width:20px;height:18px;padding:0 4px;border-radius:9px;background:var(--bg);border:1px solid var(--edge2);color:var(--ink);font-size:12px;line-height:16px}
+.rpts{position:absolute;transform:translate(-50%,-50%);min-width:40px;text-align:center;font-size:12px;font-weight:700;color:var(--warn);padding:1px 6px 4px;cursor:help;white-space:nowrap}.rpts::after{content:"";position:absolute;left:50%;bottom:0;height:4px;width:var(--k);max-width:64px;min-width:5px;transform:translateX(-50%);border-radius:2px;background:var(--warn);opacity:.75}.rpts.top{font-size:14px;color:#ffd98a}
+.rgot{position:absolute;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,24px);gap:3px;justify-content:center;cursor:help}.rgot>span{position:relative;display:grid;place-items:center;height:24px}.rgot .ic.evo .sub{display:none}.rgot em{position:absolute;right:-3px;bottom:-3px;font:700 10px/13px "Barlow Semi Condensed",sans-serif;background:var(--bg);border-radius:6px;padding:0 3px}.rgot .more{font-size:12px;font-weight:700;color:var(--mute)}.mheart{width:var(--s);height:var(--s);display:grid;place-items:center;color:var(--danger);font-size:19px}
+.rleg .coin{display:inline-block;width:14px;height:5px;border-radius:2px;background:var(--warn);vertical-align:2px}
+/* news screen */
+.news{display:grid;gap:12px;margin:6px 0 12px}.nwc{border:1px solid color-mix(in srgb,var(--c) 45%,var(--edge));border-top:5px solid var(--c);border-radius:15px;background:color-mix(in srgb,var(--c) 5%,var(--panel2));padding:14px 16px;display:grid;gap:10px;min-width:0;align-content:start}.nwc header{display:flex;gap:14px;align-items:center}.nwc h3{font-size:clamp(21px,2.4vw,27px);line-height:1.1;color:var(--c)}.nwc p{margin:3px 0 0;font-size:16px}
+.nts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.nt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--edge)}.nt b{font-size:17px;line-height:1.2}.nt small{display:block;color:var(--mute);font-size:14px;line-height:1.3}.nt>.rankup{grid-column:1/-1}.nt.evo{border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 13%,var(--panel))}.nt.neg{border-color:color-mix(in srgb,var(--danger) 45%,var(--edge))}.nt.x{opacity:.62;filter:grayscale(.7)}.nt.x b{text-decoration:line-through}
+.npts{font:700 30px/1 "Fraunces",serif;color:var(--warn)}.npts.neg{color:var(--danger)}.nok{min-height:52px;min-width:190px;font-size:18px}
+@media (min-width:900px){.news.n2,.news.n3{grid-template-columns:1fr 1fr}}
+.nsay{font-size:19px!important;font-weight:700}.roll{display:grid;gap:10px}.rbar{position:relative;height:58px;border-radius:12px;overflow:visible;background:var(--bg);border:2px solid var(--edge2)}.rbar i{position:absolute;top:0;bottom:0;display:grid;place-items:center;border-right:2px solid var(--bg);background:color-mix(in srgb,var(--mute) 25%,var(--panel))}.rbar i.g{background:color-mix(in srgb,var(--good) 32%,var(--panel))}.rbar i.b{background:color-mix(in srgb,var(--danger) 34%,var(--panel))}.nonei{font-weight:800;font-size:22px;color:var(--mute)}
+.rptr{position:absolute;top:-9px;bottom:-9px;width:5px;margin-left:-2px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);left:var(--to);animation:rptr 1.4s cubic-bezier(.15,.6,.25,1)}@keyframes rptr{0%{left:0}30%{left:100%}58%{left:0}80%{left:88%}100%{left:var(--to)}}
+.rol{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}.rol div{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:center;padding:5px 8px;border-radius:9px;background:var(--panel);border:2px solid var(--edge);opacity:.6;font-size:13px}.rol small{grid-column:1/-1;line-height:1.25;color:var(--mute)}.rol .hit{animation:rhit .25s 1.35s both;}@keyframes rhit{to{opacity:1;border-color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,var(--panel))}}
+.nwc.wait .nlate{animation:nlate .3s 1.4s both}@keyframes nlate{from{opacity:0;transform:translateY(8px)}}.roll.still *,.roll.still *::before{animation-duration:.001s!important;animation-delay:0s!important}
+.reels{display:flex;gap:8px;justify-content:center}.reels span{width:78px;height:78px;overflow:hidden;border-radius:12px;background:#f3ead6;border:4px solid var(--warn);font-size:50px;line-height:70px;text-align:center}.reels i{display:block;font-style:normal;transform:translateY(calc(-100% + 70px));animation:reel 1s cubic-bezier(.2,.7,.3,1)}@keyframes reel{from{transform:translateY(0)}}
+.flip3{display:flex;gap:12px;justify-content:center;perspective:700px}.flip3 span{position:relative;width:74px;height:104px;transform-style:preserve-3d}.flip3 i,.flip3 b{position:absolute;inset:0;display:grid;place-items:center;border-radius:11px;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-style:normal}.flip3 i{background:repeating-linear-gradient(45deg,#6b2f47 0 8px,#8a4260 8px 16px);border:3px solid #e8d2a0;font:700 34px "Fraunces",serif;color:#e8d2a0}.flip3 b{background:#f3ead6;border:3px solid var(--warn);font-size:46px;transform:rotateY(180deg)}.flip3 .pick{transform:rotateY(180deg) scale(1.08);animation:flp 1.35s ease-in-out}@keyframes flp{0%,45%{transform:none}60%{transform:translateY(-8px)}}
+@media (max-width:760px){.nwc{padding:11px 11px}.nwc header{gap:10px}.nok{width:100%}}
+.lower,.hud{touch-action:manipulation}html.playing .cab{touch-action:none}
 </style>
 </head>
 <body>
@@ -433,19 +467,21 @@ html.shape-tall .stage{width:var(--w);justify-self:center}
 </div>
 <div class="full" id="full" hidden></div>
 <div class="toast" id="toast" hidden></div>
-<div class="popup" id="popup" hidden></div>
 <div class="tt" id="tt" hidden></div>
 <script src="js/core.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/meta.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/news.js"></script>
 <script src="js/status.js"></script>
 <script src="js/upgrades.js"></script>
 <script src="js/evolutions.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/bosses.js"></script>
+<script src="js/bosses_art.js"></script>
 <script src="js/abilities.js"></script>
 <script src="js/actives.js"></script>
+<script src="js/links.js"></script>
 <script src="js/relics.js"></script>
 <script src="js/route.js"></script>
 <script src="js/rooms.js"></script>
@@ -459,6 +495,7 @@ html.shape-tall .stage{width:var(--w);justify-self:center}
 <script src="js/audio.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/previews.js"></script>
+<script src="js/news_ui.js"></script>
 <script src="js/dares_ui.js"></script>
 <script src="js/prestige_ui.js"></script>
 <script src="js/main.js"></script>

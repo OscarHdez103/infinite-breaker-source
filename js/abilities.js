@@ -8,7 +8,7 @@ IB.Curses = (() => {
     { id: 'adapt', name: 'Enemy Adaptation', text: 'Hitting a target repeatedly with the same damage type builds its resistance (down to 40%). Mixing types resets it.', pts: .25,
       acquire: R => { R.curseAdapt = true; } },
     { id: 'overload', name: 'Overload', text: 'Energy gain +30%, but sitting at full energy shocks the paddle every 5 seconds.', pts: .2,
-      hooks: { mods(R, r, m) { m.energy *= 1.3; }, tick(R, r, dt) { if (R.energy >= R.M.energyCap - .5) { R.counters.ovl = (R.counters.ovl || 0) + dt; if (R.counters.ovl > 5) { R.counters.ovl = 0; R.paddle.stun = .35; IB.Bus.emit('stun', {}); } } else R.counters.ovl = 0; } } },
+      hooks: { mods(R, r, m) { m.energy *= 1.3; }, tick(R, r, dt) { if (R.energy >= R.M.energyCap - .5) { R.counters.ovl = (R.counters.ovl || 0) + dt; if (R.counters.ovl > 5) { R.counters.ovl = 0; S.stunPaddle(R, .35); } } else R.counters.ovl = 0; } } },
     { id: 'greed', name: "Greed's Weight", text: 'Bricks have 20% more health and elite routes appear more often.', pts: .5 },
     { id: 'blood', name: 'Blood Debt', text: '+40% damage, but lives can never be restored this run.', pts: .1, hooks: { mods(R, r, m) { m.dmg *= 1.4; } } },
     { id: 'magnetic', name: 'Magnetic Interference', text: 'A shifting sideways force pulls on every ball.', pts: .25,
@@ -36,7 +36,7 @@ IB.Pickups = (() => {
   const S = IB.Sim;
   const eff = (R, b) => b.power * Math.exp(R.M.dmgLog - R.scaleLog) * R.mod.dmg;
   const L = [
-    { id: 'coin', special: true, good: true, name: 'Coin', text: 'Points! Only falls in the Coin Rain room.', apply: (R, k) => { const p = (k && k.pts) || 0; R.points += p; R.levelPoints += p; } },
+    { id: 'coin', special: true, good: true, name: 'Coin', text: 'Points! Only falls in the Coin Rain room.', apply: (R, k) => { const p = (k && k.pts) || 0; R.points += p; R.levelPoints += p; if (R.roomWin) { R.roomWin.n++; R.roomWin.pts += p; } } },
     { id: 'multi', good: true, name: 'Replicator', text: 'Two extra balls.', apply: R => { const b = R.balls[0]; if (b) { S.spawnBall(R, b.x, b.y); S.spawnBall(R, b.x, b.y); } } },
     { id: 'pierceT', good: true, name: 'Piercing Rounds', dur: 8, text: 'Each rebound gives a 3× pierce budget.', hooks: { paddle(R, r, ev) { ev.ball.pierce += 3 * eff(R, ev.ball); } } },
     { id: 'coolant', good: true, name: 'Coolant', text: 'Rewinds the level timer by 10s.', apply: R => S.relieve(R, 10) },

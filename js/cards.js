@@ -120,6 +120,7 @@ IB.Cards = (() => {
     dash: [paddle(14), l(2, 10, 6, 10), l(1, 14, 5, 14), l(2, 18, 6, 18)],
     echo: [paddle(12), 'M4 18h16', l(4, 18, 4, 21), l(20, 18, 20, 21)],
 
+    grudge: [paddle(18), 'M12 15C6 15 6 7 12 7', l(9, 4, 12, 7, 9, 10), '*' + star(18, 8, 4, 4)],
     bulwark: [rc(4, 16, 16, 4), rc(2, 14, 4, 8), rc(18, 14, 4, 8), l(12, 3, 12, 11), l(9, 8, 12, 11, 15, 8)],
     barrage: [paddle(19), l(12, 17, 12, 4), l(9, 17, 5, 6), l(15, 17, 19, 6)],
     // resource
@@ -240,7 +241,7 @@ IB.Cards = (() => {
     catalyst: 'Statuses on one brick react far harder.', chaos: 'Ball cycles fire, frost, poison, shock.', prism: 'Crystal bricks split your projectiles.',
     infection: 'Infected bricks burst into spores on death.', charge: 'Hold Space to charge the next rebound.', timing: 'Perfect rebounds blast nearby bricks.',
     magnet: 'Catch the ball (hold Space) and aim it.', kinetic: 'Moving the paddle fast adds hit power.', dash: 'Shift to dash; dash rebounds hit harder.',
-    echo: 'A ghost paddle saves a few misses.', parry: 'Move fast into shots to bat them back.', bulwark: 'Paddle ends deflect shots, rebound harder.',
+    echo: 'A ghost paddle saves a few misses.', parry: 'Move fast into shots to bat them back.', bulwark: 'Paddle ends deflect shots, rebound harder.', grudge: 'Shorter stuns; throws shots back.',
     barrage: 'Rebounds fire a fan of bolts upward.', battery: 'Ball travel charges a big blast.', engine: 'Kills give energy and cut cooldowns.',
     flak: 'A paddle gun that shoots down bots.', emp: 'Rebounds send a pulse that stuns all bots.', hacker: 'Turns a bot against the wall for a while.', sabotage: 'Repaired bricks explode when hit.', scrapyard: 'Destroyed bots add damage all run.', harpoon: 'Drags a bot down to your paddle.',
     echocast: 'Actives fire a second time by themselves.', autocast: 'Rebounds fire your actives for free.', amplifier: 'Actives are bigger and last longer.', quickcharge: 'Actives cost less and recharge faster.', allin: 'Actives spend all energy to hit harder.',
@@ -260,6 +261,9 @@ IB.Cards = (() => {
   };
   /* ---- glossary: every term used in descriptions ---- */
   const GLOSS = {
+    'netsnext': ['Safety nets', 'How many falling balls the floor will bounce back in the next level.'],
+    'absorbnext': ['Absorbs', 'How many shots your paddle will block in the next level before one can stun it.'],
+    'away': ['Away', 'An upgrade that left your build for a few levels, for example in a Time Capsule. It comes back by itself, stronger.'],
     'ball damage': ['Ball damage', 'How hard your main ball hits. Most effects deal a % of it.'],
     'direct hit': ['Direct hit', 'The ball itself hitting a brick — not explosions, arcs, shards or turrets.'],
     'rebound': ['Rebound', 'The ball bouncing off your paddle.'],
@@ -377,7 +381,7 @@ IB.Cards = (() => {
     'plate': ['Armor plate', 'One layer of armor. Each plate cuts damage until it is stripped (see Armor).'],
     'cluster': ['Densest cluster', 'The spot with the most living bricks packed together; area effects aim there.'],
     'beam': ['Beam', 'A straight line of damage hitting everything along it.'],
-    'stun': ['Stun', 'A stunned paddle can’t move or hit for a moment (from hostile shots).'],
+    'stun': ['Stun', 'A shot stops your paddle for 0.6 s. More hits add up, each less than the last: 2 hits 1 s, 3 hits 1.2 s, 1.5 s at most. Protection from different sources is added together.'],
     'weapon': ['Automated weapon', 'Anything that fires on its own: turrets, drones, artillery, mines, sentries.'],
     'infection': ['Infection', 'Poison that spreads: an infected brick passes it to neighbours when it dies.'],
     'lava': ['Lava', 'Burning ground left behind (Molten Core): bricks touching it keep taking fire damage.'],
@@ -559,6 +563,7 @@ IB.Cards = (() => {
     dash: r => [['Cooldown', f2(mx(.8, 2.6 - r * .15)) + ' s'], ['Energized hits', 1 + Math.floor(r / 3)], ['Power', '×' + f2(1.5 + r * .25)]],
     echo: r => [['Echo rebounds', (1 + r) + '/level']],
     parry: r => [['Needs speed', IB.U.bwShort(mx(300, 700 - r * 40)) + '/s'], ['Return bolt', (2 + r) + '×']],
+    grudge: r => [['Stuns', '−' + Math.min(45, 8 + r * 4) + '%'], ['Thrown back', `${r >= 5 ? 3 : 2} per shot, ${f1(1.2 + r * .5)}×`]],
     bulwark: r => [['Edge deflects', 'shots, +1 absorb'], ['Edge rebound', '+' + pct(.3 + r * .1)]],
     barrage: r => [['Bolts', mn(7, 2 + Math.floor(r / 3))], ['Bolt damage', pct((.25 + r * .08) * (r > 15 ? 1 + (r - 15) * .05 : 1))]],
     battery: r => [['Charge rate', pct(1 + r * .15)], ['Discharge', f1(2 + r * .8) + '×']],
@@ -636,7 +641,7 @@ IB.Cards = (() => {
     poison: 'Endless stacking poison.', corrosion: 'Strip armor, weaken.', weakpoint: 'Hit weak points for huge crits.', catalyst: 'Statuses react together.',
     chaos: 'Ball cycles through elements.', prism: 'Crystal splits your projectiles.', infection: 'Infected bricks burst into spores.', charge: 'Hold to charge the next rebound.',
     timing: 'Perfect rebounds explode.', magnet: 'Catch and aim the ball.', kinetic: 'Paddle speed adds power.', dash: 'Shift to dash; dash hits energize.', echo: 'A ghost paddle saves misses.',
-    parry: 'Bat shots back by moving fast.', bulwark: 'Armoured paddle ends.', barrage: 'Rebounds fire a fan of bolts.', battery: 'Travel charges a blast.', engine: 'Kills fuel abilities.',
+    parry: 'Bat shots back by moving fast.', bulwark: 'Armoured paddle ends.', grudge: 'Shots thrown back.', barrage: 'Rebounds fire a fan of bolts.', battery: 'Travel charges a blast.', engine: 'Kills fuel abilities.',
     flak: 'Shoots down bots.', emp: 'Rebounds stun all bots.', hacker: 'Bots fight for you.', sabotage: 'Repaired bricks explode.', scrapyard: 'Dead bots = more damage.', harpoon: 'Drags bots to the paddle.',
     echocast: 'Actives fire twice.', autocast: 'Rebounds fire your actives.', amplifier: 'Bigger, longer actives.', quickcharge: 'Cheaper, faster actives.', allin: 'All your energy in one cast.',
     excess: 'Overflow energy fires bolts.', combo: 'Combos pay out bursts.', heatsink: 'Heat erupts as a firestorm.', turret: 'Paddle turret.', drone: 'Drone shoots down shots.',
@@ -653,7 +658,7 @@ IB.Cards = (() => {
   // Workshop node presentation: icon + stats + stacking rule
   const NI = { bt_dmg: 'crosshair', bt_rust: 'corrosion', bt_nap: 'hourglass', bt_open: 'cog', bt_crash: 'artillery', bt_loot: 'scrapyard', bt_cross: 'capnet', imp_dmg: 'hammer', imp_crit: 'crosshair', imp_critdmg: 'critdmg', imp_boss: 'crown', imp_armor: 'armorcrack', man_balls: 'balls3', man_secondary: 'alloy', pad_width: 'width', pad_agility: 'drive',
     pad_perfect: 'perfect', dem_blast: 'blast', dem_chain: 'chainb', dem_volatile: 'keg', el_fire: 'combustion', el_frost: 'frost', el_poison: 'poison', el_corrode: 'corrosion', el_shock: 'chain', el_primer: 'flask',
-    el_react: 'atom', au_power: 'gear', def_lives: 'hull', def_net: 'net', def_shield: 'shield', tm_damp: 'gauge', tm_grace: 'hourglass', tm_eff: 'stopwatch', en_gain: 'bolt', en_cap: 'battery2', en_power: 'power',
+    el_react: 'atom', au_power: 'gear', def_lives: 'hull', def_net: 'net', def_shield: 'shield', def_rubber: 'grudge', tm_damp: 'gauge', tm_grace: 'hourglass', tm_eff: 'stopwatch', en_gain: 'bolt', en_cap: 'battery2', en_power: 'power',
     en_cdr: 'cdr', en_slots: 'slots', ec_points: 'coin', ec_boss: 'crown', ec_scrap: 'cog', ec_convert: 'exchange', rs_choices: 'cards', rs_reroll: 'dice', rs_banish: 'banish', rs_reserve: 'bookmark',
     rs_focus: 'homing', rs_pick: 'hand', rs_evo: 'evo', ex_merchant: 'signpost', ex_arena: 'rm_gauntlet', ex_wonder: 'rm_well', ex_casino: 'rm_slot', ex_treasure: 'treasure', ex_recovery: 'reconstruct', ex_vault: 'flask', ex_start: 'flag', ex_mut: 'horns', ex_risk: 'skullcoin',
     pk_luck: 'clover', pk_magnet: 'magnet', pk_hazard: 'warn', imp_first: 'opening', ec_record: 'record', pk_cache: 'relic', pad_serve: 'perfect', ec_combo: 'combo', ks_vault: 'potion', ks_relic: 'relic', ks_twin: 'balls3', ks_carto: 'signpost', ks_heirloom: 'crown', ks_overload: 'battery2',
@@ -686,6 +691,7 @@ IB.Cards = (() => {
     el_fire: ['Heat & burn', r => x2(1.07 ** r)], el_frost: ['Chill & shatter', r => x2(1.07 ** r)], el_poison: ['Poison', r => x2(1.07 ** r)], el_corrode: ['Corrosion', r => x2(1.07 ** r)], el_shock: ['Arc damage', r => x2(1.07 ** r)],
     el_primer: ['Free status upgrades', r => `${r || 1} per run`], el_react: ['Reaction damage', r => x2(1.1 ** r)], au_power: ['Machine damage', r => x2(1.08 ** r)],
     def_lives: ['Starting lives', r => `${3 + mn(r, 3)}` + (r > 3 ? ` · +${r - 3} absorb` : ''), 3], def_net: ['Safety nets / level', r => `${mn(r, 4)}` + (r > 4 ? ` · regrow +${mn(50, (r - 4) * 5)}%` : ''), 4],
+    def_rubber: ['Stun time', r => `−${mn(r, 8) * 5}%` + (r > 8 ? ` · +${(r - 8) * 2} energy` : ''), 8],
     def_shield: ['Shots absorbed / level', r => `${mn(r, 5)}` + (r > 5 ? ` · +${(r - 5) * 2} energy` : ''), 5], tm_damp: ['Speed-up slowed', r => `−${mn(r, 15) * 2}%` + (r > 15 ? ` · +${(r - 15) * 3}% dmg/×` : ''), 15],
     tm_grace: ['Calm start', r => `${mn(r, 10)}s` + (r > 10 ? ` · +${(r - 10) * 2}% calm dmg` : ''), 10], tm_eff: ['Fast-clear bonus', r => pp(mn(2, .3 * Math.sqrt(r)))],
     en_gain: ['Energy gain', r => x2(1 + r * .08)], en_cap: ['Energy capacity', r => `${100 + mn(r, 20) * 10}` + (r > 20 ? ` · +${(r - 20) * 2}% power` : ''), 20], en_power: ['Ability power', r => x2(1.08 ** r)],

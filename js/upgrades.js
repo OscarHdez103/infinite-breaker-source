@@ -675,6 +675,12 @@ IB.Upgrades = (() => {
     hooks: { absorb(R, r, ev) { const p = R.paddle; if (ev.parried || Math.abs(ev.h.x - p.x) < p.w * .25) return; ev.parried = true; R.shield.charges = Math.min(8, R.shield.charges + 1); R.shield.max = Math.max(R.shield.max, R.shield.charges);
         if (R.evo.sentinel) S.shoot(R, { x: ev.h.x, y: p.y - 10, vx: 0, vy: -700, raw: 2 + r, type: 'impact', src: 'bulwark', r: 6, life: 2.5, home: 6, depth: 1, proc: .4, kind: 'bolt' }); IB.Bus.emit('deflect', ev.h); },
       paddle(R, r, ev) { if (ev.edge) ev.ball.next *= 1.3 + r * .1; } } });
+  fam({ id: 'grudge', name: 'Grudge', cat: 'defense', tags: ['paddle', 'defense'], syn: ['absorption', 'reflect', 'bulwark', 'battery', 'bloodpact'], needs: R => R.level >= 5,
+    text: 'Stuns are shorter, and every shot that hits you is thrown back.',
+    desc: r => `Stuns are ${Math.min(45, 8 + r * 4)}% shorter (adds up with the Workshop and relics). When a stun ends, the paddle throws back 2 homing bolts for every shot that hit it, ${(1.2 + r * .5).toFixed(1)}× ball damage each.`,
+    milestones: { 5: 'Throws back 3 bolts per shot.' },
+    hooks: { mods(R, r, m) { m.stunRes += Math.min(.45, .08 + r * .04); },
+      stunEnd(R, r, ev) { const p = R.paddle, n = Math.min(18, ev.n * (r >= 5 ? 3 : 2)); for (let i = 0; i < n; i++) S.later(R, i * .03, () => S.shoot(R, { x: p.x + (i - (n - 1) / 2) * 9, y: p.y - 10, vx: (i - (n - 1) / 2) * 60, vy: -720, raw: 1.2 + r * .5, type: 'impact', src: 'grudge', r: 5, life: 2.6, home: 6, depth: 1, proc: .4, kind: 'bolt' })); } } });
   fam({ id: 'dividend', name: 'Salvage Dividend', cat: 'economy', tags: ['economy'], syn: ['bounty', 'race', 'combo'],
     text: 'More scrap, and the scrap you hold makes you stronger.',
     desc: r => `Scrap gain +${r * 10}%. Every 5 scrap held gives +1% damage (cap +${Math.round((.25 + r * .05) * 100)}%).`,
@@ -916,7 +922,7 @@ IB.Upgrades = (() => {
       const u = IB.U.weightedPick(pool, x => {
         const owned = R.upg[x.id] || 0;
         let w = owned ? 1.6 / (1 + owned * .04) : 1;
-        const tagHit = x.tags.some(t => tags[t]) || interacts(R, x).length;
+        const tagHit = x.tags.some(t => tags[t]) || interacts(R, x).length || IB.Links.forUpgrade(R, x.id).length;
         if (tagHit) w *= 1 + .6 + R.M.focus;
         return w * x.weight;
       }, R.rng);

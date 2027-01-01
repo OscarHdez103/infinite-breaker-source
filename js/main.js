@@ -18,6 +18,7 @@
   /* ---------- flow ---------- */
   function enterPhase() {
     const R = G.R; if (!R) return;
+    if (R.news && R.news.length) { G.mode = 'between'; unlockMouse(); UI.showOverlay('news'); IB.Bus.emit('news', { tone: R.news[0].tone, roll: !!R.news[0].roll }); G.saveRun(); return; }   // first show what just happened, then go on
     if (R.phase === 'level') { UI.showOverlay(null); G.mode = 'play'; levelTips(R); }
     else { G.mode = 'between'; unlockMouse(); UI.showOverlay(R.phase === 'starter' ? 'starter' : R.phase); if (R.phase === 'draft' || R.phase === 'route') G.tip(R.phase); }
     G.saveRun();
@@ -39,11 +40,12 @@
     const nx = tipQ.shift(); if (nx) G.tip(nx); else if (G.mode === 'play' && !G.paused) lockMouse();
   };
   /** The one place that knows which screen belongs on top right now. Every "Back", "Resume" and Escape ends up here, so you can never get stuck. */
-  G.showCurrent = () => { const R = G.R; if (G.mode === 'menu' || !R) return UI.showOverlay('menu'); if (G.mode === 'summary') return UI.showOverlay('summary', G.lastSummary); if (G.mode === 'between') return UI.showOverlay(R.phase); if (G.paused) return UI.showOverlay('pause'); UI.showOverlay(null); lockMouse(); };
+  G.showCurrent = () => { const R = G.R; if (G.mode === 'menu' || !R) return UI.showOverlay('menu'); if (G.mode === 'summary') return UI.showOverlay('summary', G.lastSummary); if (G.mode === 'between') return UI.showOverlay(R.news && R.news.length ? 'news' : R.phase === 'level' ? null : R.phase); if (G.paused) return UI.showOverlay('pause'); UI.showOverlay(null); lockMouse(); };
   G.openBuild = () => { if (!G.R || G.mode === 'menu' || G.fullOpen) return; if (UI.curOv() === 'build') return G.showCurrent(); if (G.mode === 'play' && !G.paused) pause(); UI.showOverlay('build'); };   // pressing Build again closes it
   G.openHelp = () => { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('help'); };
   G.newRun = (lvl = 1, challenge) => { IB.Audio.ensure(); if (G.R && !G.R.runOver) { F.finish(G.save, G.R); } G.save.run = null; UI.closeFull(); G.R = F.start(G.save, { shape: G.shapeForNewRun(), startLevel: challenge ? 1 : lvl, challenge, pressure: challenge ? 0 : Math.min(G.pressure || 0, G.save.pressureBest || 0) }); G.applyShape(G.R.shape); G.paused = false; enterPhase(); lockMouse(); };
   G.continueRun = () => { IB.Audio.ensure(); const snap = G.save.run; if (!snap) return; try { G.R = IB.Save.restore(G.save, snap); G.applyShape(G.R.shape); } catch (e) { console.error(e); UI.toast('That saved run could not be restored; your permanent progress is safe.'); G.save.run = null; G.persist(); return; } G.paused = false; enterPhase(); if (G.R.phase === 'level') pause(); };
+  G.newsDone = () => { if (!G.R) return; G.R.news = []; enterPhase(); if (G.mode === 'play') lockMouse(); };
   G.pickCard = i => { if (F.pickCard(G.R, i)) enterPhase(); };
   G.pickStarter = i => { F.pickStarter(G.R, i); enterPhase(); };
   G.skipDraft = () => { F.skipDraft(G.R); enterPhase(); };
@@ -54,16 +56,13 @@
   G.abandon = () => { const R = G.R; if (!R) return; S.endRun(R); };
   G.afterFull = () => { if (G.mode === 'menu') UI.showOverlay('menu'); else if (G.paused) UI.showOverlay('pause'); else if (G.mode === 'summary') UI.showOverlay('summary', G.lastSummary); };
   G.useAbility = slot => { if (G.mode === 'play' && !G.paused) inp.ability[slot] = true; };
-  IB.Bus.on('runOver', ({ R }) => { if (R !== G.R) return; const pts = F.finish(G.save, R); G.persist(); G.mode = 'summary'; G.paused = false; unlockMouse(); G.lastSummary = { R, pts }; setTimeout(() => UI.showOverlay('summary', G.lastSummary), 600); });
+  IB.Bus.on('runOver', ({ R }) => { if (R !== G.R) return; const pts = F.finish(G.save, R); G.persist(); G.mode = 'summary'; G.paused = false; unlockMouse(); G.lastSummary = { R, pts }; setTimeout(() => { if (G.mode === 'summary') UI.showOverlay('summary', G.lastSummary); }, 600); /* unless a new run has already started */ });
   IB.Bus.on('levelClear', ({ R }) => { if (R !== G.R) return; const c = R.lastClear; UI.banner(`Level ${R.level} cleared`, `${c.time.toFixed(0)}s · ${IB.Speed.band(c.mult).name}${c.bonus ? ` · efficiency +${IB.U.fmt(c.bonus)}` : ''}`, 1300); G.clearAt = performance.now(); });
-  IB.Bus.on('levelStart', ({ R, info }) => { if (R !== G.R) return; UI.banner(info.kind === 'boss' ? info.archName : `Level ${R.level}`, info.kind === 'boss' ? 'Boss' : `${info.archName}${info.elite ? ' · elite' : ''}${info.treasure ? ' · treasure' : ''}`, 1600); });
-  IB.Bus.on('eventResult', e => UI.toast(e.text));
-  IB.Bus.on('challengeTier', e => { const ch = IB.Challenges.byId[e.id], T = IB.Challenges.TIERS; for (const t of e.tiers) { const k = T.indexOf(t) + 1;
-    UI.popup({ icon: `<span class="ic" style="--c:var(--warn);--s:54px">${IB.Cards ? '' : ''}🏆</span>`, title: 'Challenge goal reached!', btn: 'Keep going',
-      lines: [`<b>${ch.name}</b>: you reached level ${t} (goal ${k} of ${T.length}).`, `<span class="gain">You earned ${ch.reward.text} — permanently, in every run.</span>`, k < T.length ? `Next goal: level ${T[k]}.` : 'That was the final goal. Well played.'] }); } G.persist(); });
+  IB.Bus.on('levelStart', ({ R, info }) => { if (R !== G.R) return; UI.banner(info.kind === 'boss' ? info.archName : `Level ${R.level}`, info.kind === 'boss' ? info.boss.def.hint : `${info.archName}${info.elite ? ' · elite' : ''}${info.treasure ? ' · treasure' : ''}`, info.kind === 'boss' ? 3200 : 1600); });
+  IB.Bus.on('eventResult', e => UI.toast(e.text));   // only for things that happen in the middle of a level; everything between levels is on the news screen
   IB.Bus.on('band', e => { if (e.up && e.band >= 1) G.tip('speed'); });   // the band itself is shown by the in-arena speed gauge (corner) — never a banner over the play area
   IB.Bus.on('pickupDrop', e => { if (G.mode === 'play') G.tip(IB.Pickups.byId[e.id].relic ? 'relic' : 'pickups'); });
-  IB.Bus.on('relic', e => { if (G.R && G.mode !== 'menu') UI.toast(`Relic: ${IB.Relics.byId[e.id].name} — ${IB.Relics.byId[e.id].text}`); });
+  IB.Bus.on('relic', e => { if (G.R && G.mode === 'play' && G.R.state === 'play') UI.toast(`Relic: ${IB.Relics.byId[e.id].name} — ${IB.Relics.byId[e.id].text}`); });
   IB.Bus.on('paddle', () => { if (G.mode === 'play' && G.R && G.R.level >= 1) G.tip('perfect'); });
   IB.Bus.on('lifeLost', () => { if (G.mode === 'play') G.tip('life'); });
   function levelTips(R) { G.tip('serve'); const has = k => R.bricks.some(b => b.alive && b.type === k);
@@ -109,7 +108,7 @@
     if (G.tipOpen) { if (k === 'Enter' || k === 'Space' || k === 'Escape') { e.preventDefault(); G.closeTip(); } return; }
     if (k === 'Escape' || k === 'KeyP') { if (G.fullOpen) { UI.closeFull(); return; } if (UI.curOv() === 'build' || UI.curOv() === 'inspect') { G.showCurrent(); return; } if (G.mode === 'play') { G.paused ? G.resume() : pause(); } return; }
     if (k === 'Backquote' && IB.Cheats.unlocked(G.save)) { if (G.mode === 'play' && !G.paused) pause(); UI.showFull('cheats'); return; }
-    if (k === 'KeyB' && !G.fullOpen) { if (UI.curOv() === 'build') { if (G.mode === 'play') UI.showOverlay('pause'); else UI.showOverlay(G.R.phase === 'starter' ? 'starter' : G.R.phase); } else G.openBuild(); return; }
+    if (k === 'KeyB' && !G.fullOpen) { if (UI.curOv() === 'build') { if (G.mode === 'play') UI.showOverlay('pause'); else G.showCurrent(); } else G.openBuild(); return; }
     if (G.mode !== 'play' || G.paused) { if ((k === 'Enter' || k === 'Space') && e.target.matches && e.target.matches('.card[role=button]')) { e.preventDefault(); e.target.click(); } return; }
     if (['ArrowLeft', 'ArrowRight', 'Space', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();
     if (e.repeat) return;
@@ -163,7 +162,8 @@
     IB.Audio.ensure();
     if (G.mode !== 'play' || G.paused || G.tipOpen) return;
     if (e.pointerType === 'mouse') { if (e.button === 2) { inp.steer = true; return; } lockMouse(); if (!mouse.locked) inp.mouseX = toField(e); inp.launch = true; inp.hold = true; inp.holdMouse = true; return; }
-    e.preventDefault(); touch.id = e.pointerId; touch.x = e.clientX; touch.t = performance.now(); touch.moved = 0; inp.holdTouch = true; inp.hold = true;
+    e.preventDefault(); if (touch.id != null && touch.id !== e.pointerId) { inp.launch = true; return; }   // a second finger on the arena or the pad: launch / release, without letting go of the paddle
+    touch.id = e.pointerId; touch.x = e.clientX; touch.t = performance.now(); touch.moved = 0; inp.holdTouch = true; inp.hold = true;
     if (G.save.settings.touchMode === 'direct') { inp.mouseX = toField(e); inp.launch = true; }
   }
   function touchMove(e) {
@@ -245,7 +245,7 @@
       const shown = G.R && G.mode !== 'menu' ? G.R : G.demo();
       if (shown && shown.shape && IB.World.shape !== shown.shape) G.applyShape(shown.shape);   // safety net: the page always matches the run on screen
       IB.Render.draw(shown, 1, G.paused ? 0 : dt);
-      hudT += dt; if (hudT > .1 && G.R) { hudT = 0; UI.hud(G.R); }
+      hudT += dt; if (hudT > .1 && G.R) { hudT = 0; UI.hud(G.R); html0.classList.toggle('playing', G.mode === 'play' && !G.paused); }
       G.frames++;
     } catch (e) { if ((G.errors = (G.errors || 0) + 1) < 5) console.error('[Breaker]', e); }
   }

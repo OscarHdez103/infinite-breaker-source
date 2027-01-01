@@ -218,7 +218,7 @@ async def full_flow(b):
     await ev("(()=>{const R=IBGame.R; R.level=window.__lv; })()")
     # active card
     await ev("(()=>{const R=IBGame.R; R.phase='draft'; R.cards=[{kind:'active',id:'wrecker'},{kind:'active',id:'fusionproto'},{kind:'new',id:'echocast'}]; R.draftsLeft=1; IB.UI.showOverlay('draft'); })()"); await pg.wait_for_timeout(100)
-    check(ctx, 'active cards show a moving picture, strength, partners and their twist', await ev("(()=>{const t=document.querySelector('#ovPanel').textContent; return document.querySelectorAll('#ovPanel canvas.pv').length === 2 && t.includes('Strength') && t.includes('Stronger with') && t.includes('Ball Tether') && t.includes('Echo Cast')})()"))
+    check(ctx, 'active cards show a moving picture, strength, partners and their twist', await ev("(()=>{const t=document.querySelector('#ovPanel').textContent; return document.querySelectorAll('#ovPanel canvas.pv').length === 2 && t.includes('Strength') && t.includes('Works with') && t.includes('Ball Tether') && t.includes('Echo Cast')})()"))
     await pg.wait_for_timeout(120); await pg.screenshot(path=os.path.join(SHOTS, f'{ctx}-actives.png'))
     # evolution card: both parents are listed and explained on hover
     await ev("(()=>{const R=IBGame.R, S=IB.Sim; window.__keep=JSON.stringify([R.upg,R.evo]); S.addUpgrade(R,'chain',3,true); S.addUpgrade(R,'tether',3,true); R.phase='draft'; R.cards=IB.Upgrades.draft(R,3); R.draftsLeft=1; IB.UI.showOverlay('draft'); })()"); await pg.wait_for_timeout(120)
@@ -461,9 +461,64 @@ async def lag_guard(b):
     # challenge goal pop-up
     await ev("IBGame.save.settings.shape = 'wide'; IBGame.newRun(1, 'glass')"); await pg.wait_for_timeout(300)
     await ev("(() => { const R = IBGame.R; R.level = 8; for (const t of R.bricks) t.alive = false; IB.Sim.clearLevel(R); IB.Flow.onClear(R); })()"); await pg.wait_for_timeout(200)
-    check(ctx, 'reaching a challenge goal shows a pop-up with the reward', await ev("!document.getElementById('popup').hidden && document.getElementById('popup').textContent.includes('+8% damage')"))
-    await pg.click('#popup button[data-act=popOk]'); await pg.wait_for_timeout(100); check(ctx, 'the pop-up closes', await ev("document.getElementById('popup').hidden"))
+    await ev("IBGame.mode = 'between'; IBGame.showCurrent()"); check(ctx, 'reaching a challenge goal shows a screen with the reward', await ev("IB.UI.curOv() === 'news' && document.querySelector('.news').textContent.includes('+8% damage')"))
+    await pg.click('button[data-act=newsOk]'); await pg.wait_for_timeout(150); check(ctx, 'Continue leads to the upgrade pick', await ev("IB.UI.curOv() === 'draft' && IBGame.R.news.length === 0"))
     check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await pg.close()
+
+SETUP = """()=>{const s=IBGame.save;s.settings.tips=false;s.settings.mouseCapture=false;s.stats.bestLevel=45;Object.assign(s.ranks,{def_net:2,def_shield:1});IBGame.newRun(1);const R=IBGame.R;if(R.phase==='starter')IBGame.pickStarter(0);R.news=[];for(const [k,r] of [['combustion',2],['chain',4],['turret',3]])IB.Sim.addUpgrade(R,k,r,true);R.scrap=30;return true}"""
+
+async def between_levels(b):
+    """News screen, combined evolutions, ranks on every option, the run map, upgrades that are away."""
+    ctx = 'between levels'; pg, errs = await new_page(b); ev = pg.evaluate; await pg.goto(GAME); await pg.wait_for_timeout(300); await ev(SETUP)
+    # a random result: the screen opens by itself, shows the odds and what changed, then the level starts
+    await ev("(()=>{const R=IBGame.R;R.phase='stop';R.level=5;R.stop={kind:'merchant',room:'crate',then:'battle',opts:IB.Rooms.opts(R,'crate')};IBGame.mode='between';IB.UI.showOverlay('stop')})()"); await pg.wait_for_timeout(450)
+    check(ctx, 'a gamble lists every outcome with its chance', await ev("document.querySelectorAll('.opt')[0].querySelectorAll('.odds').length === 3"))
+    await pg.click('.opt:nth-child(1) button[data-act=stop]'); await pg.wait_for_timeout(200); check(ctx, 'the result gets its own screen', await ev("IB.UI.curOv() === 'news' && !!document.querySelector('.rptr') && document.querySelector('.nts .rnum.to') != null && IBGame.mode === 'between'"))
+    await pg.keyboard.press('Escape'); await pg.keyboard.press('b'); await pg.wait_for_timeout(100); await pg.keyboard.press('b'); await pg.wait_for_timeout(100); check(ctx, 'opening the build and going back returns to the result', await ev("IB.UI.curOv() === 'news'"))
+    await pg.wait_for_timeout(1600); await pg.click('button[data-act=newsOk]'); await pg.wait_for_timeout(200); check(ctx, 'Continue starts the level', await ev("IBGame.mode === 'play' && IBGame.R.state === 'serve' && IB.UI.curOv() === null"))
+    # two upgrades of one deal that only TOGETHER complete an evolution
+    await ev("(()=>{const R=IBGame.R;for(const k in R.upg)delete R.upg[k];Object.assign(R.upg,{combustion:2,chain:4,turret:3});R.evo={};IB.Sim.rebuildHooks(R)})()")   # the crate may have given anything
+    r = await ev("""(()=>{const R=IBGame.R,e=IB.Upgrades.evos.find(e=>e.needs.includes('combustion')&&!e.needs.some(k=>k!=='combustion'&&R.upg[k])),o=e.needs.find(k=>k!=='combustion');R.phase='stop';R.stop={kind:'vault',room:'genelab',then:'battle',opts:[{label:'Both',give:[{t:'ranks',fam:'combustion',n:1},{t:'ranks',fam:o,n:3}]},{label:'One',give:[{t:'ranks',fam:'combustion',n:1}]},{label:'Lose',give:[{t:'ranks',fam:o,n:3}],take:[{t:'lose',fam:'combustion'}]}].map(IB.Route.finish)};IBGame.mode='between';IB.UI.showOverlay('stop');
+      const O=[...document.querySelectorAll('.opt')];return [O[0].querySelector('.evgain')?.textContent.includes(e.name),!!O[1].querySelector('.evgain'),!!O[2].querySelector('.evgain'),[...O[0].querySelectorAll('.rnum')].map(x=>x.textContent).slice(0,4).join()]})()""")
+    check(ctx, 'a deal shows the evolution its upgrades unlock together (and only then)', r[:3] == [True, False, False], r); check(ctx, 'every upgrade of a deal shows ranks before and after', r[3] == '2,3,0,3', r[3])
+    r = await ev("""(()=>{const R=IBGame.R,L=IB.Dares.list[0].id,e=IB.Upgrades.evos.find(e=>e.needs.includes('combustion')&&!e.needs.some(k=>k!=='combustion'&&R.upg[k])),o=e.needs.find(k=>k!=='combustion');R.phase='route';R.routes=[{kind:'battle'},{kind:'battle',dare:L,prize:[{t:'ranks',fam:'combustion',n:1},{t:'ranks',fam:o,n:3}]},{kind:'treasure',room:'treasure'}];IB.UI.showOverlay('route');return [!!document.querySelector('.opt.dare .evgain'),document.querySelectorAll('.est').length]})()""")
+    check(ctx, 'dare prizes show it too, and level options say what they pay', r[0] and r[1] == 2, r)
+    # Card Shark: two cards of one hand
+    check(ctx, 'two cards of one hand show their common evolution (Card Shark)', await ev("""(()=>{const R=IBGame.R,e=IB.Upgrades.evos.find(e=>e.needs.includes('combustion')&&!e.needs.some(k=>k!=='combustion'&&R.upg[k])),o=e.needs.find(k=>k!=='combustion');R.M.pickTwo=true;R.phase='draft';R.draftsLeft=1;R.cards=[{kind:'rank',id:'combustion',ranks:1},{kind:'new',id:o,ranks:3}];IB.UI.showOverlay('draft');const t=document.querySelector('.card .evline');R.M.pickTwo=false;return !!t&&t.textContent.includes('Together')&&t.textContent.includes(e.name)})()"""))
+    # an upgrade that is away
+    r = await ev("""(()=>{const R=IBGame.R;R.phase='route';R.state='clear';IB.Route.FX.capsule.apply(R,{fam:'turret'});IB.UI.hud(R);const strip=!!document.querySelector('#strip .away');IB.UI.showOverlay('build');const tile=document.querySelector('.awayt')?.textContent||'';R.phase='draft';R.cards=[{kind:'new',id:'turret',ranks:1}];IB.UI.showOverlay('draft');return [strip,tile,document.querySelector('.awayl')?.textContent||'']})()""")
+    check(ctx, 'an upgrade that is away is marked in the bar, the build and on its card', r[0] and '4 levels' in r[1] and 'come back in 4 levels' in r[2], r)
+    # active and upgrade links
+    r = await ev("""(()=>{const R=IBGame.R;IB.Abilities.give(R,'wrecker');R.cards=[{kind:'rank',id:'chain',ranks:1},{kind:'active',id:'rail'}];IB.UI.showOverlay('draft');return [document.querySelector('.card .lk')?.textContent||'',document.querySelectorAll('.card.act .lkr').length,document.querySelectorAll('.card.act .lkr.on').length]})()""")
+    check(ctx, 'cards say how upgrades and actives work together', 'Wrecking Ball' in r[0] and r[1] == 4 and r[2] == 1, r)
+    # the run map
+    await ev("""(()=>{const R=IBGame.R;R.path=[1,2,3,4].map((l,i)=>({lvl:l,k:'battle',via:i==2?'spring':null,pick:i==2?'Long bath':null,alts:i?[['event','wager',null,0],['battle',null,'wind',0],['dragon',null,null,0]]:[],p:[50,80,900,120][i],sec:20,clr:1,band:0,m:[['upg','chain'],['relic','moon']]}));R.phase='route';R.routes=[{kind:'battle'},{kind:'elite'}];IB.UI.showOverlay('route')})()"""); await pg.wait_for_timeout(100)
+    out = []
+    for i in range(3): await pg.hover(f'.rn.alt >> nth={i}'); await pg.wait_for_timeout(60); out.append(await ev("document.getElementById('tt').hidden ? '' : document.getElementById('tt').textContent"))
+    check(ctx, 'hovering an option that was not taken explains it', 'The Wager' in out[0] and 'Gale' in out[1] and 'Dragon' in out[2] and '16' in out[2], out)
+    await pg.hover('.rpts >> nth=2'); await pg.wait_for_timeout(60); t = await ev("document.getElementById('tt').textContent"); check(ctx, 'each level shows its points and what you got', '900 points' in t and 'Chain Conduction' in t and 'Pocket Moon' in t and await ev("document.querySelectorAll('.rpts').length === 4 && document.querySelectorAll('.rgot .ic').length === 8"), t)
+    await pg.hover('.rn.stop'); await pg.wait_for_timeout(60); t = await ev("document.getElementById('tt').textContent"); check(ctx, 'stops say what you chose there', 'Hot Spring' in t and 'Long bath' in t, t)
+    # starting a new run while another one is open must not be covered by the old run's summary
+    await ev("IBGame.newRun(1)"); await pg.wait_for_timeout(900); check(ctx, 'a new run is not covered by the summary of the old one', await ev("IB.UI.curOv() !== 'summary'"))
+    check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await pg.close()
+
+async def two_fingers(b):
+    """Phone: one finger holds the paddle while another taps buttons; choices show lives, scrap and nets."""
+    ctx = 'two fingers'; c = await b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, is_mobile=True); pg = await c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate; await pg.goto(GAME); await pg.wait_for_timeout(400); await ev(SETUP)
+    await ev("(()=>{const R=IBGame.R;R.news=[];IB.Abilities.give(R,'rail');R.phase='level';IB.Sim.startLevel(R,4,'battle');R.god=true;IB.UI.showOverlay(null);IBGame.mode='play';IBGame.paused=false;IB.UI.hud(R)})()"); await pg.wait_for_timeout(250)
+    cdp = await c.new_cdp_session(pg); touch = lambda t, pts: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]})
+    mid = lambda q: ev("q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", q)
+    px, py = await mid('#tpad'); ax, ay = await mid('#abil .ab'); bx, by = await mid('#pauseBtn')
+    await touch('touchStart', [(1, px, py)]); await touch('touchMove', [(1, px + 20, py)]); await pg.wait_for_timeout(60); x0 = await ev("IBGame.R.paddle.x")
+    await touch('touchStart', [(1, px + 20, py), (2, px - 60, py)]); await touch('touchEnd', [(2, px - 60, py)]); await pg.wait_for_timeout(80); check(ctx, 'a second finger launches while the first one holds the paddle', await ev("IBGame.R.state === 'play'"))
+    await touch('touchMove', [(1, px + 50, py)]); await pg.wait_for_timeout(60); x1 = await ev("IBGame.R.paddle.x"); check(ctx, 'and the first finger still moves it', x1 > x0 + 10, [x0, x1])
+    await ev("IBGame.R.energy=200;IBGame.R.abilities[0].cd=0"); await touch('touchStart', [(1, px + 50, py), (3, ax, ay)]); await touch('touchEnd', [(3, ax, ay)]); await pg.wait_for_timeout(80); check(ctx, 'an active fires while the paddle is held', await ev("IBGame.R.abilities[0].cd > 0 && (IBGame.R.stats.abilities === 1)"), await ev("[IBGame.R.abilities[0].cd,IBGame.R.stats.abilities]"))
+    await touch('touchMove', [(1, px + 20, py)]); await pg.wait_for_timeout(60); check(ctx, 'the paddle is still held after that', await ev("IBGame.R.paddle.x") < x1 - 10)
+    await touch('touchStart', [(1, px + 20, py), (4, bx, by)]); await touch('touchEnd', [(4, bx, by)]); await pg.wait_for_timeout(120); check(ctx, 'the pause button works with the paddle held', await ev("IBGame.paused && IB.UI.curOv() === 'pause'")); await touch('touchEnd', [])
+    await pg.tap('button[data-act=resume]'); await pg.wait_for_timeout(100); await ev("IBGame.R.energy=200;IBGame.R.abilities[0].cd=0;IBGame.R.stats.abilities=0"); await pg.tap('#abil .ab'); await pg.wait_for_timeout(120); check(ctx, 'a single tap fires an active exactly once', await ev("IBGame.R.stats.abilities") == 1)
+    for k, js in [('draft', "R.phase='draft';R.cards=IB.Upgrades.draft(R,3)"), ('route', "IB.Flow.toRoute(R)"), ('stop', "R.phase='stop';R.stop={kind:'recovery',then:'battle',opts:IB.Route.recovery(R)}"), ('news', "R.news=[{name:'x',icon:'flag',tone:'good',text:'y',items:[]}]")]:
+        r = await ev("([k,js])=>{const R=IBGame.R;R.scrap=30;R.level=5;new Function('R',js)(R);IBGame.mode='between';IB.UI.showOverlay(k);const e=document.querySelector('#ovPanel .srow'),b=e&&e.getBoundingClientRect();return [!!e&&b.width>200&&b.top<innerHeight*.6,e?e.textContent:'',document.documentElement.scrollWidth<=innerWidth+1]}", [k, js]); check(ctx, f'{k}: lives, scrap and nets are on top of the screen', r[0] and '30' in r[1] and r[2], r)
+    check(ctx, 'no page errors', not errs, '; '.join(errs[:3])); await c.close()
 
 async def no_flashes(b):
     """No evolution may light up a large part of the screen at once (tests/flash_check.py checks all of them)."""
@@ -492,7 +547,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         for fn in [full_flow(b), frame_ctx(b, 'sandbox-strict', 'allow-scripts', False), frame_ctx(b, 'sandbox-lock', 'allow-scripts allow-same-origin allow-pointer-lock', False),
-                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b), phone_bar(b), no_flashes(b), lag_guard(b)]:
+                   frame_ctx(b, 'sandbox-hidden-then-shown', 'allow-scripts allow-same-origin', True), mobile(b), tutorial(b), short_screen(b), dev_link(b), phone_polish(b), phone_bar(b), between_levels(b), two_fingers(b), no_flashes(b), lag_guard(b)]:
             try: await fn
             except Exception as e: check('crash', 'context crashed', False, ' '.join(str(e).splitlines()[:6]))
         await b.close()

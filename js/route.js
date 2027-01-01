@@ -37,7 +37,7 @@ IB.Route = (() => {
     o.give = o.give || []; o.take = o.take || [];
     const need = cost(o); if (need > 0 && !o.can) o.can = R => R.scrap >= need;
     if (!o.apply) o.apply = R => {
-      if (o.outcomes) { const x = R.rng(); let acc = 0; for (const oc of o.outcomes) { acc += oc.p; if (x < acc || oc === o.outcomes[o.outcomes.length - 1]) { for (const e of oc.take || []) FX[e.t].apply(R, e); for (const e of oc.give || []) FX[e.t].apply(R, e); R.lastEvent = oc.say; break; } } return; }
+      if (o.outcomes) { const x = R.rng(); let acc = 0; for (const oc of o.outcomes) { acc += oc.p; if (x < acc || oc === o.outcomes[o.outcomes.length - 1]) { for (const e of oc.take || []) FX[e.t].apply(R, e); for (const e of oc.give || []) FX[e.t].apply(R, e); R.lastRoll = o.outcomes.indexOf(oc); break; } } return; }
       for (const e of o.take) FX[e.t].apply(R, e);
       if (o.arm) o.arm(R); else for (const e of o.give) FX[e.t].apply(R, e);
     };

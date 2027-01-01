@@ -60,7 +60,9 @@ IB.Dares = (() => {
   const RULE = { hooks: {
     lifeLost(R) { if (R.dare) R.dare.lost = true; },
     levelClear(R) { const d = R.dare; if (!d) return; const def = byId[d.id]; d.won = !d.lost && !d.timeout && (!def.won || def.won(R));
-      if (d.won) { R.stats.dares = (R.stats.dares || 0) + 1; const b = R.levelPoints * PAY[def.flames]; R.points += b; R.levelPoints += b; for (const e of d.prize) IB.Route.FX[e.t].apply(R, e); }
+      const all = IB.News.texts(R, d.prize, true), extra = IB.News.texts(R, d.prize);
+      if (d.won) IB.News.during(R, { name: `Dare won: ${def.name}`, icon: def.icon, tone: 'good', flames: def.flames, text: `No life lost. +${Math.round(PAY[def.flames] * 100)}% points from this level, and the prize is yours.`, items: extra }, () => { R.stats.dares = (R.stats.dares || 0) + 1; const b = R.levelPoints * PAY[def.flames]; R.points += b; R.levelPoints += b; for (const e of d.prize) IB.Route.FX[e.t].apply(R, e); });
+      else IB.News.push(R, { name: `Dare lost: ${def.name}`, icon: def.icon, tone: 'bad', flames: def.flames, text: d.timeout ? 'The time ran out before the wall was gone.' : d.lost ? 'You lost a life on the way.' : 'You did not meet its condition.', lost: all, nopick: !!d.timeout });
       S.mark(R, d.won ? 'dare' : 'daref', d.id); IB.Bus.emit('dareEnd', { d, def, won: d.won }); },
   } };
   function wire(R) { (R.rules ||= {}).dare = on() ? [RULE].concat(R.dare ? [byId[R.dare.id]] : []) : []; }

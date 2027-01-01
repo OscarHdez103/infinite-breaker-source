@@ -8,14 +8,16 @@ IB.Rooms = (() => {
   const LEAVE = label => ({ label, give: [], take: [] }), relic = R => ({ t: 'relic', id: IB.Relics.roll(R) }), scrap = n => ({ t: 'scrap', n });
   const fresh = R => { const L = U.list.filter(u => !R.upg[u.id] && !R.banished[u.id] && (!u.needs || u.needs(R))); return L.length ? pick(L, R.rng).id : best(R); };
   const curse = R => { const c = shuffle(IB.Curses.offerable(R), R.rng)[0]; return c ? { t: 'curse', id: c.id } : { t: 'lives', n: -1 }; };
-  const pay = (R, pts, x, y, text) => { R.points += pts; R.levelPoints += pts; if (text) IB.Bus.emit('pickupText', { x, y, text, good: true }); };
+  const pay = (R, pts, x, y, text) => { R.points += pts; R.levelPoints += pts; if (text && R.roomWin) { R.roomWin.n++; R.roomWin.pts += pts; } if (text) IB.Bus.emit('pickupText', { x, y, text, good: true }); };
 
+  const AWAY = 4;   // levels a buried upgrade stays away
   /* New effects for the shared vocabulary in route.js */
   Object.assign(Rt.FX, {
     nopick: { when: 'after', text: () => 'No upgrade pick after the next level', apply: R => { R.skipPick = 1; } },
     netsFor: { when: 'run', text: (R, e) => `+2 safety nets in each of the next ${e.n} levels`, apply: (R, e) => { R.bunker = (R.bunker || 0) + e.n; } },
     dbl: { when: 'after', text: () => 'The next level pays 6× its points', apply: () => {} },
-    capsule: { when: 'now', text: (R, e) => `${nm(e.fam)} comes back in 4 levels at rank ${R.upg[e.fam] * 2 + 2}`, sub: (R, e) => `You have rank ${R.upg[e.fam]} now`, apply: (R, e) => { (R.capsules ||= []).push({ lvl: R.level + 5, fam: e.fam, n: R.upg[e.fam] * 2 + 2 }); S.removeUpgrade(R, e.fam); } },
+    capsule: { when: 'now', text: (R, e) => `${nm(e.fam)} comes back in ${AWAY} levels at rank ${R.upg[e.fam] * 2 + 2}`, sub: (R, e) => `You have rank ${R.upg[e.fam]} now`,
+      apply: (R, e) => { const evo = Object.keys(R.evo).filter(k => U.evoById[k].needs.includes(e.fam)); (R.capsules ||= []).push({ lvl: R.level + AWAY + 1, fam: e.fam, from: R.upg[e.fam], n: R.upg[e.fam] * 2 + 2, evo }); S.removeUpgrade(R, e.fam); } },
     dmgUp: { when: 'run', text: () => '+20% damage', apply: R => { R.contract = (R.contract || 0) + 1; S.rebuildHooks(R); } },
   });
 
@@ -62,10 +64,10 @@ IB.Rooms = (() => {
     { id: 'gauntlet', g: 'arena', level: true, picks: 3, hp: 1.7, name: 'Gauntlet', icon: 'rm_gauntlet', text: 'A much tougher wall, a much bigger reward.', give: ['3 upgrade picks after it'], take: ['Bricks +70% health'] },
     { id: 'factory', g: 'arena', level: true, picks: 1, hp: .55, min: 8, name: 'Bot Factory', icon: 'rm_factory', text: 'Weak bricks, but six bots guard them.', give: ['5 scrap for every bot you destroy', 'A relic if you destroy at least 4'], take: ['6 bots at once'],
       build(R) { const rw = R.bricks[0].reward; R.enemies = []; for (const k of ['tinker', 'tinker', 'warden', 'bomber', 'tinker', 'warden']) R.enemies.push(IB.Enemies.make(R, k, 1.1, rw)); R.facN = 0; },
-      hooks: { kill(R, r, ev) { if (!ev.t.enemy) return; R.scrap += 5; if (++R.facN === 4) { IB.Relics.add(R, IB.Relics.roll(R)); IB.Bus.emit('eventResult', { text: 'Bot Factory: 4 bots destroyed, a relic is yours!' }); } } } },
+      hooks: { kill(R, r, ev) { if (!ev.t.enemy) return; R.scrap += 5; R.facN++; }, levelClear(R) { const ok = R.facN >= 4; IB.News.during(R, { name: 'Bot Factory', icon: 'rm_factory', tone: ok ? 'good' : 'bad', text: `Bots destroyed: ${R.facN} of 6.${ok ? '' : ' You needed 4.'}`, lost: ok ? null : [{ t: 'fx', e: { t: 'relic' }, text: 'A relic' }] }, () => { if (ok) IB.Relics.add(R, IB.Relics.roll(R)); }); } } },
     { id: 'giant', g: 'arena', level: true, picks: 1, min: 4, name: 'The Colossus', icon: 'rm_giant', text: 'The whole level is one gigantic brick.', give: ['+4 ranks for one of your upgrades', 'And your normal upgrade pick'], take: ['It has half the health of a whole wall'],
       build(R) { const B = R.bricks, tot = B.reduce((a, b) => a + b.maxHp, 0) * .5, rew = B.reduce((a, b) => a + b.reward, 0), b = B[0]; Object.assign(b, { type: 'stone', x: C.W * .22, y: C.field.top + 20, w: C.W * .56, h: 190, hp: tot, maxHp: tot, armor: 0, reward: rew, scrapVal: 6, mover: null, shieldedBy: null, partner: null, reflect: false, elite: false }); R.bricks = [b]; R.enemies = []; },
-      hooks: { levelClear(R) { const id = pick(own(R), R.rng); if (id) { S.addUpgrade(R, id, 4); IB.Bus.emit('eventResult', { text: `The Colossus falls: ${nm(id)} +4` }); } } } },
+      hooks: { levelClear(R) { const L = own(R), id = pick(L, R.rng); if (id) IB.News.during(R, { name: 'The Colossus falls', icon: 'rm_giant', tone: 'good', text: 'One of your upgrades absorbs its strength.' }, () => S.addUpgrade(R, id, 4, true)); } } },
     /* ── Wonder: strange places ── */
     { id: 'well', g: 'wonder', name: 'Wishing Well', icon: 'rm_well', text: 'Throw in some scrap and make a wish.', give: ['The more you throw, the better the odds'], take: ['Sometimes it stays silent'],
       opts(R) { const a = best(R) || fresh(R), toss = (n, q) => ({ label: `Throw ${n}`, can: R => R.scrap >= n, outcomes: [{ p: q[0], give: [relic(R)], take: [scrap(-n)], say: 'The well gives you a relic.' }, { p: q[1], give: [{ t: 'ranks', fam: a, n: 4 }], take: [scrap(-n)], say: 'The well makes you stronger.' }, { p: q[2], give: [], take: [scrap(-n)], say: 'Plop. Nothing.' }] });
@@ -89,13 +91,26 @@ IB.Rooms = (() => {
   function assign(R) { const seen = R.stats.rooms ||= [], next = R.level + 1; for (const o of R.routes) { if (!GROUPS.includes(o.kind) || o.room) continue; const c = shuffle(of(o.kind).filter(r => !r.min || next >= r.min), R.rng).sort((a, b) => seen.lastIndexOf(a.id) - seen.lastIndexOf(b.id)); let r = c[0]; if (o.then === 'boss') r = byId[o.kind]; o.room = r.id; seen.push(r.id); } if (seen.length > 40) seen.splice(0, seen.length - 40); }
   /** Options of a stop room (null = this room uses its original screen in route.js). */
   function opts(R, id) { const r = byId[id]; if (!r || !r.opts) return null; const o = r.opts(R).filter(Boolean); return o.map(x => { if (x.apply === null) delete x.apply; if (x.outcomes) for (const oc of x.outcomes) { oc.give ||= []; oc.take ||= []; } if (x.crate) x.take = []; return Rt.finish(x); }); }
-  function wire(R) { const r = R.room && byId[R.room], H = []; if (r) { H.push({ id: 'room', hooks: r.hooks || {} }); if (r.x) H.push({ id: 'roomx', hooks: { levelClear(R) { pay(R, R.levelPoints * (r.x - 1), 0, 0); } } }); }
-    H.push({ id: 'rooms', hooks: { levelClear(R) { if (R.dbl) { R.dbl = false; if (R.lifeLostThisLevel) { R.points -= R.levelPoints; R.levelPoints = 0; IB.Bus.emit('eventResult', { text: 'Double or Nothing: nothing.' }); } else { pay(R, R.levelPoints * 5, 0, 0); IB.Bus.emit('eventResult', { text: 'Double or Nothing: 6× points!' }); } } } } });
+  /** What a treasure room paid, with the reason you get no upgrade pick. */
+  function treasureNews(R, r) { const w = R.roomWin || { n: 0, pts: 0 }, base = R.levelPoints;
+    IB.News.during(R, { name: r.name, icon: r.icon, tone: 'good', big: true, items: [], text: r.x ? `Everything in this level paid ×${r.x}.` : r.id === 'jackpot' ? `${w.n} jackpot${w.n === 1 ? '' : 's'} hit.` : r.id === 'coins' ? `${w.n} coin${w.n === 1 ? '' : 's'} caught.` : 'The chamber is yours.', nopick: true },
+      () => { if (r.hooks && r.hooks.levelClear) r.hooks.levelClear(R); if (r.x) pay(R, R.levelPoints * (r.x - 1), 0, 0); });
+    const e = R.news[R.news.length - 1], it = e.items.find(x => x.t === 'points'), sum = R.levelPoints; if (it) { it.n = sum; it.base = base; } else e.items.unshift({ t: 'points', n: sum, to: R.points }); }
+  function wire(R) { const r = R.room && byId[R.room], H = []; if (r) { const own = r.hooks || {}; if (r.g === 'treasure') H.push({ id: 'room', hooks: Object.assign({}, own, { levelClear: R => treasureNews(R, r) }) }); else H.push({ id: 'room', hooks: own }); }
+    H.push({ id: 'rooms', hooks: { levelClear(R) { if (!R.dbl) return; R.dbl = false; const lost = R.lifeLostThisLevel;
+      IB.News.during(R, { name: 'Double or Nothing', icon: 'rm_double', tone: lost ? 'bad' : 'good', text: lost ? 'You lost a life, so this level pays nothing.' : 'No life lost: this level pays 6×.' }, () => { if (lost) { R.points -= R.levelPoints; R.levelPoints = 0; } else pay(R, R.levelPoints * 5, 0, 0); }); } } });
     (R.rules ||= {}).room = H; }
+  /* ── upgrades that are away for a while (Time Capsule) ── */
+  /** [{ fam, from, n, left }] — `left` = levels you still have to clear before it is back. */
+  function away(R) { const done = R.phase === 'level' && R.state !== 'clear' ? R.level - 1 : R.level; return (R.capsules || []).map(c => ({ fam: c.fam, from: c.from || 0, n: c.n, left: Math.max(1, c.lvl - 1 - done) })); }
+  /** Give back what is due. Called after a clear (so the next upgrade pick already counts it) and, as a safety net, when a level starts. */
+  function returns(R, next) { if (!R.capsules || !R.capsules.some(c => c.lvl <= next)) return;
+    for (const c of R.capsules.filter(c => c.lvl <= next)) IB.News.during(R, { name: 'Time Capsule', icon: 'rm_capsule', tone: 'good', text: `${nm(c.fam)} is back, stronger than before.`, back: c.from || 0 }, () => { S.addUpgrade(R, c.fam, c.n, true); for (const e of c.evo || []) if (!R.evo[e] && U.evoById[e].needs.every(k => R.upg[k])) R.evo[e] = true; S.rebuildHooks(R); });
+    R.capsules = R.capsules.filter(c => c.lvl > next); }
   /** Called by the simulation whenever a level starts. */
   function build(R, info) { const r = R.room && byId[R.room]; if (r && r.level && info.kind !== 'boss') { info.room = r.id; info.archName = r.name; if (r.hp) for (const b of R.bricks) { b.hp *= r.hp; b.maxHp *= r.hp; } if (r.build) r.build(R, info); }
-    if (R.bunker > 0) { R.bunker--; R.bonusNet = (R.bonusNet || 0) + 2; }
-    if (R.capsules) { for (const c of R.capsules.filter(c => c.lvl <= R.level)) { S.addUpgrade(R, c.fam, c.n); IB.Bus.emit('eventResult', { text: `Time Capsule: ${nm(c.fam)} is back, +${c.n} ranks!` }); } R.capsules = R.capsules.filter(c => c.lvl > R.level); }
+    R.roomWin = { n: 0, pts: 0 }; if (R.bunker > 0) { R.bunker--; R.bonusNet = (R.bonusNet || 0) + 2; }
+    returns(R, R.level);
     wire(R); S.rebuildHooks(R); }
-  return { list: L, byId, GROUPS, of, isLevel, assign, opts, build, wire };
+  return { list: L, byId, GROUPS, of, isLevel, assign, opts, build, wire, away, returns, AWAY };
 })();

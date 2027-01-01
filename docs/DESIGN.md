@@ -60,3 +60,7 @@ Inspiration: The Binding of Isaac (stacking items, actives, endless combinations
 * **No stalemates.** Anything that heals must run out. If a player is too weak they should lose a life to an attack, not to boredom.
 * **No flashes.** Effects show shapes and movement, never a lit-up screen.
 * **Ranks first.** Upgrade cards and Workshop tiles show the rank as the biggest number on them.
+* **Between levels, show it on a screen.** Rewards, losses, returns and random results get a picture, a before ➜ after and a Continue button. No fading text.
+* **Judge deals as a whole.** Two upgrades in one deal are one decision: show what they do together.
+* **Links are choices.** Actives and upgrades boost each other, but each active only with its own four.
+* **A boss needs one rule you can explain in a sentence** (the `hint`), something to do in the first ten seconds, and a moment where it is weak.

@@ -22,6 +22,9 @@ evolution, relic, pickup, ability, curse, Workshop node and event (regenerate it
 | `actives.js` | The 17 actives (Q/E/R) |
 | `dares.js`, `dares_ui.js` | Dares and shortcuts (optional system) |
 | `prestige.js`, `prestige_ui.js` | Prestige: stars and perks (optional system) |
+| `news.js`, `news_ui.js` | What happened between levels: rewards, losses, random results |
+| `links.js` | How each active works together with its four partner upgrades |
+| `bosses_art.js` | Drawings of boss parts and their scenery |
 | `rooms.js` | Every named room on the map, grouped by Workshop unlock |
 | `previews.js` | The looping pictures on perks, actives and dares |
 | `relics.js` | Relics: rare whole-run pickups that stack (with caps); registered as `r_<id>` pickups |

@@ -13,9 +13,11 @@ IB.Flow = (() => {
     R.freeDrafts = Math.floor((startAt - 1) / per);
     R.level = startAt - 1;
     save.stats.runs = (save.stats.runs || 0) + 1;
+    const kit = IB.News.snap(R); kit.upg = {}; for (const k in R.M.starters) if (R.upg[k]) kit.upg[k] = R.upg[k];   // the Workshop's fixed starters are no news
     for (let i = 0; i < (R.M.relicCache || 0); i++) { let id = IB.Relics.roll(R), g = 0; while (IB.Relics.byId[id].instant && g++ < 9) id = IB.Relics.roll(R); IB.Relics.add(R, id); }
     if (R.M.heirloom) { const pool = IB.U.shuffle(U.list.filter(u => !R.upg[u.id] && (!u.needs || u.needs(R))).map(u => u.id), R.rng); for (const id of pool.slice(0, R.M.heirloom)) S.addUpgrade(R, id, 2, true); }
     IB.Prestige.start(R);
+    { const items = IB.News.diff(R, kit).filter(x => ['ranks', 'relic', 'evo'].includes(x.t)); if (items.length) IB.News.push(R, { name: 'Your starting kit', icon: 'flag', tone: 'good', text: 'What this run begins with, on top of your fixed starters.', items }); }
     if (R.M.starterPick) { R.phase = 'starter'; R.cards = U.draft(R, 3).filter(c => c.kind !== 'evo').slice(0, 3); if (R.cards.length) return R; }
     return afterStarter(R);
   }
@@ -29,14 +31,16 @@ IB.Flow = (() => {
     if (R.phase !== 'level') return;
     const info = R.levelInfo;
     // challenge goals are recorded the moment you reach them (so they count even if the run is abandoned later)
-    if (R.challenge && R.save && IB.Challenges) { const won = IB.Challenges.record(R.save, R); if (won.length) { R.tiersWon = (R.tiersWon || []).concat(won); IB.Bus.emit('challengeTier', { id: R.challenge, tiers: won, level: R.level }); } }
+    if (R.challenge && R.save && IB.Challenges) { const won = IB.Challenges.record(R.save, R); if (won.length) { R.tiersWon = (R.tiersWon || []).concat(won); const ch = IB.Challenges.byId[R.challenge], T = IB.Challenges.TIERS, k = T.indexOf(won[won.length - 1]) + 1; IB.News.push(R, { name: `Challenge goal: ${ch.name}`, icon: ch.icon, tone: 'good', text: `You reached level ${won[won.length - 1]}, goal ${k} of ${T.length}.${k < T.length ? ` Next goal: level ${T[k]}.` : ' That was the last one.'}`, items: won.map(() => ({ t: 'forever', text: ch.reward.text })) }); IB.Bus.emit('challengeTier', { id: R.challenge, tiers: won, level: R.level }); } }
+    IB.Rooms.returns(R, R.level + 1);
     const room = R.room && IB.Rooms.byId[R.room]; let n = info.treasure ? 0 : 1; if (room && room.level) n = room.picks; R.room = null;
     if (R.dare && R.dare.timeout) n = 0;
-    if (info.kind === 'boss') { n = 2; for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }
+    if (info.kind === 'boss') { n = 2; IB.News.during(R, { name: `${(info.boss && info.boss.name) || 'Boss'} destroyed`, icon: 'crown', tone: 'good', text: 'You take a piece of it with you, and pick 2 upgrades next.' }, () => { for (let i = 0; i < 1 + (R.M.bossRelics || 0); i++) IB.Relics.add(R, IB.Relics.roll(R)); }); }
     if (R.M.insight && R.level % 5 === 0 && n > 0) n++;
     if (R.bonusDraft && info.kind === 'siege') { n += R.bonusDraft; R.bonusDraft = 0; }
-    if (R.hunt) { if (!R.lifeLostThisLevel && info.elite) { IB.Relics.add(R, R.hunt); R.scrap += 15; R.lastClear && (R.lastClear.hunt = true); IB.Bus.emit('eventResult', { text: 'Hunt complete: relic and +15 scrap.' }); } else IB.Bus.emit('eventResult', { text: 'Hunt failed: a life was lost.' }); R.hunt = null; }
-    if (R.skipPick) { R.skipPick = 0; if (info.kind !== 'boss') n = 0; }
+    if (R.hunt) { const id = R.hunt, won = !R.lifeLostThisLevel && info.elite; R.hunt = null;
+      IB.News.during(R, { name: 'The Hunt', icon: 'horns', tone: won ? 'good' : 'bad', text: won ? 'Contract complete.' : 'You lost a life, so the contract is void.', lost: won ? null : [{ t: 'fx', e: { t: 'relic', id }, text: `Relic: ${IB.Relics.byId[id].name}` }, { t: 'fx', e: { t: 'scrap', n: 15 }, text: '+15 scrap' }] }, () => { if (won) { IB.Relics.add(R, id); R.scrap += 15; } }); }
+    if (R.skipPick) { R.skipPick = 0; if (info.kind !== 'boss') { n = 0; IB.News.push(R, { name: 'Hot Spring', icon: 'rm_spring', tone: 'bad', text: 'You paid for the long bath with this upgrade pick.', nopick: true }); } }
     if (R.prizePicks) { n += R.prizePicks; R.prizePicks = 0; }
     R.pickBonus = R.rankBonus || 0; if (n > 0) R.rankBonus = 0;
     R.extraChoice = info.elite ? 1 : 0;
@@ -76,7 +80,7 @@ IB.Flow = (() => {
   function toRoute(R) { R.phase = 'route'; R.routes = Rt.options(R); IB.Dares.deal(R); IB.Rooms.assign(R); if (R.M.routeExtra) for (const o of R.routes) if (o.kind === 'event') o.event = Rt.rollEvent(R).id; }
   function chooseRoute(R, i) {
     const o = R.routes && R.routes[i]; if (!o || R.phase !== 'route') return false;
-    R.pendingAlts = R.routes.filter((x, j) => j !== i).map(x => x.event ? [x.kind, x.event] : [x.room || x.kind]); R.pendingVia = o.room || o.kind; R.room = o.room && IB.Rooms.byId[o.room].level ? o.room : null;
+    R.pendingAlts = R.routes.filter((x, j) => j !== i).map(x => [x.room || x.kind, x.event || null, x.dare || null, x.skip || 0]); R.pendingVia = o.room || o.kind; R.room = o.room && IB.Rooms.byId[o.room].level ? o.room : null;
     R.routes = null; IB.Dares.choose(R, o);
     if (o.skip) { IB.Dares.skip(R, o.skip); R.phase = 'draft'; R.draftsLeft = o.skip; R.afterDraft = 'level'; R.cards = deal(R, R.M.choices); return true; }
     if (['battle', 'elite', 'treasure', 'arena', 'boss'].includes(o.kind)) { startNext(R, R.nextLevel.kind !== 'battle' && o.kind === 'battle' ? R.nextLevel.kind : o.kind); return true; }
@@ -91,7 +95,9 @@ IB.Flow = (() => {
   function withRelic(R, e) { const o = e.choices(R); if (e.id !== 'reliquary') { const r = Rt.relicOption(R); if (r) o.splice(Math.max(0, o.length - 1), 0, r); } return o; }
   function stopChoose(R, i) {
     const st = R.stop; if (!st || !st.opts) return false; const o = st.opts[i]; if (!o || (o.can && !o.can(R))) return false;
-    R.lastEvent = null; R.pendingPick = (st.event ? Rt.EVENTS.find(e => e.id === st.event).name + ': ' : '') + o.label; o.apply(R); st.chosen = true; if (R.lastEvent) IB.Bus.emit('eventResult', { text: R.lastEvent }); return leaveStop(R);
+    R.lastRoll = null; const roll = o.outcomes && o.outcomes.map(oc => ({ p: oc.p, say: oc.say || '', good: (oc.give || []).length > 0, bad: (oc.take || []).some(e => e.t !== 'scrap'), items: IB.News.texts(R, [...(oc.give || []), ...(oc.take || []).filter(e => e.t !== 'scrap')], true) })), before = roll && IB.News.snap(R); R.pendingPick = (st.event ? Rt.EVENTS.find(e => e.id === st.event).name + ': ' : '') + o.label; o.apply(R); st.chosen = true;
+    if (roll) { const i = R.lastRoll || 0, room = IB.Rooms.byId[st.room], ev = st.event && Rt.EVENTS.find(e => e.id === st.event), r = roll[i]; IB.News.push(R, { name: (ev || room || { name: o.label }).name, icon: room ? room.icon : 'dice', tone: r.good ? 'good' : r.bad ? 'bad' : 'mix', text: r.say, roll: { i, outs: roll, room: st.room || st.event || null }, items: IB.News.diff(R, before) }); }
+    return leaveStop(R);
   }
   function leaveStop(R) { const then = R.stop.then; R.stop = null; startNext(R, R.nextLevel.kind && R.nextLevel.kind !== 'battle' ? R.nextLevel.kind : then); return true; }
   function startNext(R, kind) { if (kind !== 'treasure' && kind !== 'arena') R.room = null; R.nextLevel = { kind: 'battle' }; R.phase = 'level'; S.startLevel(R, R.level + 1, kind); }
@@ -181,7 +187,7 @@ IB.Save = (() => {
       contract: R.contract || 0, bonusNet: R.bonusNet || 0, bonusDraft: R.bonusDraft || 0, trial: !!R.trial, hunt: R.hunt || null, noLevelEnergy: !!R.noLevelEnergy, nextLevel: R.nextLevel, phase: R.phase, startLevel: R.startLevel,
       shape: R.shape || 'wide', path: R.path || [], pendingVia: R.pendingVia || null, pendingAlts: R.pendingAlts || null, pendingPick: R.pendingPick || null, pendingMarks: R.pendingMarks || null,
       realT: R.realT, bank: R.bank || 0, asc: R.asc || 0, loadout: R.abilities.map(a => a.id), cards: R.cards || null, routes: R.routes || null, draftsLeft: R.draftsLeft || 0, afterDraft: R.afterDraft, extraChoice: R.extraChoice || 0,
-      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog, dare: R.dare || null, lastDare: R.lastDare || 0, rankBonus: R.rankBonus || 0, pickBonus: R.pickBonus || 0, prizePicks: R.prizePicks || 0, playT: R.playT || 0, room: R.room || null, bunker: R.bunker || 0, capsules: R.capsules || null, dbl: !!R.dbl, skipPick: R.skipPick || 0, lastTreasure: R.lastTreasure || 0, pickTwo: !!R.pickedOne, glass: R.glass || 0, phoenix: !!R.phoenix, found: R.M.abilities, activeOffered: !!R.activeOffered, normalCards: R.normalCards || null };
+      challenge: R.challenge || null, pressure: R.pressure || 0, secondUsed: !!R.secondUsed, bestAtStart: R.bestAtStart || 0, relics: R.relics, pickLog: R.pickLog, dare: R.dare || null, lastDare: R.lastDare || 0, rankBonus: R.rankBonus || 0, pickBonus: R.pickBonus || 0, prizePicks: R.prizePicks || 0, playT: R.playT || 0, room: R.room || null, bunker: R.bunker || 0, capsules: R.capsules || null, dbl: !!R.dbl, skipPick: R.skipPick || 0, lastTreasure: R.lastTreasure || 0, pickTwo: !!R.pickedOne, news: R.news || [], minor: R.minor || [], bosses: R.bosses || null, glass: R.glass || 0, phoenix: !!R.phoenix, found: R.M.abilities, activeOffered: !!R.activeOffered, normalCards: R.normalCards || null };
     if (R.phase === 'level' && R.levelInfo) {
       snap.kind = R.levelInfo.kind; snap.time = R.time.t; snap.levelPoints = R.levelPoints; snap.lifeLost = R.lifeLostThisLevel;
       snap.bricks = R.bricks.map(b => { const o = {}; for (const k of BKEYS) o[k] = b[k]; if (b.st) o.st = Object.assign({}, b.st); return o; });
@@ -193,12 +199,13 @@ IB.Save = (() => {
     const R = IB.Sim.newRun(save, { shape: snap.shape || 'wide', seed: snap.seed, loadout: snap.loadout, challenge: snap.challenge || undefined, pressure: snap.pressure || 0 });
     for (const id of Object.keys(R.upg)) delete R.upg[id];
     if (snap.found) { R.M.abilities = snap.found.filter(id => IB.Abilities.byId[id]); R.abilities = (snap.loadout || []).filter(id => R.M.abilities.includes(id)).slice(0, R.M.slots).map(id => IB.Abilities.make(R, id)); }
+    if (!snap.bosses && snap.phase === 'level' && snap.level % IB.CFG.scale.bossEvery === 0) R.bosses = IB.Bosses.LEGACY.slice();   // a save made inside a boss fight before the order became random
     Object.assign(R, { lives: snap.lives, points: snap.points, scrap: snap.scrap, energy: snap.energy, upg: snap.upg, evo: snap.evo, curses: snap.curses, banished: snap.banished,
       reserved: snap.reserved, rerolls: snap.rerolls, banishes: snap.banishes, stats: snap.stats, flawless: snap.flawless, streak: snap.streak, fragments: snap.fragments, contract: snap.contract,
       path: snap.path || [], pendingVia: snap.pendingVia || null, pendingAlts: snap.pendingAlts || null, pendingPick: snap.pendingPick || null, pendingMarks: snap.pendingMarks || null, bonusNet: snap.bonusNet, bonusDraft: snap.bonusDraft, trial: snap.trial, hunt: snap.hunt || null, noLevelEnergy: !!snap.noLevelEnergy, nextLevel: snap.nextLevel || { kind: 'battle' }, startLevel: snap.startLevel, realT: snap.realT, bank: snap.bank, asc: snap.asc,
       cards: snap.cards, routes: snap.routes, draftsLeft: snap.draftsLeft, afterDraft: snap.afterDraft, extraChoice: snap.extraChoice,
       room: snap.room || null, bunker: snap.bunker || 0, capsules: snap.capsules || null, dbl: !!snap.dbl, skipPick: snap.skipPick || 0, lastTreasure: snap.lastTreasure || 0, pickedOne: !!snap.pickTwo,
-      dare: snap.dare || null, lastDare: snap.lastDare || 0, rankBonus: snap.rankBonus || 0, pickBonus: snap.pickBonus || 0, prizePicks: snap.prizePicks || 0, glass: snap.glass || 0, phoenix: !!snap.phoenix, activeOffered: !!snap.activeOffered, normalCards: snap.normalCards || null, secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
+      news: snap.news || [], minor: snap.minor || [], bosses: snap.bosses || R.bosses || null, dare: snap.dare || null, lastDare: snap.lastDare || 0, rankBonus: snap.rankBonus || 0, pickBonus: snap.pickBonus || 0, prizePicks: snap.prizePicks || 0, glass: snap.glass || 0, phoenix: !!snap.phoenix, activeOffered: !!snap.activeOffered, normalCards: snap.normalCards || null, secondUsed: !!snap.secondUsed, bestAtStart: snap.bestAtStart ?? R.bestAtStart, relics: snap.relics || {}, pickLog: snap.pickLog || [] });
     if (R.curses.includes('adapt')) R.curseAdapt = true;
     IB.Sim.rebuildHooks(R);
     R.level = snap.level; R.phase = snap.phase;
@@ -207,7 +214,7 @@ IB.Save = (() => {
       IB.Sim.startLevel(R, snap.level, snap.kind);
       const n = Math.min(R.bricks.length, snap.bricks.length);
       for (const b of R.bricks) b.bounty = 0;
-      for (let i = 0; i < n; i++) { const b = R.bricks[i], o = snap.bricks[i]; for (const k of BKEYS) if (o[k] !== undefined) b[k] = o[k]; if (o.st) { IB.Status.ensure(b); Object.assign(b.st, o.st); } }
+      for (let i = 0; i < n; i++) { const b = R.bricks[i], o = snap.bricks[i]; for (const k of BKEYS) if (o[k] !== undefined) b[k] = o[k]; if (b.boss) b.hp = Math.min(b.hp, b.maxHp); if (o.st) { IB.Status.ensure(b); Object.assign(b.st, o.st); } }
       R.time.t = snap.time || 0; R.playT = snap.playT || 0; R.levelPoints = snap.levelPoints || 0; R.lifeLostThisLevel = !!snap.lifeLost;
     } else if (snap.phase === 'stop' && snap.stop) {
       R.stop = { room: snap.stop.room || null, kind: snap.stop.kind, then: snap.stop.then, items: snap.stop.items };

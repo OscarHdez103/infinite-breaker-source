@@ -200,6 +200,12 @@ IB.Evolutions = (() => {
     { paddle(R, r, e) { if (!e.perfect || !cnt(R, 'zen', 5)) return; R.time.slow = .5; R.time.slowT = 4; R.floorT = Math.max(R.floorT, 4); R.zenT = R.realT + 4; }, mods(R, r, m) { if (R.zenT > R.realT) m.crit += 1; } });
   ev('sentinel', 'Sentinel Plating', 'bulwark', 'parry', 'Deflected shots fire back as homing bolts. Every 8th rebound, or any deflection, swings a giant energy blade across the wall.',
     { paddle(R, r) { if (cnt(R, 'sen', 8)) scythe(R, 'sentinel', .9 * r * pow(R), .08); }, absorb(R, r) { if (ready(R, 'senA', 3)) scythe(R, 'sentinel', .9 * r * pow(R), .08); } });
+  ev('thickskin', 'Thick Skin', 'grudge', 'bulwark', 'Every third shot that hits you does not stun you at all: it bounces off your paddle and slams the wall for 4× ball damage.',
+    { stunned(R, r, e) { if (e.skip || !cnt(R, 'thick', 3)) return; e.skip = true; const t = dense(R); if (!t) return; add(R, 'beam', { src: 'thickskin', x: R.paddle.x, y: R.paddle.y, x2: cx(t), y2: cy(t), r: 8, life: .25, col: '#a9b7bd', cap: 6 }); blast(R, cx(t), cy(t), 130, 4 * r * pow(R), 'thickskin'); } });
+  ev('surge', 'Joy Buzzer', 'grudge', 'battery', 'Shots that hit you charge you: +12 energy each, and when the stun ends lightning strikes 5 bricks per shot.',
+    { stunned(R) { S.gainEnergy(R, 12 / (R.M.energyGain * R.mod.energy)); }, stunEnd(R, r, e) { some(R, Math.min(20, 5 * e.n)).forEach((t, i) => S.later(R, i * .03, () => { if (t.alive) zap(R, R.paddle.x, R.paddle.y, t, 1.6 * r * pow(R), 'surge'); })); } });
+  ev('vendetta', 'Vendetta', 'grudge', 'bloodpact', 'Every shot that hits you makes you angrier: +12% damage for the rest of the level, up to +180%.',
+    { levelStart(R) { R.angry = 0; }, stunned(R) { R.angry = Math.min(15, (R.angry || 0) + 1); }, mods(R, r, m) { m.dmg *= 1 + .12 * r * (R.angry || 0); } });
   ev('drawbridge', 'Drawbridge', 'bulwark', 'net', 'Every 10th rebound raises a stone rampart across the floor for 5 s. It throws balls back with double power.',
     { paddle(R, r) { if (cnt(R, 'drw', 10)) { R.floorT = Math.max(R.floorT, 5); add(R, 'rampart', { src: 'drawbridge', x: C.W / 2, y: C.H - 14, r: C.W / 2, life: 5, cap: 1, move(R, e) { for (const b of R.balls) if (b.y > C.H - 40 && b.vy < 0 && !b.ramp) { b.ramp = true; b.next *= 2 * r; } else if (b.y < C.H - 200) b.ramp = false; } }); } } });
   ev('colossus', 'Colossus', 'bulwark', 'monolith', 'Your paddle becomes a giant: 40% wider, and every rebound is a stomp that shakes the 10 lowest bricks.',

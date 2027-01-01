@@ -142,7 +142,11 @@ IB.Render = (() => {
     Bus.on('intercept', a => fx.arcs.push(Object.assign({ life: .15, max: .15, kind: 'laser' }, a)));
     Bus.on('paddle', ev => { if (ev.perfect) { ring(ev.ball.x, ev.ball.y, 40, 'rgba(240,210,140,.9)', 2, .3); particles(ev.ball.x, ev.ball.y, '#f0d08a', 6, 160, .4, 2); } });
     Bus.on('lifeLost', () => shake(10));
-    Bus.on('stun', () => shake(5));
+    Bus.on('stun', e => { shake(4 + 2 * Math.min(4, e.n || 1)); if (e.n > 1 && last) floatText(last.paddle.x, last.paddle.y - 46, `Stun ×${e.n}`, IB.Theme.get().ui.danger); });
+    Bus.on('unfold', () => { if (last && last.boss) { const c = last.boss.core.role ? last.boss.core : last.bricks.find(b => b.alive && b.role === 'heart'); if (c) ring(c.x + c.w / 2, c.y + c.h / 2, 260, 'rgba(255,190,210,.8)', 3, .7); } });
+    Bus.on('serveBack', e => { fx.arcs.push({ x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, life: .35, max: .35, col: 'rgba(240,200,90,.95)' }); ring(e.x1, e.y1, 60, 'rgba(240,200,90,.95)', 4); shake(4); });
+    Bus.on('click', e => { ring(e.x, e.y, 70, 'rgba(143,196,136,.95)', 4); floatText(e.x, e.y - 44, `Click ${e.n} of 3`, IB.Theme.get().ui.good); });
+    Bus.on('burn', () => shake(6));
     Bus.on('flare', f => ring(f.x, f.y, 70, 'rgba(224,120,47,.9)', 3));
     Bus.on('shatter', t => particles(t.x + t.w / 2, t.y + t.h / 2, PAL.frost, 14, 260, .6, 3));
     Bus.on('fuse', f => ring(f.x, f.y, 50, 'rgba(200,190,170,.9)', 2.5));
@@ -177,7 +181,7 @@ IB.Render = (() => {
     if (bg) ctx.drawImage(bg, 0, 0);
     const sh = fx.shake, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
     ctx.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
-    if (!R) return;
+    if (!R) return; last = R;
     minR = 3.6 * dpr / scale; minPadH = 7 * dpr / scale;   // never draw the ball or paddle too small to see
     scaleLog = R.scaleLog || 0;
     { const ac = IB.Theme.get().ui.accL; ctx.fillStyle = ac; for (const m of fx.motes) { ctx.globalAlpha = .08 + .06 * Math.sin(m.ph * 2); ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
@@ -224,10 +228,10 @@ IB.Render = (() => {
     const hit = t.hitT > 0 ? t.hitT / .12 : 0;
     if (hit) { x -= hit * 1.2; y -= hit * 1.2; w += hit * 2.4; h += hit * 2.4; }
     ctx.globalAlpha = t.phaseOff ? .3 : 1;
-    ctx.drawImage(sprite(mat, Math.round(t.w), Math.round(t.h)), x, y, w + 4, h + 6);
+    if (t.shape) { ctx.save(); IB.BossArt.SHAPE[t.shape](ctx, R, t, hit); ctx.restore(); } else ctx.drawImage(sprite(mat, Math.round(t.w), Math.round(t.h)), x, y, w + 4, h + 6);
     const f = t.hp / t.maxHp;
-    if (f < .75) ctx.drawImage(crackSprite(t.w, t.h, f < .25 ? 3 : f < .5 ? 2 : 1), x, y, w, h);
-    if (t.role) drawRole(R, t, x, y, w, h);
+    if (f < .75 && (!t.shape || ['safe', 'lamp', 'queen'].includes(t.shape))) ctx.drawImage(crackSprite(t.w, t.h, f < .25 ? 3 : f < .5 ? 2 : 1), x, y, w, h);
+    if (t.role && !t.shape) drawRole(R, t, x, y, w, h);
     const st = t.st;
     if (st) {
       if (st.heat > 0 || st.burn > 0) { const k = clamp(st.heat / 100, 0, 1) * .45 + (st.burn > 0 ? .25 + Math.random() * .1 : 0); const g = ctx.createLinearGradient(0, y + h, 0, y); g.addColorStop(0, `rgba(224,120,47,${k})`); g.addColorStop(1, 'rgba(224,120,47,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); }
@@ -254,10 +258,10 @@ IB.Render = (() => {
     if (t.gilded) { ctx.strokeStyle = `rgba(240,200,90,${.75 + .25 * Math.sin(R.realT * 6 + t.x)})`; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
     // hit points — always visible (except during a Blackout hazard)
     const s = R.blackout && !t.boss ? '?' : IB.U.fmtS(t.hp, R.scaleLog), tw = t.role === 'core' ? w * .62 : w, fs = Math.min(h * .58, (tw - 6) / (s.length * .58 + .2), t.role === 'core' ? 30 : 22);
-    if (fs >= 7) {
+    if (fs >= 7 && !t.noNumber) {
       ctx.font = `700 ${fs}px "Barlow Semi Condensed", "Barlow", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const ty = t.role ? y + h * .58 : y + h / 2 + 1;
-      const tx = t.role === 'core' ? x + w * .62 : x + w / 2;
+      const ty = t.shape === 'safe' ? y + h * .72 : t.shape ? y + h / 2 + 1 : t.role ? y + h * .58 : y + h / 2 + 1;
+      const tx = t.role === 'core' && !t.shape ? x + w * .62 : x + w / 2;
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(16,11,7,.9)'; ctx.strokeText(s, tx, ty);
       ctx.fillStyle = t.bounty ? '#f3d27a' : '#f3e9d2'; ctx.fillText(s, tx, ty);
     }
@@ -287,6 +291,7 @@ IB.Render = (() => {
     ctx.save(); ctx.lineCap = 'round';
     const pipe = (x1, y1, x2, y2, w = 6) => { ctx.strokeStyle = '#2a221b'; ctx.lineWidth = w + 3; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.strokeStyle = '#5a4630'; ctx.lineWidth = w; ctx.stroke(); ctx.strokeStyle = 'rgba(255,220,160,.12)'; ctx.lineWidth = 1.5; ctx.stroke(); };
     const gear = (x, y, r, a, teeth = 10) => { ctx.fillStyle = '#2c241c'; ctx.strokeStyle = '#6e5124'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < teeth * 2; i++) { const rr2 = i % 2 ? r : r * .82, an = a + i * Math.PI / teeth; ctx.lineTo(x + Math.cos(an) * rr2, y + Math.sin(an) * rr2); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, r * .3, 0, 7); ctx.stroke(); };
+    if (IB.BossArt.SCENE[B.key]) { IB.BossArt.SCENE[B.key](ctx, R, B); ctx.restore(); return; }
     switch (B.key) {
       case 'foundry': {
         for (const sx of [c.x + 30, c.x + c.w - 50]) { ctx.fillStyle = '#2a221b'; ctx.fillRect(sx, c.y - 60, 20, 60); ctx.fillStyle = '#4a3a2a'; ctx.fillRect(sx - 3, c.y - 64, 26, 6);
@@ -304,10 +309,6 @@ IB.Render = (() => {
         ctx.fillStyle = '#231c16'; ctx.fillRect(l, c.y + c.h - 4, r - l, 18); ctx.strokeStyle = '#6e5124'; ctx.lineWidth = 2; ctx.strokeRect(l, c.y + c.h - 4, r - l, 18);
         const nw = Math.floor((r - l) / 34); for (let i = 0; i <= nw; i++) gear(l + 17 + i * ((r - l - 34) / Math.max(1, nw)), c.y + c.h + 18, 13, t * 3 * B.dir);
         ctx.fillStyle = '#2a221b'; ctx.fillRect(cx - 9, c.y + c.h + 8, 18, 26); ctx.fillStyle = '#141110'; ctx.beginPath(); ctx.arc(cx, c.y + c.h + 36, 9, 0, 7); ctx.fill(); break; }
-      case 'fractal': {
-        const sh = alive('shard'); ctx.strokeStyle = 'rgba(185,198,198,.18)'; ctx.lineWidth = 1.2;
-        for (let i = 0; i < sh.length; i++) for (let j = i + 1; j < sh.length; j++) { const a = sh[i], b = sh[j]; ctx.beginPath(); ctx.moveTo(a.x + a.w / 2, a.y + a.h / 2); ctx.lineTo(b.x + b.w / 2, b.y + b.h / 2); ctx.stroke(); }
-        for (const s of sh) { ctx.strokeStyle = 'rgba(185,198,198,.25)'; ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + s.h / 2, Math.max(s.w, s.h) * .7 + Math.sin(t * 2 + s.id) * 3, 0, 7); ctx.stroke(); } break; }
       case 'timekeeper': {
         gear(cx - c.w * .7, cy - 10, 46, t * .8, 12); gear(cx + c.w * .7, cy - 10, 46, -t * .8, 12); gear(cx, c.y - 34, 30, t * 1.3, 9);
         for (const p of B.pend) pipe(cx, cy, p.x + p.w / 2, p.y, 4); break; }
@@ -322,6 +323,8 @@ IB.Render = (() => {
     ctx.restore();
   }
   function drawEnemy(R, e) {
+    if (e.kind === 'bee') { const bx = e.x + e.w / 2, by = e.y + e.h / 2, d = e.dive; if (d && d.t > 0) { ctx.strokeStyle = 'rgba(226,103,91,.65)'; ctx.lineWidth = 2; ctx.setLineDash([6, 7]); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, C.paddle.y); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.globalAlpha = e.stunT > 0 ? .55 : 1; ctx.fillStyle = 'rgba(220,235,240,.55)'; const f = Math.sin(R.realT * 60 + e.t) * 5; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(bx + s * 7, by - 9, 8, 4 + Math.abs(f), s * .5, 0, 7); ctx.fill(); } ctx.save(); ctx.translate(bx, by); if (d) ctx.rotate(1.57); ctx.beginPath(); ctx.ellipse(0, 0, 13, 9, 0, 0, 7); ctx.fillStyle = e.hackT > 0 ? '#8fc488' : '#e0a838'; ctx.fill(); ctx.strokeStyle = '#2a1c0e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#2a1c0e'; ctx.fillRect(-5, -8, 4, 16); ctx.fillRect(3, -8, 4, 16); ctx.restore(); ctx.globalAlpha = 1; return; }
     const x = e.x, y = e.y, w = e.w, h = e.h, mx = x + w / 2, my = y + h / 2, mad = R.rage > 0 && !(e.hackT > 0), off = e.stunT > 0;
     if (e.hook) { const p = R.paddle; ctx.strokeStyle = '#cfd4d2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mx, my); ctx.stroke(); ctx.fillStyle = '#cfd4d2'; ctx.beginPath(); ctx.moveTo(mx, my - 14); ctx.lineTo(mx - 7, my + 4); ctx.lineTo(mx + 7, my + 4); ctx.fill(); }
     if (e.shielding && e.shielding.alive) { ctx.strokeStyle = 'rgba(176,100,58,.6)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(e.shielding.x + e.shielding.w / 2, e.shielding.y + e.shielding.h / 2); ctx.stroke(); ctx.setLineDash([]); }
@@ -458,6 +461,9 @@ IB.Render = (() => {
     if (b.stuck) { ctx.fillStyle = 'rgba(239,227,200,.3)'; for (let gy = y + 24; gy < C.paddle.y - 8; gy += 18) { ctx.beginPath(); ctx.arc(x, gy, 2, 0, 7); ctx.fill(); } }
     if (b.grabbed) { ctx.strokeStyle = 'rgba(179,64,42,.8)'; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke(); }
   }
+  /** How long the paddle is still stunned, and how many hits added up. */
+  function drawStun(p, y) { const w = 64, n = Math.min(6, p.stunN || 1), k = clamp(p.stun / Math.max(.05, p.stunMax || p.stun), 0, 1); ctx.fillStyle = 'rgba(16,12,9,.85)'; rr(ctx, p.x - w / 2 - 3, y - 13, w + 6, 11, 5); ctx.fill(); ctx.fillStyle = '#ffd77a'; rr(ctx, p.x - w / 2, y - 10, w * k, 5, 2); ctx.fill();
+    for (let i = 0; i < n; i++) { const x = p.x + (i - (n - 1) / 2) * 15; ctx.fillStyle = '#ffd77a'; ctx.strokeStyle = 'rgba(16,12,9,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 2, y - 34); ctx.lineTo(x - 5, y - 24); ctx.lineTo(x, y - 24); ctx.lineTo(x - 2, y - 16); ctx.lineTo(x + 5, y - 26); ctx.lineTo(x, y - 26); ctx.closePath(); ctx.stroke(); ctx.fill(); } }
   function drawPaddle(R) {
     const p = R.paddle, x = p.x - p.w / 2, y = p.y, w = p.w, h = Math.max(p.h, minPadH);
     if (R.upg.echo && R.echoCharges > 0 && R.echoX != null) { ctx.strokeStyle = 'rgba(196,147,74,.45)'; ctx.setLineDash([5, 4]); rr(ctx, R.echoX - w / 2, y + 24, w, 8, 4); ctx.stroke(); ctx.setLineDash([]); }
@@ -471,6 +477,7 @@ IB.Render = (() => {
     ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.x - z, y + 2); ctx.lineTo(p.x - z, y + h - 2); ctx.moveTo(p.x + z, y + 2); ctx.lineTo(p.x + z, y + h - 2); ctx.stroke();
     ctx.fillStyle = 'rgba(255,245,220,.45)'; rr(ctx, x + 16, y + 2.5, w - 32, 2.5, 1); ctx.fill();
     if (p.charge > 0) { ctx.fillStyle = 'rgba(224,120,47,.85)'; ctx.fillRect(x + 14, y + h - 4, (w - 28) * p.charge / 1.5, 3); }
+    if (p.stun > 0) drawStun(p, y);
     if (p.stun > 0) { ctx.strokeStyle = PAL.shock; ctx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const sx = x + Math.random() * w; ctx.beginPath(); ctx.moveTo(sx, y - 2); ctx.lineTo(sx + 5, y - 9); ctx.lineTo(sx + 2, y - 12); ctx.stroke(); } }
     if (p.dashT > 0) { ctx.fillStyle = 'rgba(226,187,114,.25)'; rr(ctx, x - p.dashDir * 40, y, w, h, h / 2); ctx.fill(); }
     if (R.braced) { const a = .55 + .35 * Math.sin(R.realT * 14); ctx.strokeStyle = `rgba(240,210,140,${a})`; ctx.lineWidth = 3; rr(ctx, x - 4, y - 4, w + 8, h + 8, h); ctx.stroke();
@@ -532,6 +539,9 @@ IB.Render = (() => {
   }
   function drawHostile(R) {
     for (const h of R.hostile) {
+      if (h.kind === 'serve') {   // The Rival's golden ball: meant to be hit back
+        const q = 1 + .12 * Math.sin(R.realT * 12); if (h.warn > 0 || h.y > C.H * .5) { const tx = h.tx ?? h.x; ctx.strokeStyle = 'rgba(240,200,90,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tx - 12, C.paddle.y - 28); ctx.lineTo(tx, C.paddle.y - 14); ctx.lineTo(tx + 12, C.paddle.y - 28); ctx.stroke(); }
+        circ(h.x, h.y, h.r * q); ctx.fillStyle = '#e9b44f'; ctx.fill(); ctx.strokeStyle = '#fff2c8'; ctx.lineWidth = 3; ctx.stroke(); circ(h.x, h.y, h.r * q + 6); ctx.strokeStyle = 'rgba(240,200,90,.5)'; ctx.lineWidth = 2; ctx.stroke(); continue; }
       if (h.warn > 0) {   // telegraph: target marker on the paddle line and the path
         const tx = h.tx ?? h.x, k = .5 + Math.sin(R.realT * 14) * .3;
         ctx.strokeStyle = `rgba(217,165,74,${k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, C.paddle.y + 8, 16, 0, 7); ctx.moveTo(tx - 22, C.paddle.y + 8); ctx.lineTo(tx + 22, C.paddle.y + 8); ctx.stroke();

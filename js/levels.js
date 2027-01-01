@@ -64,6 +64,7 @@ IB.Enemies = (() => {
     tinker: { name: 'Tinker', text: 'Flies to a damaged brick and welds it (3 repairs per brick at most). Hit it while it welds and the repair fails. When few bricks are left it throws wrenches at you instead.', hp: 2.4, w: 42, h: 27 },
     warden: { name: 'Warden', text: 'Shields one brick at a time: it takes 85% less damage. Destroy or stun the Warden to drop the shield. When few bricks are left it fires volleys at you instead.', hp: 3, w: 44, h: 28 },
     bomber: { name: 'Bomber', text: 'Drops bombs with a warning line. Bombs faster when few bricks are left.', hp: 2.7, w: 52, h: 26 },
+    bee: { name: 'Bee', text: 'Hatched by The Hive. It hovers over you, then dives at your paddle. A hit stuns.', hp: .55, w: 26, h: 20 },
   };
   function make(R, kind, u, reward) {
     const k = kinds[kind];
@@ -92,6 +93,10 @@ IB.Enemies = (() => {
       if (e.stunT > 0) { e.stunT -= d; continue; }
       e.cd -= d * hurry;
       const lane = R.rage ? C.paddle.y - 330 + (e.kind === 'tinker' ? 40 : 0) : (e.baseY ??= e.y);
+      if (e.kind === 'bee') {   // hover → mark a spot → dive → fly home
+        if (e.dive) { e.dive.t -= d; if (e.dive.t > 0) continue; e.y += 620 * d; if (e.y + e.h > C.paddle.y && e.y < C.paddle.y + 20 && Math.abs(cx(e) - R.paddle.x) < R.paddle.w / 2 + 10) { if (R.shield.charges > 0) R.shield.charges--; else S.stunPaddle(R, S.STUN.base, {}); e.alive = false; R.hashDirty = true; IB.Bus.emit('enemyDown', e); continue; }
+          if (e.y > C.H + 20) { e.y = -20; e.dive = null; e.cd = 3 + R.rng() * 2; } continue; }
+        const hx = e.home ? cx(e.home) : C.W / 2; flyTo(e, clamp(hx + Math.sin(e.t * 1.1 + e.vx) * 230, 30, C.W - 30), 330 + Math.sin(e.t * 2.3 + e.vx) * 50, 170, d); if (e.cd > 0) continue; if (!R.enemies.some(o => o.alive && o.dive)) e.dive = { t: .7 }; else e.cd = .8; continue; }
       if (e.job) {   // a Tinker on its way to a repair
         const b = e.job; if (!repairable(b)) { e.job = null; e.work = 0; e.cd = 1; continue; }
         if (!flyTo(e, cx(b), b.y + b.h + 12, 300, d)) continue;

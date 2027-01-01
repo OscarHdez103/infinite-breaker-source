@@ -47,7 +47,7 @@ IB.Prestige = (() => {
       hooks: { spawnBall(R, r, b) { if (b.main || b.ghost) return; b.alive = false; b.fusedAway = true; const m = R.balls.find(x => x.main); if (m) m.power = Math.min(12, m.power + .15); },
         tick(R) { for (const b of R.balls) { if (b.main && !b.titan) { b.titan = true; b.r = Math.min(C.ball.maxR || 60, b.r * 2); b.baseR *= 2; b.power *= 3; } } } } },
     { id: 'assembly', name: 'Free Upgrades', cost: 3, icon: 'forge', text: 'After every level, one of your upgrades gains a rank',
-      hooks: { levelClear(R) { const ids = Object.keys(R.upg).filter(id => R.upg[id] < IB.Upgrades.byId[id].max); if (ids.length) { const id = IB.U.pick(ids, R.rng); S.addUpgrade(R, id, 1, true); IB.Bus.emit('eventResult', { text: `Free upgrade: ${IB.Upgrades.byId[id].name} +1` }); } } } },
+      hooks: { levelClear(R) { const ids = Object.keys(R.upg).filter(id => R.upg[id] < IB.Upgrades.byId[id].max); if (ids.length) { const id = IB.U.pick(ids, R.rng); IB.News.during(R, { name: 'Free Upgrades', icon: 'forge', tone: 'good', minor: true }, () => S.addUpgrade(R, id, 1, true)); } } } },
     { id: 'bloodline', name: 'Inheritance', cost: 3, icon: 'memory', text: 'Start with the 3 best upgrades of your last run',
       start(R) { for (const id of (R.save.prestige.last || []).slice(0, 3)) if (IB.Upgrades.byId[id] && !R.upg[id]) S.addUpgrade(R, id, 2, true); } },
     { id: 'evolver', name: 'Born Evolved', cost: 4, icon: 'evo', text: 'Start every run with a random evolution',
@@ -111,8 +111,8 @@ IB.Prestige = (() => {
   /** plan = { perks: [ids], locked: [branches] }. Returns what happened, or null when it is not allowed. */
   function doPrestige(s, plan) {
     bind(s); if (!ready(s) || !valid(s, plan) || s.run) return null;
-    const f = s.prestige, back = Math.floor(spentBy(s).all), newUsed = f.perks.filter(id => !f.used[id]); for (const id of newUsed) f.used[id] = 1;
-    s.points = Math.min(1e300, s.points + back); s.ranks = {}; s.loadout = [];
+    const f = s.prestige, back = Math.floor(M.paid(s)), newUsed = f.perks.filter(id => !f.used[id]); for (const id of newUsed) f.used[id] = 1;
+    s.points = Math.min(1e300, s.points + back); s.ranks = {}; s.paid = 0; s.loadout = [];
     f.stars += gain(f); f.times++; f.perks = plan.perks.slice(); f.locked = plan.locked.slice(); f.since = 0; bind(s);
     return { back, newUsed, times: f.times, stars: f.stars };
   }

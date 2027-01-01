@@ -20,8 +20,8 @@ index.html (layout + CSS)      js/*.js (classic scripts, one global namespace: I
   A presentation error can never stop the simulation (bus listeners are isolated).
 
 ### Load order (build.py and index.html use the same list)
-core → theme → meta → sim → status → upgrades → evolutions → levels → bosses → abilities → actives → relics → route → rooms → dares → prestige → flow →
-challenges → cheats → cards → render → audio → ui → previews → dares_ui → prestige_ui → main. A file may only use files above it at load
+core → theme → meta → sim → news → status → upgrades → evolutions → levels → bosses → bosses_art → abilities → actives → links → relics → route → rooms → dares → prestige → flow →
+challenges → cheats → cards → render → audio → ui → previews → news_ui → dares_ui → prestige_ui → main. A file may only use files above it at load
 time (relics.js reads `IB.Upgrades` at load, so it must stay below upgrades.js).
 
 ## 2. One frame
@@ -193,3 +193,24 @@ Tinkers fly to a brick and weld (interrupted by a direct hit), each brick can be
 
 ## No flashing
 Effects must never light up a large part of the arena. `python3 tests/flash_check.py` plays every evolution and active and prints the share of the screen that changed brightness suddenly (keep it under .3).
+
+## News (js/news.js, js/news_ui.js)
+Anything that happens between levels is an entry in `R.news`, never a toast. `IB.News.during(R, entry, fn)` runs `fn` and lists every change it made (ranks, relics, lives, scrap, points, curses, evolutions that became ready), so a reward cannot be described wrongly. `lost` = what the player did not get, `roll` = a random result with its odds, `minor: true` = only a small line on the next screen. `main.js` `enterPhase()` shows the news before anything else; `G.newsDone()` moves on. Toasts are only for things in the middle of a level.
+
+## Deals and evolutions
+`ranksAfter(R, effects)` in ui.js applies ALL effects of an option at once; `unlocks()` and `bundle()` judge evolutions with that result. Never check an evolution one upgrade at a time. New screens that offer several upgrades should use `X.h.prizeList(R, effects, key)`.
+
+## Links between actives and upgrades (js/links.js)
+Each active has exactly 4 partner upgrades. Every partner rank is +6% strength, and each pair has one concrete effect (`hit`, `kill`, `feed`, `cast`, `pre`, `own`, or the active's own `twist`). `R.lk` holds the live ones (rebuilt in `rebuildHooks`, so call it after changing `R.abilities`). An upgrade should link to at most 4 actives: the point is that different builds want different actives.
+
+## Bosses (js/bosses.js, js/bosses_art.js)
+`TIERS`: 4 tiers × 3 bosses. `IB.Bosses.at(R, level)` says which one comes (never-met ones first; stored in `R.bosses` and the run snapshot). `TOUGH` evens out how long they take: tune it with `node tests/boss_balance.js 10`. A part with `shape` is drawn by bosses_art.js. Indestructible parts need `indestructible`, `noNumber` and an `onHit` that refills them.
+
+## Stuns
+Always use `S.stunPaddle(R, sec, shot)`. Hits in one chain add 60% of the one before (limit 2.5×). Protection is summed (`M.stunRes`, `mod.stunRes`, cap 80%). Hooks: `stunned` (set `ev.skip` to cancel), `stunEnd`.
+
+## Prices and points
+`Meta.LATE` bends prices above a threshold: one-time unlocks climb much more steeply than endless ranks. `save.paid` is what a prestige gives back. `node tests/economy.js 8 greedy` plays careers that always take treasure and shows how much of the Workshop is owned after each run (target: about a quarter after a level-35 run; 1M points spent on nothing but unlocks buys about 70% of them).
+
+## Two fingers
+Phones only turn the first finger into clicks. Actives fire on `pointerdown`; taps of any other finger are turned into clicks by `tapTwo` in `UI.init`; a second finger on the arena launches. Test: `two_fingers` in tests/browser.py.

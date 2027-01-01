@@ -161,9 +161,9 @@ t('every boss family is beatable by two different builds', () => {
   // power matched to the level (as a progressed player would be), plus a realistic number of drafted ranks for the build
   const out = [], fails = [];
   for (let i = 0; i < IB.Bosses.ORDER.length; i++) {
-    const lv = (i + 1) * 10, key = IB.Bosses.ORDER[i], k = Math.max(2, lv / 6 | 0);
+    const lv = 10 + (i % 7) * 10, key = IB.Bosses.ORDER[i], k = Math.max(2, lv / 6 | 0);
     for (const [bn, build] of [['impact', { pierce: k, cleave: k, mass: k, elastic: k, adaptive: k }], ['blast', { charges: k, shockwave: k, turret: k, artillery: k, debris: k }]]) {
-      const R = run(freshSave({ def_net: 4 }), lv, 'boss', { seed: 71 + i }); ok(R.boss && R.boss.key === key, 'wrong boss ' + (R.boss && R.boss.key));
+      const R = S.newRun(freshSave({ def_net: 4 }), { seed: 71 + i }); R.bosses = [key]; R.phase = 'level'; S.startLevel(R, lv, 'boss'); ok(R.boss && R.boss.key === key, 'wrong boss ' + (R.boss && R.boss.key));
       R.M.dmgLog = R.scaleLog - Math.log(4);
       for (const [f, r] of Object.entries(build)) S.addUpgrade(R, f, r); R.lives = 9; S.launch(R);
       const p = H.makePilot(IB, .95, IB.U.mulberry32(i)), inp = inp0(); let s = 0;
@@ -765,6 +765,58 @@ t('switches: with both systems off, runs and prices are exactly as before', () =
   try { const n = IB.Meta.byId.imp_dmg; ok(IB.Meta.cost(n, 0) === Math.ceil(n.base * .6), 'price'); ok(IB.Meta.compute({}).points === 1, 'hallmark'); const R = IB.Flow.start(s, { seed: 5 }); ok(R.lives === 3, 'perk active'); R.playT = 3; for (const b of R.bricks) b.alive = false; S.clearLevel(R); IB.Flow.onClear(R); ok(R.level === 1, 'breakthrough'); while (R.phase === 'draft') IB.Flow.pickCard(R, 0); ok(R.routes.every(o => !o.dare), 'dare'); }
   finally { IB.Features.dares = IB.Features.prestige = true; IB.Prestige.bind(freshSave()); }
 });
+
+/* ---------------- 31 Dec: stuns, news, links, bosses, prices ---------------- */
+t('stuns add up towards a limit, a chain ends after you move again, and protection is summed', () => {
+  const R = run(freshSave(), 5), p = R.paddle, X = S.STUN.base; S.stunPaddle(R); const a = p.stun; S.stunPaddle(R); const b = p.stun; S.stunPaddle(R); const c = p.stun;
+  ok(Math.abs(a - X) < 1e-9 && b - a < a && c - b < b - a && c > b, `not shrinking: ${a} ${b} ${c}`); for (let i = 0; i < 60; i++) S.stunPaddle(R); ok(p.stun < X / (1 - S.STUN.keep) + 1e-6, 'no limit: ' + p.stun);
+  S.launch(R); const inp = inp0(); for (let i = 0; i < 120 * 3; i++) S.step(R, C.step, inp); ok(p.stun === 0 && p.stunN === 0, 'chain never ends'); S.stunPaddle(R); ok(Math.abs(p.stun - X) < 1e-9, 'the next chain starts weaker'); S.clearStun(R);
+  R.M.stunRes = .2; IB.Relics.add(R, 'boots'); ok(Math.abs(S.stunResist(R) - .35) < 1e-9, 'not summed: ' + S.stunResist(R)); IB.Relics.add(R, 'boots'); IB.Relics.add(R, 'boots'); S.addUpgrade(R, 'grudge', 9); ok(S.stunResist(R) === .8, 'cap'); return `1 hit ${a}s, 2 hits ${b.toFixed(2)}s, 3 hits ${c.toFixed(2)}s, limit ${(X / (1 - S.STUN.keep)).toFixed(2)}s`;
+});
+t('Grudge throws shots back when a stun ends', () => { const R = run(freshSave(), 6); S.addUpgrade(R, 'grudge', 2); S.launch(R); S.stunPaddle(R); S.stunPaddle(R); const inp = inp0(); let n = 0; for (let i = 0; i < 260; i++) { S.step(R, C.step, inp); n = Math.max(n, R.proj.filter(p => p.src === 'grudge').length); } ok(n >= 3, 'bolts ' + n); });
+t('news: a buried upgrade is away, comes back stronger after 4 levels, and its evolution returns with it', () => {
+  const R = run(freshSave(), 6), e = IB.Upgrades.evos.find(e => e.needs.includes('chain')); for (const k of e.needs) S.addUpgrade(R, k, 3); IB.Upgrades.take(R, { kind: 'evo', id: e.id }); R.state = 'clear'; R.phase = 'stop'; IB.Route.FX.capsule.apply(R, { fam: 'chain' });
+  ok(!R.upg.chain && !R.evo[e.id], 'still there'); ok(IB.Rooms.away(R)[0].left === 4, 'left ' + IB.Rooms.away(R)[0].left); R.phase = 'level'; R.news = [];
+  for (let l = 7; l <= 10; l++) { R.phase = 'level'; S.startLevel(R, l, 'battle'); ok(!R.upg.chain, 'too early at ' + l); const w = IB.Rooms.away(R)[0]; ok(w.left === 11 - l, `level ${l}: ${w.left} left`); R.state = 'clear'; R.phase = 'level'; IB.Flow.onClear(R); }
+  ok(R.upg.chain === 8 && R.evo[e.id], 'rank ' + R.upg.chain); const n = R.news.find(n => n.name === 'Time Capsule'); ok(n && n.items.some(x => x.t === 'ranks' && x.fam === 'chain' && x.to === 8), 'no news'); ok(!IB.Rooms.away(R).length, 'still away'); });
+t('news: dares, rolls, treasure, bosses, skipped picks and challenges all report what changed', () => {
+  let R = run(freshSave(), 6); S.addUpgrade(R, 'chain', 1); const clear = () => { for (const b of R.bricks) b.alive = false; R.news = []; S.clearLevel(R); IB.Flow.onClear(R); return R.news; };
+  R.dare = { id: 'wind', prize: [{ t: 'ranks', fam: 'chain', n: 2 }, { t: 'extrapick', n: 1 }] }; IB.Dares.wire(R); S.rebuildHooks(R); R.levelPoints = 100; let N = clear(); ok(N[0].tone === 'good' && N[0].items.some(x => x.fam === 'chain' && x.from === 1 && x.to === 3) && N[0].items.some(x => x.t === 'fx') && N[0].items.some(x => x.t === 'points'), 'dare won: ' + JSON.stringify(N));
+  R = run(freshSave(), 6); R.dare = { id: 'wind', prize: [{ t: 'scrap', n: 9 }], lost: true }; IB.Dares.wire(R); S.rebuildHooks(R); N = clear(); ok(N[0].tone === 'bad' && N[0].lost.length === 1, 'dare lost');
+  R = run(freshSave(), 6); R.phase = 'route'; R.routes = [{ kind: 'treasure', room: 'treasure' }, { kind: 'battle' }]; IB.Flow.chooseRoute(R, 0); R.levelPoints = 100; N = clear(); ok(N[0].name === 'Gold Vault' && N[0].nopick && Math.abs(N[0].items.find(x => x.t === 'points').n - 700) < 1, 'treasure ' + JSON.stringify(N[0])); ok(R.phase === 'route', 'treasure gave a pick');
+  R = run(freshSave(), 10, 'boss'); N = clear(); ok(N.some(n => /destroyed/.test(n.name) && n.items.length), 'boss');
+  R = run(freshSave(), 6); R.skipPick = 1; N = clear(); ok(N[0].nopick && N[0].tone === 'bad', 'skipped pick');
+  R = run(freshSave(), 6); R.scrap = 50; R.phase = 'stop'; R.stop = { kind: 'merchant', room: 'crate', then: 'battle', opts: IB.Rooms.opts(R, 'crate') }; R.news = []; IB.Flow.stopChoose(R, 1); N = R.news; ok(N[0].roll && N[0].roll.outs.length === 3 && N[0].text === N[0].roll.outs[N[0].roll.i].say && N[0].items.some(x => x.t === 'scrap'), 'roll ' + JSON.stringify(N));
+  const snap = IB.Save.snapshot(R), Q = IB.Save.restore(freshSave(), snap); ok(Q.news.length === N.length, 'news lost on reload'); });
+t('links: every active has 4 partners with their own effect, none is linked to everything, and each one runs', () => {
+  const A = IB.Abilities, used = {}; let n = 0;
+  for (const a of A.list) { ok(a.links.length === 4 && new Set(a.partners).size === 4, a.id); for (const l of a.links) { ok(IB.Upgrades.byId[l.up], 'unknown ' + l.up); ok(l.text && l.text.length < 66, `text ${a.id}/${l.up}`); ok(l.tw || l.hit || l.kill || l.feed || l.cast || l.pre || l.own, 'does nothing: ' + l.up); used[l.up] = (used[l.up] || 0) + 1;
+      const R = run(freshSave({ ['ab_' + a.id]: 1 }), 9, 'battle', { loadout: [a.id] }); S.addUpgrade(R, l.up, 3); ok(R.lk.length === 1 && R.lk[0].l === l, 'link not live'); R.lives = 5; S.launch(R); const p = H.makePilot(IB, .95, IB.U.mulberry32(4)), inp = inp0(); for (let i = 0; i < 120 * 7 && R.state !== 'clear' && !R.runOver; i++) { if (i % 180 === 60) { R.energy = 200; R.abilities[0].cd = 0; inp.ability[0] = true; } p(R, inp); S.step(R, C.step, inp); } finiteRun(R); n++; } }
+  ok(Math.max(...Object.values(used)) <= 4, 'an upgrade links to too many actives'); return `${n} links, ${Object.keys(used).length} upgrades`; });
+t('links really connect: beam hits heat bricks, turret hits recharge Turncoats, Swarm makes every ball a juggernaut', () => {
+  const go = (id, up, r = 3) => { const R = run(freshSave({ ['ab_' + id]: 1 }), 9, 'battle', { loadout: [id] }); S.addUpgrade(R, up, r); S.launch(R); for (const b of R.balls) { b.vy = -300; b.serve = false; } R.energy = 300; S.rebuildHash(R); return R; };
+  let R = go('rail', 'combustion'); const b = R.bricks[0]; b.hp = b.maxHp = 1e9; S.damage(R, b, .1, { type: 'ability', src: 'rail', depth: 1, proc: .15 }); ok(b.st && b.st.heat > 0, 'no heat');
+  R = go('hijack', 'turret'); R.abilities[0].cd = 5; S.damage(R, R.bricks[0], .01, { type: 'turret', src: 'turret', depth: 1 }); ok(R.abilities[0].cd < 5, 'no recharge');
+  R = go('juggernaut', 'swarm'); for (let i = 0; i < 3; i++) S.spawnBall(R, 400 + i * 50, 500); IB.Abilities.use(R, 0); ok(R.balls.filter(b => b.volley > 0).length >= 3, 'other balls do nothing');
+  R = go('replay', 'combo'); R.combo = 0; S.damage(R, R.bricks[0], .01, { type: 'ability', src: 'replay', depth: 2, final: true }); ok(R.combo >= 1, 'no combo'); });
+t('bosses: 12 machines in 4 tiers, new ones first, the same ones after a reload, all inside both arenas', () => {
+  const s = freshSave(); s.discovered = { 'boss:foundry': true, 'boss:siege': true }; const R0 = S.newRun(s, { seed: 5 }); ok(IB.Bosses.at(R0, 10) === 'rival', 'known boss first: ' + IB.Bosses.at(R0, 10)); const P = IB.Bosses.plan(R0); ok(new Set(P).size === 12, 'repeats'); P.forEach((k, i) => ok(IB.Bosses.TIERS[i % 4].includes(k), 'tier'));
+  try { for (const shape of ['wide', 'tall']) for (const k of IB.Bosses.ORDER) { const d = IB.Bosses.DEFS[k]; ok(d.hint && d.hint.length <= 60 && d.text && d.weak, k + ' texts'); const R = S.newRun(freshSave({ def_net: 4 }), { seed: 3, shape }); R.bosses = [k]; R.phase = 'level'; R.lives = 9; S.startLevel(R, 10, 'boss'); ok(R.boss.key === k, k); S.launch(R); const p = H.makePilot(IB, .9, IB.U.mulberry32(2)), inp = inp0();
+      for (let i = 0; i < 120 * 14 && R.state !== 'clear'; i++) { p(R, inp); S.step(R, C.step, inp); if (i % 60 === 0) { finiteRun(R); for (const t of R.bricks) if (t.alive) ok(t.x > -40 && t.x + t.w < C.W + 40 && t.y > -10 && t.y + t.h < C.paddle.y - 40, `${shape} ${k}: ${t.role} left the arena`); } }
+      const hp = R.boss.core.hp, snap = IB.Save.snapshot(R), Q = IB.Save.restore(freshSave(), snap); ok(Q.boss && Q.boss.key === k, `${k} became ${Q.boss && Q.boss.key}`); ok(Q.boss.core.hp <= R.boss.core.maxHp * 1.001 && hp > 0, k + ' health'); } } finally { IB.World.set('wide'); } });
+t('boss rules: golden balls score, the worm splits, the safe opens after 3 clicks, cells grow back, the heart splits', () => {
+  const go = k => { const R = S.newRun(freshSave(), { seed: 3 }); R.bosses = [k]; R.phase = 'level'; S.startLevel(R, 10, 'boss'); S.launch(R); return R; };
+  let R = go('rival'), B = R.boss; B.t.serve = 9; IB.Bosses.tick(R, .01, .01); let h = R.hostile.find(h => h.kind === 'serve'); ok(h, 'no serve'); const hp = B.core.hp; h.onPaddle(R, h); ok(B.you === 1 && B.core.hp < hp && !(R.paddle.stun > 0), 'no point'); h.onPaddle(R, h); h.onPaddle(R, h); ok(B.down > 0, 'not beaten at 3');
+  R = go('burrower'); B = R.boss; IB.Bosses.tick(R, .01, .01); S.kill(R, B.worms[0].segs[4], {}); ok(B.worms.length === 2 && B.core.alive, 'worm did not split'); for (let i = 0; i < 300; i++) IB.Bosses.tick(R, 1 / 60, 1 / 60); for (const b of R.bricks) if (b.alive) S.kill(R, b, {}); ok(!B.core.alive, 'worm alive without segments');
+  R = go('locksmith'); B = R.boss; for (let i = 0; i < 3; i++) { const d = B.dials[B.now]; d.wait = 0; S.damage(R, d, 1, { direct: true, type: 'impact', src: 'ball' }); } ok(B.open > 0, 'safe stays shut'); IB.Bosses.tick(R, .01, .01); ok(B.core.dmgMult === 4, 'mult');
+  R = go('hive'); B = R.boss; S.kill(R, B.cells[0], {}); for (let i = 0; i < 16 * 60; i++) IB.Bosses.tick(R, 1 / 60, 1 / 60); ok(B.cells[0].alive, 'cell did not grow back'); ok(R.enemies.some(e => e.kind === 'bee'), 'no bees');
+  R = go('fractal'); B = R.boss; const heart = R.bricks.find(b => b.role === 'heart'); S.kill(R, heart, {}); ok(R.bricks.filter(b => b.alive && b.role === 'heart').length === 2 && B.core.alive, 'heart did not split'); for (let g = 0; g < 3; g++) for (const b of R.bricks.slice()) if (b.alive && b.role === 'heart') S.kill(R, b, {}); ok(!B.core.alive, 'fractal never ends');
+  R = go('lighthouse'); B = R.boss; const ball = R.balls[0]; ball.sunlit = .5; const ev = { ball, raw: 1, t: R.bricks[0], x: 0, y: 0 }; S.run(R, 'preHit', ev); ok(ev.raw === 3, 'light gives no power'); S.kill(R, B.lens[0], {}); ok(B.dark > 0, 'light stays on'); });
+t('prices: cheap first ranks stay cheap, unlocks last for a playthrough, and prestige gives back exactly what was paid', () => {
+  const M = IB.Meta; for (const n of M.nodes) { let p = 0; for (let r = 0; r < Math.min(n.max, 30); r++) { const c = M.cost(n, r); ok(c >= p && Number.isFinite(c), n.id + ' gets cheaper'); p = c; } } ok(M.cost(M.byId.imp_dmg, 0) <= 15 && M.cost(M.byId.ex_merchant, 0) <= 100, 'start too dear');
+  const all = M.nodes.filter(n => n.max !== Infinity).reduce((a, n) => { for (let r = 0; r < n.max; r++) a += M.cost(n, r); return a; }, 0); ok(all > 1e7, 'one good run buys everything: ' + IB.U.fmt(all));
+  const s = freshSave(); s.points = 5e4; let paid = 0; for (const id of ['imp_dmg', 'imp_dmg', 'ec_points', 'def_net', 'man_balls', 'man_balls']) { const b = s.points; M.buy(s, id, 1); paid += b - s.points; } ok(s.paid === paid && M.paid(s) === paid, 'paid ' + s.paid);
+  const old = freshSave({ imp_dmg: 10, man_balls: 2 }); const was = M.paid(old); ok(was > 0 && was < 2000, 'an old save would get a windfall: ' + was); return 'all one-time unlocks: ' + IB.U.fmt(all); });
 
 /* ---------------- report ---------------- */
 let fail = 0; const w = Math.max(...results.map(r => r[1].length));

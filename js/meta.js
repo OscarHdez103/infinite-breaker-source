@@ -121,6 +121,10 @@ IB.Meta = (() => {
     desc: r => r <= 5 ? `Absorb ${r} hostile projectile${r === 1 ? '' : 's'} per level before the paddle is stunned (cap 5).` : `5 (capped). Extra ranks: each absorbed projectile gives +${(r - 5) * 2} energy.`,
     apply: (M, r) => { M.shield += Math.min(r, 5); M.absorbEnergy += Math.max(0, r - 5) * 2; } });
 
+  node({ id: 'def_rubber', branch: 'defense', kind: 'cap', name: 'Rubber Soles', base: 65, growth: 1.35, req: { def_shield: 1 },
+    desc: r => r <= 8 ? `Shots stun your paddle ${r * 5}% shorter (cap 40%). This adds up with other stun protection, to 80% at most.` : `40% shorter (capped). Extra ranks: every shot that hits you gives +${(r - 8) * 2} energy.`,
+    apply: (M, r) => { M.stunRes += Math.min(r, 8) * .05; M.stunEnergy += Math.max(0, r - 8) * 2; } });
+
   // ---------- Time ----------
   node({ id: 'tm_damp', branch: 'time', kind: 'cap', name: 'Pressure Damping', base: 80, growth: 1.3,
     desc: r => r <= 15 ? `Level speed escalates ${r * 2}% slower (cap 30%).` : `30% slower (capped). Extra ranks: +${(r - 15) * 3}% damage per +1.0× game speed.`,
@@ -271,7 +275,7 @@ IB.Meta = (() => {
   function addAbilityNodes(list) {
     for (const a of list) {
       node({ id: 'ab_' + a.id, branch: 'abilities', kind: 'unlock', name: a.name, max: 1, base: a.cost, growth: 2, req: a.metaReq || null,
-        desc: () => `${a.text} Unlocking it lets you start every run with it. Partners (+6% strength per rank): ${a.partners.map(k => IB.Upgrades.byId[k].name).join(', ')}. With ${IB.Upgrades.byId[a.twist[0]].name}: ${a.twist[1]}.`, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
+        desc: () => `${a.text} Unlocking it lets you start every run with it. Partner upgrades (+6% strength per rank): ${a.links.map(l => `${IB.Upgrades.byId[l.up].name}: ${l.text}`).join('; ')}.`, apply: (M, r) => { if (r) M.abilities.push(a.id); }, ability: a.id });
       node({ id: 'abm_' + a.id, branch: 'abilities', name: a.name + ' Mastery', base: Math.round(a.cost / 4), growth: 1.3, req: { ['ab_' + a.id]: 1 },
         desc: r => `${a.masteryText(r || 1)}`, apply: (M, r) => { M.mastery[a.id] = r; }, ability: a.id });
     }
@@ -285,7 +289,7 @@ IB.Meta = (() => {
     return { dmg: 1, dmgLog: 0, critChance: 0, critMult: 2, bossDmg: 1, armorStrip: 1, starters: {}, startBalls: 1, secondaryDmg: .5,
       paddleW: 0, paddleSpeed: 1, reboundDmg: 0, perfectBonus: .5, perfectZone: .12, blastDmg: 1, procKeep: .5, depthBonus: 0,
       secondaryAll: 1, volatile: false, element: { fire: 1, frost: 1, poison: 1, corrode: 1, shock: 1 }, primer: 0, reactDmg: 1,
-      summonDmg: 1, lives: IB.CFG.lives, shield: 0, absorbEnergy: 0, netStart: 0, netRegen: 0, netShock: 0, escDamp: 0, overdrive: 0,
+      summonDmg: 1, lives: IB.CFG.lives, shield: 0, absorbEnergy: 0, stunRes: 0, stunEnergy: 0, netStart: 0, netRegen: 0, netShock: 0, escDamp: 0, overdrive: 0,
       grace: 0, calmDmg: 0, effBonus: 0, energyGain: 1, energyCap: 100, abilityPower: 1, abilityCost: 1, rankMul: 1, cdr: 0, slots: 1, points: 1, bossPoints: 1,
       scrap: 1, convert: false, choices: 3, doubleCard: 0, rerolls: 0, startScrap: 0, banishes: 0, reserve: false, focus: 0, evoLuck: 0,
       evoBonus: 0, starterPick: false, routes: { battle: true, elite: true, event: true }, startLevelMax: 1, mutations: false, risk: 0,
@@ -301,7 +305,16 @@ IB.Meta = (() => {
     return M;
   }
   const COST = .6;   // global price scale: faster permanent progress
-  const cost = (n, r) => Math.ceil(n.base * COST * n.growth ** r * ext.cost(n));
+  /* PRICES. The first ranks of everything are cheap; from a certain price on, prices climb faster than their own growth:
+       price above K becomes K × (price / K)^p. One-time unlocks climb much more steeply than endless ranks, so the list of new things
+       lasts for a whole playthrough while damage and points can always be bought. Tuned with tests/economy.js. */
+  const LATE = { once: [250, 3], keystone: [400, 2.2], endless: [2500, 1.3], cap: 6e6 };
+  const plain = (n, r) => n.base * COST * n.growth ** r;
+  function price(n, r) { const c = plain(n, r), [K, p] = n.max === Infinity ? LATE.endless : n.branch === 'keystones' ? LATE.keystone : LATE.once; return c <= K ? c : n.max === Infinity ? K * (c / K) ** p : Math.max(c, Math.min(LATE.cap, K * (c / K) ** p)); }
+  const cost = (n, r) => Math.ceil(price(n, r) * ext.cost(n));
+  /** Points that went into the Workshop since the last prestige: exactly what a prestige gives back.
+      Saves from before 31 Dec 2026 did not store it; for them it is worked out once with the prices they paid. */
+  function paid(s) { if (s.paid == null) { let t = 0; for (const n of N) { const r = Math.min(s.ranks[n.id] || 0, 5000); for (let i = 0; i < r; i++) t += Math.ceil(plain(n, i) * ext.cost(n)); } s.paid = Number.isFinite(t) ? t : 0; } return s.paid; }
   function available(n, ranks, best = Infinity) {
     if (ext.closed(n) || (n.minBest && best < n.minBest)) return false;
     if (!n.req) return true;
@@ -315,8 +328,8 @@ IB.Meta = (() => {
       const r = save.ranks[id] || 0;
       if (r >= n.max) break;
       const c = cost(n, r);
-      if (!(save.points >= c)) break;
-      save.points -= c; save.ranks[id] = r + 1; save.stats.spent = (save.stats.spent || 0) + c; bought++;
+      if (!(save.points >= c)) break; paid(save);
+      save.points -= c; save.ranks[id] = r + 1; save.stats.spent = (save.stats.spent || 0) + c; save.paid += c; bought++;
     }
     return bought;
   }
@@ -326,5 +339,5 @@ IB.Meta = (() => {
     while (r < n.max && k < 10000) { const c = cost(n, r); if (pts < c) break; pts -= c; total += c; r++; k++; }
     return { count: k, total };
   }
-  return { ext, BRANCHES, nodes: N, byId, compute, cost, available, buy, bulk, addAbilityNodes, index, base };
+  return { ext, BRANCHES, nodes: N, byId, compute, cost, paid, LATE, available, buy, bulk, addAbilityNodes, index, base };
 })();

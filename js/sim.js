@@ -47,7 +47,7 @@ IB.Sim = (() => {
   }
 
   /* ---------------- upgrades & hooks ---------------- */
-  const HOOKS = ['repair', 'hackEnd', 'empPulse', 'rigged', 'harpoon', 'autocast', 'floor', 'rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
+  const HOOKS = ['stunned', 'stunEnd', 'repair', 'hackEnd', 'empPulse', 'rigged', 'harpoon', 'autocast', 'floor', 'rewind', 'bumper', 'beat', 'portal', 'slowdown', 'save', 'dash', 'wave', 'preHit', 'hit', 'damage', 'kill', 'paddle', 'wall', 'tick', 'levelStart', 'levelClear', 'ballLost', 'absorb', 'absorbed', 'netBounce', 'spawnBall', 'ability', 'mods', 'band', 'lifeLost', 'projHit', 'ballOut', 'pickup'];
   function rebuildHooks(R) {
     const hk = {}; for (const h of HOOKS) hk[h] = [];
     const add = (def, rankFn) => { if (!def.hooks) return; for (const h of HOOKS) if (def.hooks[h]) hk[h].push([def.hooks[h], rankFn, def.id]); };
@@ -63,7 +63,8 @@ IB.Sim = (() => {
     { const ov = IB.Relics.overflow(R); if (ov) add({ hooks: { mods(R2, c, m) { m.dmg *= 1 + .03 * c; } } }, () => ov); }
     if (R.challenge) { const d = IB.Challenges.byId[R.challenge]; if (d) add(d, () => 1); }
     for (const t of R.temp) { const d = IB.Pickups.byId[t.id]; if (d && d.hooks) add(d, () => 1); }
-    add(IB.Abilities.RULES, () => 1);
+    R.lk = IB.Links.on(R); add(IB.Abilities.RULES, () => 1); if (R.lk.length) add(IB.Links.RULES, () => 1);
+    if (R.boss && R.boss.def.hooks) add(R.boss.def, () => 1);
     for (const k in R.rules) for (const x of R.rules[k]) add(x, () => 1);   // rules added by optional modules (dares.js, prestige.js)
     // synergy: each owned partner adds +10% to that upgrade's own damage (max +50%)
     const sc = {}; for (const id in R.upg) { const u = IB.Upgrades.byId[id]; if (!u) continue; let k = 0; for (const p of u.syn) if (R.upg[p]) k++; if (k) sc[id] = Math.min(5, k); }
@@ -83,7 +84,7 @@ IB.Sim = (() => {
   function removeUpgrade(R, id) { delete R.upg[id]; for (const e of Object.keys(R.evo)) { const d = IB.Upgrades.evoById[e]; if (d.needs.includes(id)) delete R.evo[e]; } rebuildHooks(R); }
   /** Run-wide multipliers recomputed whenever the build changes or each tick for dynamic ones. */
   function recomputeMods(R) {
-    const m = R.mod = { dmg: 1 + .2 * (R.contract || 0), blast: 1, secondary: 1, points: 1, pointBonus: IB.Curses.pointBonus(R), scrap: 1, energy: 1, crit: 0, escal: 1, netMax: 0, shieldMax: 0, paddleW: 0, ballSpeed: 1, pickupGood: 1, pickupBad: 1, elite: 1, grace: 0, extraBalls: 0 };
+    const m = R.mod = { dmg: 1 + .2 * (R.contract || 0), blast: 1, secondary: 1, points: 1, stunRes: 0, pointBonus: IB.Curses.pointBonus(R), scrap: 1, energy: 1, crit: 0, escal: 1, netMax: 0, shieldMax: 0, paddleW: 0, ballSpeed: 1, pickupGood: 1, pickupBad: 1, elite: 1, grace: 0, extraBalls: 0 };
     if (R.time && R.time.band === 0 && R.M.calmDmg) m.dmg *= 1 + R.M.calmDmg;
     if (R.tempMod) m.pointBonus += R.tempMod.points - 1;
     run(R, 'mods', m);
@@ -101,9 +102,9 @@ IB.Sim = (() => {
     R.level = n; R.state = 'serve';
     const info = IB.Levels.build(R, n, kind || R.nextLevel.kind || 'battle');
     if (!R.path) R.path = []; const lastSt = R.path[R.path.length - 1];
-    if (!lastSt || lastSt.lvl !== n) R.path.push({ lvl: n, k: (info.kind !== 'boss' && R.room) || info.kind || kind || 'battle', via: R.pendingVia || null, alts: R.pendingAlts || [], pick: R.pendingPick || null, m: R.pendingMarks || [] });
+    if (!lastSt || lastSt.lvl !== n) R.path.push({ lvl: n, k: (info.kind !== 'boss' && R.room) || info.kind || kind || 'battle', via: R.pendingVia || null, alts: R.pendingAlts || [], pick: R.pendingPick || null, m: R.pendingMarks || [], boss: info.boss ? info.boss.key : undefined });
     R.pendingVia = R.pendingAlts = R.pendingPick = R.pendingMarks = null;
-    R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
+    R.minor = []; R.levelInfo = info; R.scaleLog = info.scaleLog || 0; R.bricks = info.bricks; R.enemies = info.enemies || []; R.boss = info.boss || null;
     if (R.pressure) { const f = 1.3 ** R.pressure; for (const b of R.bricks) { b.hp *= f; b.maxHp *= f; if (R.pressure >= 6 && !b.boss) b.armor = (b.armor || 0) + 1; } }
     R.playT = 0; R.rage = 0; IB.Dares.build(R, info); IB.Rooms.build(R, info);
     R.proj = []; R.hostile = []; R.pickups = []; R.mines = []; R.zones = []; R.fx = []; R.debris = []; R.allies = []; R.floorT = 0; R.overclockT = 0; R.ents = []; R.dam = 0; R.prey = null;
@@ -112,7 +113,7 @@ IB.Sim = (() => {
     // otherwise the bonus silently carries over although the pickup is gone.
     if (R.temp.some(e => e.t >= 1e5)) { R.temp = R.temp.filter(e => e.t < 1e5); IB.Pickups.refresh(R); rebuildHooks(R); }
     R.time.t = 0; R.time.mult = 1; R.time.band = 0; R.time.grace = R.M.grace; R.time.k = C.speed.k * (info.escal || 1);
-    R.lifeLostThisLevel = false; R.levelPoints = 0; R.stallT = 0; R.combo = 0; R.counters = {}; R.catchBalls = 0; R.catchNet = 0;
+    clearStun(R); R.lifeLostThisLevel = false; R.levelPoints = 0; R.stallT = 0; R.combo = 0; R.counters = {}; R.catchBalls = 0; R.catchNet = 0;
     recomputeMods(R);
     R.net.max = clamp(R.M.netStart + R.mod.netMax, 0, 8); R.net.charges = R.net.max;
     R.shield.max = clamp(R.M.shield + R.mod.shieldMax, 0, 8); R.shield.charges = R.shield.max;
@@ -365,7 +366,8 @@ IB.Sim = (() => {
     p.px = p.x;
     const crit = R.time.mult > C.speed.simCap ? clamp(Math.sqrt(C.speed.simCap / R.time.mult), .55, 1) : 1;  // Critical pressure shrinks the paddle
     p.w = clamp((p.baseW + R.mod.paddleW * C.paddle.w / 150) * crit * (R.tempMod?.paddleW || 1), 60, 420);
-    if (p.stun > 0) { p.stun -= dt; p.vx = 0; return; }
+    if (p.stun > 0) { p.stun -= dt; p.vx = 0; if (p.stun <= 0) { p.stun = 0; p.stunRest = STUN.rest; run(R, 'stunEnd', { n: p.stunN }); IB.Bus.emit('stunEnd', { n: p.stunN }); } return; }
+    if (p.stunRest > 0) { p.stunRest -= dt; if (p.stunRest <= 0) p.stunN = 0; }
     const sp = C.paddle.keySpeed * R.M.paddleSpeed * (p.sluggish > 0 ? .45 : 1) * (R.tempMod?.paddleSpeed || 1);
     let target = p.x;
     const inv = R.temp.some(e => e.id === 'inverted');
@@ -387,6 +389,17 @@ IB.Sim = (() => {
     p.vx = (p.x - p.px) / dt;
     p.hist.push(p.x); if (p.hist.length > 120) p.hist.shift();
   }
+  /* Stuns add up. The first hit stops the paddle for `base` seconds; every further hit in the same chain adds 60% of what the hit before it added,
+     so many hits hurt more and more but can never go past 2.5× the first one (1.5 s). A chain ends .7 s after you can move again.
+     Everything that shortens stuns (Workshop, upgrades, relics) is summed: 10% + 15% = 25%, at most 80%. */
+  const STUN = { base: .6, keep: .6, rest: .7, maxResist: .8 };
+  const stunResist = R => clamp((R.M.stunRes || 0) + (R.mod.stunRes || 0), 0, STUN.maxResist);
+  function stunPaddle(R, sec = STUN.base, h = null) {
+    const p = R.paddle, n = p.stunN || 0, ev = { h, n: n + 1, sec: sec * STUN.keep ** n * (1 - stunResist(R)), skip: false };
+    run(R, 'stunned', ev); p.stunN = n + 1; R.stats.stuns = (R.stats.stuns || 0) + 1; if (ev.skip) { p.stunRest = STUN.rest; return; }
+    p.stun = Math.max(0, p.stun) + ev.sec; p.stunMax = p.stun; p.stunRest = 0; if (R.M.stunEnergy) gainEnergy(R, R.M.stunEnergy); IB.Bus.emit('stun', Object.assign({ n: p.stunN }, h || {}));
+  }
+  const clearStun = R => { R.paddle.stun = 0; R.paddle.stunN = 0; R.paddle.stunRest = 0; };
   function tryDash(R, dir) {
     const p = R.paddle, r = R.upg.dash; if (!r || p.dashCd > 0 || p.stun > 0) return false;
     p.dashT = C.paddle.dashTime; p.dashDir = dir || Math.sign(p.vx) || 1; p.dashCd = Math.max(.8, 2.6 - r * .15); run(R, 'dash', {}); IB.Bus.emit('dash', p); return true;
@@ -621,14 +634,15 @@ IB.Sim = (() => {
       const f = h.frozen ? .5 : 1;
       if (R.zones.length && R.zones.some(z => z.kind === 'well' && z.absorb && dist2(h.x, h.y, z.x, z.y) < z.rad * z.rad)) { h.alive = false; continue; }
       h.x += h.vx * dt * f; h.y += h.vy * dt * f;
-      if (h.y > C.H + 20 || h.x < -30 || h.x > C.W + 30 || h.y < -40) { h.alive = false; continue; }
+      if (h.y > C.H + 20 || h.x < -30 || h.x > C.W + 30 || h.y < -40) { h.alive = false; if (h.onMiss) h.onMiss(R, h); continue; }
       if (h.y + h.r >= p.y && h.y - h.r <= p.y + p.h && h.x >= p.x - p.w / 2 - h.r && h.x <= p.x + p.w / 2 + h.r) {
         h.alive = false;
+        if (h.onPaddle) { h.onPaddle(R, h); continue; }   // the Rival's golden balls are meant to be hit
         const ev = { h, absorbed: false, parried: false };
         run(R, 'absorb', ev);
         if (ev.parried) { IB.Bus.emit('parry', h); continue; }
         if (R.shield.charges > 0) { R.shield.charges--; ev.absorbed = true; gainEnergy(R, 3 + R.M.absorbEnergy); run(R, 'absorbed', ev); IB.Bus.emit('absorb', h); continue; }
-        p.stun = Math.max(p.stun, h.stun || .55); IB.Bus.emit('stun', h);
+        stunPaddle(R, h.stun || STUN.base, h);
       }
     }
     R.hostile = R.hostile.filter(h => h.alive);
@@ -652,7 +666,7 @@ IB.Sim = (() => {
   /* ---------------- life, clear, run end ---------------- */
   function loseLife(R) {
     R.lives--; R.stats.lostLives++; R.lifeLostThisLevel = true; mark(R, 'life'); if (R.M.comeback) R.comebackT = 8;
-    R.hostile = []; R.paddle.stun = 0;
+    R.hostile = []; clearStun(R);
     IB.Bus.emit('lifeLost', { lives: R.lives });
     run(R, 'lifeLost', {});
     if (R.god) R.lives++;   // cheat menu: god mode
@@ -665,7 +679,7 @@ IB.Sim = (() => {
     serve(R);   // also resets the level speed timer
   }
   function clearLevel(R) {
-    R.state = 'clear'; R.stats.levels++; { const st = R.path && R.path[R.path.length - 1]; if (st) { st.clr = 1; st.band = R.time.band; } }
+    R.state = 'clear'; R.stats.levels++; { const st = R.path && R.path[R.path.length - 1]; if (st) { st.clr = 1; st.band = R.time.band; st.sec = Math.round(R.playT || 0); } }
     const band = R.time.band;
     let bonus = 0;
     const eff = R.M.effBonus > 0 ? Math.min(2, .3 * Math.sqrt(R.M.effBonus / .06)) : 0;   // efficiency bonus: diminishing, capped at +200%
@@ -673,9 +687,10 @@ IB.Sim = (() => {
     R.points += bonus; R.levelPoints += bonus;
     R.lastClear = { band, time: R.time.t, mult: R.time.mult, bonus };
     if (R.boss) R.stats.bosses++;
-    if (R.trial) { R.trial = false; if (band <= 1) { const b = R.levelPoints * 1.5; R.points += b; R.levelPoints += b; R.lastClear.trial = true; } }
+    if (R.trial) { R.trial = false; const won = band <= 1; IB.News.during(R, { name: 'The Time Trial', icon: 'timebank', tone: won ? 'good' : 'bad', text: won ? 'You beat the clock: +150% points from this level.' : 'Too slow: the game reached Dangerous speed first.', lost: won ? null : [{ t: 'fx', e: { t: 'pointsBonus', pct: 150 }, text: '+150% points' }] }, () => { if (won) { const b = R.levelPoints * 1.5; R.points += b; R.levelPoints += b; } }); }
     if (!R.lifeLostThisLevel) R.flawless++; else R.flawless = 0;
     run(R, 'levelClear', R.lastClear);
+    { const st = R.path && R.path[R.path.length - 1]; if (st) st.p = Math.round(R.levelPoints); }
     R.stats.time += R.time.t;
     IB.Bus.emit('levelClear', { R });
   }
@@ -690,5 +705,5 @@ IB.Sim = (() => {
   }
   return { mark, masteryLevel, newRun, startLevel, serve, launch, step, damage, kill, later, areaDamage, near, nearest, query, shoot, burstFragments, spawnBall, makeBall,
     addUpgrade, removeUpgrade, rebuildHooks, recomputeMods, run, gainEnergy, dropPickup, hostile, relieve, steerBall, ballSpeed, endRun, loseLife,
-    clearLevel, rebuildHash, tryDash, levelCleared, childProc };
+    clearLevel, stunPaddle, stunResist, clearStun, STUN, rebuildHash, tryDash, levelCleared, childProc };
 })();

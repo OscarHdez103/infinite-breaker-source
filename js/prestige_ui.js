@@ -29,7 +29,7 @@
       return `<button class="perk${sel ? ' on' : ''}${can ? '' : ' no'}" ${r ? '' : 'disabled'} data-act="perk" data-id="${m.id}" aria-pressed="${sel}">${X.preview('perk', m.id)}${sel ? '<span class="pcheck">✓</span>' : ''}
         <span class="ptop"><b>${esc(m.name)}</b>${m.cost > 5 ? `<span class="stars"><b>${m.cost}</b>${star(15)}</span>` : stars(m.cost, 15)}</span><span>${esc(m.text)}</span>${chips ? `<span class="pchips">${chips}</span>` : ''}</button>`; };
     const step = (n, t, sub) => `<div class="pstep"><b>${n}</b><h3>${t}</h3><small>${sub}</small></div>`;
-    const flow = [[svg('hammer', 30), 'Workshop resets', 'every rank to 0'], [svg('coin', 30), 'All points back', sp.all ? fmt(sp.all) : 'nothing is lost'], [stars(gn, 27), pl(gn, 'new star'), 'yours forever'], [svg('cards', 30), 'Pick perks', 'on in every run']];
+    const flow = [[svg('hammer', 30), 'Workshop resets', 'every rank to 0'], [svg('coin', 30), 'All points back', M.paid(s) ? fmt(M.paid(s)) : 'nothing is lost'], [stars(gn, 27), pl(gn, 'new star'), 'yours forever'], [svg('cards', 30), 'Pick perks', 'on in every run']];
     const nu = f.perks.filter(id => !f.used[id]).length, bonus = Object.keys(f.used).length;
     return `<header><h2>${star(22)} Prestige</h2><span class="bank">${fmt(s.points)} points</span><button data-act="closeFull">Close</button></header>
       <div class="body prest"><section>

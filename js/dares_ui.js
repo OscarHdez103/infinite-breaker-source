@@ -1,7 +1,7 @@
 /* DARES — everything you see: route cards, arena drawing (dark, wind, crown, clock), the result banner and the shortcut animation.
    The moving pictures on the cards live in previews.js. Rules live in dares.js. */
 (() => {
-  const UI = IB.UI, X = UI.UX, { esc, svg, disc, gl, fmt, effList, $ } = X.h, D = IB.Dares, C = IB.CFG, on = () => IB.Features.dares !== false;
+  const UI = IB.UI, X = UI.UX, { esc, svg, disc, gl, fmt, prizeList, $ } = X.h, D = IB.Dares, C = IB.CFG, on = () => IB.Features.dares !== false;
   const COL = ['', '#d9a54a', '#e07b3c', '#d8492f'], WORD = ['', 'Easy', 'Hard', 'Brutal'];
   const flame = (s = 15) => `<svg class="fl" width="${s}" height="${s * 1.25}" viewBox="0 0 16 20" aria-hidden="true"><path class="f1" d="M8 1c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 1.500 2 1.500 3C8 7 8.500 4 8 1z" fill="currentColor"/><path class="f2" d="M8 10c.500 2 3 3 3 5.500a3 3 0 0 1-6 0C5 13.500 7.500 13 8 10z" fill="#fbe6b0"/></svg>`;
   const flames = (n, s) => `<span class="flames" style="color:${COL[n]}" title="${WORD[n]}">${Array.from({ length: n }, (_, i) => `<span style="animation-delay:-${i * .37}s">${flame(s)}</span>`).join('')}</span>`;
@@ -10,7 +10,7 @@
     return `<div class="opt dare" style="border-top:4px solid ${c};--c:${c}">${X.preview('dare', d.id)}
       <div class="row" style="gap:8px;flex-wrap:nowrap">${disc(d.icon, c, 38)}<div><span class="cat">${'ABCD'[i]} · optional dare</span><h3>${esc(d.name)}</h3></div>${flames(d.flames, 17)}</div>
       <span class="darerule">${gl(d.text)}</span>
-      <div class="eh g">Lose no life and you win</div>${effList(R, o.prize, true, 'dare' + i)}<div class="eff g"><div class="effrow plain"><span class="et"><b>+${pay}% points from this level</b></span></div></div>
+      <div class="eh g">Lose no life and you win</div>${prizeList(R, o.prize, 'dare' + i)}<div class="eff g"><div class="effrow plain"><span class="et"><b>+${pay}% points from this level</b></span></div></div>
       <button class="primary choose" data-act="route" data-i="${i}">Take the dare</button></div>`; };
   X.skipCard = (R, o, i) => { const n = o.skip, L = [R.level, R.level + 1, ...(n > 1 ? [R.level + 2] : []), R.level + n + 1];
     return `<div class="opt skip" style="border-top:4px solid var(--accL)"><div class="hop">${L.map((l, k) => `<span class="${k === 0 ? 'done' : k === L.length - 1 ? 'to' : 'over'}">${l}</span>`).join('<i></i>')}<svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 23C20 -4 80 -4 95 20" fill="none" stroke="currentColor" stroke-width="2.500" vector-effect="non-scaling-stroke"/></svg></div>
@@ -24,7 +24,7 @@
   X.summary.push(R => on() && (R.stats.dares || R.stats.skipped) ? `<p class="gain">Dares won: ${R.stats.dares || 0}${R.stats.skipped ? ` · levels skipped: ${R.stats.skipped}` : ''}</p>` : '');
 
   /* ── results ── */
-  IB.Bus.on('dareEnd', e => { const G = X.game(); if (!G.R || G.R.dare !== e.d) return; UI.banner(e.won ? 'Dare won!' : e.d.timeout ? 'Out of time' : 'Level cleared', e.won ? `${e.d.prize.map(p => IB.Route.describe(G.R, p).text).join(' · ')}` : e.d.timeout ? 'No prize and no upgrade pick.' : 'You lost a life, so no prize.', 1900); });
+// how a dare ended is shown on the news screen (news_ui.js)
   IB.Bus.on('shortcut', b => { const G = X.game(); if (!G.R || G.R.phase === undefined) return; const st = $('stage'), el = document.createElement('div'); el.className = 'brk' + (G.save.settings.reducedMotion ? ' still' : '');
     el.innerHTML = `<div class="brkc"><h2>Shortcut</h2><div class="floors">${Array.from({ length: b.n }, (_, i) => `<span class="floor" style="animation-delay:${.25 + i * .32}s"><i></i><b>${b.from + i}</b><i></i></span>`).join('')}</div><p>+${fmt(b.pts)} points · ${b.n} upgrade pick${b.n > 1 ? 's' : ''} next</p></div>`;
     st.appendChild(el); setTimeout(() => el.remove(), 1300 + b.n * 330); });

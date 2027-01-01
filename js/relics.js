@@ -31,6 +31,7 @@ IB.Relics = (() => {
     { id: 'spareparts', cap: 5, name: 'Spare Parts', icon: 'cog', text: 'Each extra ball you lose gives +1 scrap per copy.', hooks: { ballOut(R, c, ev) { if (!ev.ball.main && !ev.ball.ghost) R.scrap += c; } } },
     { id: 'clockheart', cap: 2, name: 'Clockwork Heart', icon: 'second', text: 'Every 30 real seconds in a level (20 s with 2 copies), +1 safety-net charge.',
       hooks: { tick(R, c) { if (R.state !== 'play') return; R.chT = (R.chT || 0) + (R.rdt || 0); if (R.chT >= (c >= 2 ? 20 : 30)) { R.chT = 0; R.net.charges = Math.min(8, R.net.charges + 1); IB.Bus.emit('net', { x: IB.CFG.W / 2 }); } } } },
+    { id: 'boots', cap: 3, name: 'Rubber Boots', icon: 'grudge', text: 'Stuns are 15% shorter per copy.', hooks: { mods(R, c, m) { m.stunRes += .15 * c; } } },
     { id: 'heart', name: 'Spare Heart', icon: 'reconstruct', text: '+1 life right away (instant, not stacking).', instant: true, apply(R) { R.lives = Math.min(IB.CFG.maxLives, R.lives + 1); } },
   ];
   /* Resonance: each relic pairs with two upgrades. Owning both gives that upgrade extra effective ranks:
@@ -39,7 +40,7 @@ IB.Relics = (() => {
   const PAIRS = { steelcore: ['overkill', 'monolith'], wideframe: ['bulwark', 'parry'], sparenet: ['net', 'absorption'], luckycoin: ['charm', 'bounty'], cell: ['battery', 'excess'],
     lens: ['keen', 'weakpoint'], sandtimer: ['timebank', 'race'], ember: ['combustion', 'magma'], frostgem: ['frost', 'permafrost'], venom: ['poison', 'infection'], goldtooth: ['treasure', 'midas'],
     dynamo: ['engine', 'livewire'], twinshot: ['replication', 'splitter'], scraphook: ['dividend', 'forge'], lodestone: ['magnet', 'gravity'], hourglass: ['delayed', 'plating'], mirror: ['reflect', 'echo'],
-    moon: ['orbitals', 'tidal'], ironwill: ['lastball', 'bloodpact'], spareparts: ['swarm', 'conversion'], clockheart: ['reconstruct', 'streak'] };
+    moon: ['orbitals', 'tidal'], ironwill: ['lastball', 'bloodpact'], spareparts: ['swarm', 'conversion'], clockheart: ['reconstruct', 'streak'], boots: ['grudge', 'plating'] };
   for (const r of L) r.pairs = (PAIRS[r.id] || []).filter(f => IB.Upgrades.byId[f]);
   const byId = {}; for (const r of L) byId[r.id] = r;
   /** Copies beyond a relic's cap still count: each adds +3% damage (via the 'overflow' pseudo-relic in sim.rebuildHooks). */
